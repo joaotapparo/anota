@@ -1,0 +1,146 @@
+# Anota — plano do projeto
+
+Sistema pessoal de tarefas com captura em uma inbox única, triagem em áreas, lista Hoje como centro e projetos para metas. Dono e único usuário: João. Plano aprovado em 17/12/2026.
+
+## Decisões fechadas
+
+| Tema | Decisão |
+|---|---|
+| Servidor | Hono no Cloudflare Workers + D1 (SQLite), plano gratuito |
+| Segurança | Token estático de 256 bits; sem cifragem de ponta a ponta |
+| Web | Vite + React + Tailwind + TanStack Query + shadcn/ui; estáticos servidos pelo mesmo Worker |
+| iOS | Nativo SwiftUI, iOS 26+, GRDB local, widgets e Siri |
+| Lista Hoje | Vence hoje ou está atrasada, mais pin manual |
+| Sync | Servidor é a fonte da verdade; pull por watermark + push em lote com LWW |
+| Alexa | Última fase; o endpoint é o próprio Worker (sem Lambda nem AWS) |
+| Custo | R$ 0; opcional US$ 99/ano de conta de desenvolvedor Apple |
+| Repo | `joaotapparo/anota`, público, branch `main` |
+
+## Arquitetura
+
+```
+iPhone (SwiftUI + GRDB, offline)  ─┐
+Web (React, estático no Worker) ──┼──► Worker Hono ──► D1 (SQLite)
+Alexa (Fase 6) ───────────────────┘      *.workers.dev, token 256 bits
+```
+
+```
+apps/
+  server/     → Hono no Cloudflare Workers + D1 (API REST)
+  web/        → Vite + React + Tailwind (cliente fino, online-first)
+  ios/        → Xcode: app SwiftUI + WidgetKit extension
+packages/
+  shared/     → Schemas Zod + tipos + parser de datas pt-BR
+design/       → mockups estáticos aprovados antes do código
+```
+
+- **IDs:** UUIDv7 gerados pelo cliente (ordenáveis por tempo).
+- **Desenvolvimento local:** `wrangler dev` sobe o Worker e um D1 local no Mac. A conta Cloudflare só é necessária na Fase 5.
+
+## Modelo de dados (SQLite)
+
+- `areas`: id, name, sort. Seed: Trabalho, Pessoal, Compras, Aprendizado.
+- `projects`: id, name, area_id?, notes, archived. Seed: "Metas 2026".
+- `tasks`: id, title, notes, area_id?, project_id?, inbox (default 1), pinned, due_at?, recurrence? (`daily`, `weekly:SUN`, `monthly:31`), series_id?, series_idx?, status (`open|done`), completed_at?, created_at, updated_at, deleted_at?.
+- Todo registro tem `updated_at` e soft delete (`deleted_at`).
+- Quando a tarefa está em um projeto sem área própria, a área é a do projeto.
+- **Hoje** = aberta e (com pin ou com `due_at` anterior ao fim do dia de hoje em America/Sao_Paulo). Atrasadas aparecem primeiro.
+- Concluir uma tarefa recorrente cria a próxima ocorrência a partir do `due_at` atual. Índice único parcial em `(series_id, series_idx)` garante que a ocorrência nasça uma só vez, mesmo offline.
+- Seed da recorrência: "Revisão semanal" (`weekly:SUN`).
+
+## API (REST, JSON, bearer token)
+
+- `POST /v1/tasks` · `PATCH /v1/tasks/:id` · `POST /v1/tasks/:id/complete` · `POST /v1/tasks/:id/reopen`
+- `GET /v1/tasks?view=inbox|today|area:<id>|project:<id>`
+- `GET/POST/PATCH /v1/areas` e `/v1/projects`
+- `GET /v1/sync?since=<ISO>` e `POST /v1/sync`
+- `GET /v1/meta` → versão do schema
+
+## Regras de sync
+
+- `updated_at` é monotônico: `max(cliente, anterior + 1 ms)`.
+- O pull usa `>=` e o cliente faz upsert idempotente.
+- Tombstones nunca são purgados.
+- O push aplica tudo em um `batch()` transacional (conta como uma consulta no limite do plano gratuito).
+- O cliente recusa o sync se a versão do schema do `/v1/meta` for incompatível.
+- Fuso: `America/Sao_Paulo` em código (o cliente envia o offset).
+
+## Parser pt-BR
+
+- Em `packages/shared`, TypeScript puro sem APIs de Node.
+- Aceita hoje, amanhã, depois de amanhã, dia da semana, "Nh" e "N:00". Ex.: "comprar café amanhã 9h" → `{ title: "comprar café", due_at: <amanhã 09:00> }`.
+- O iOS executa o mesmo pacote via JavaScriptCore. Fixtures compartilhadas garantem paridade entre web, servidor e iOS.
+
+## Segurança
+
+- Auth em uma única camada, antes de qualquer rota, com teste automatizado tentando cada endpoint sem token.
+- Rate limit nas falhas de auth.
+- 2FA obrigatório na conta Cloudflare.
+- Export mensal do banco para o Mac.
+- Token fora de logs e do repositório.
+
+## iOS
+
+- SwiftUI + GRDB com o schema espelhado do servidor e migrações numeradas.
+- `SyncEngine`: pull incremental por watermark + fila local de push (offline-first).
+- Tela de setup com URL e token no Keychain.
+- Widgets: lock screen (próximas de hoje) e home screen interativa (marcar feito). Leem o banco via App Group.
+- App Intent "Anotar tarefa" para Siri e Atalhos.
+- Notificações locais: lembrete diário 9h e lembrete no `due_at`. O iOS mantém 64 pendentes, então a cada sync são reagendadas as ~60 próximas.
+- O sync em background é limitado pelo iOS: a alteração feita no widget é local na hora e converge quando o app roda.
+
+## Fases e verificação
+
+| Fase | Entrega | Verificação |
+|---|---|---|
+| 0 | Design em HTML estático | OK do usuário em cada rodada |
+| 1 | API no Workers + D1 | `pnpm test` contra D1 real; curl cria → lista → conclui recorrente e vê a próxima ocorrência |
+| 2 | Web | Playwright ponta a ponta: captura → triagem → Hoje |
+| 3 | iOS core | `xcodebuild test` + Simulator em modo avião: capturar, concluir, reconectar e sincronizar |
+| 4 | Widgets e Siri | Widget mostra e marca feito; "Ei Siri, anota comprar café" |
+| 5 | Deploy | `wrangler deploy`; repetir o fluxo fora de casa por LTE |
+| 6 | Alexa | Fora deste ciclo |
+
+Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS só vira código após o OK do design de iOS e widgets.
+
+## Design
+
+- Mockups estáticos, sem build, abertos com duplo clique. Tema trocado por variáveis CSS sobre o mesmo layout.
+- Rodada 1: três direções para Hoje no desktop (Papel, Tinta, Vidro).
+- Rodada 2: demais telas do web na direção escolhida e variações do quick-add.
+- Rodada 3: iOS em moldura de iPhone e variantes dos widgets.
+- Antes de banco e sync no iOS, telas SwiftUI estáticas no Simulator para um segundo OK de fidelidade.
+
+## Testes e regressão
+
+- Todo bug encontrado recebe primeiro um teste que falha, depois a correção; o teste fica. Commit `fix: … (regressão)`.
+- API: vitest contra D1 real, por endpoint e invariantes de sync.
+- Parser: fixtures compartilhadas, reutilizadas no XCTest.
+- Web: Playwright ponta a ponta.
+- iOS: XCTest para SyncEngine, recorrência offline, migrações e paridade do parser.
+- CI: GitHub Actions em todo push com lint, typecheck, testes e e2e.
+- Comandos: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `xcodebuild test`.
+
+## Deploy (Fase 5)
+
+1. Criar conta Cloudflare e ativar o 2FA.
+2. `wrangler login` e `wrangler d1 create anota`.
+3. Aplicar migrações com `wrangler d1 migrations apply`.
+4. `wrangler secret put AUTH_TOKEN`.
+5. `wrangler deploy`; URL final em `https://anota.<usuário>.workers.dev`.
+6. Export mensal com `wrangler d1 export` para o Mac. O plano gratuito guarda 7 dias de recuperação point-in-time.
+
+## Limites do plano gratuito (conferidos em dez/2026)
+
+| Recurso | Limite |
+|---|---|
+| Requisições | 100 mil/dia (arquivos estáticos ilimitados) |
+| Linhas lidas | 5 milhões/dia |
+| Linhas escritas | 100 mil/dia |
+| Armazenamento | 5 GB (banco de até 500 MB) |
+
+## Fora de escopo
+
+- Contas múltiplas e permissões.
+- Cifragem de ponta a ponta (avaliada e descartada).
+- App nativo para Mac (pode ser uma extensão do iOS no futuro).

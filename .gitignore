@@ -1,0 +1,27 @@
+# segredos — nunca commitar
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.vite/
+
+# estado local do wrangler (banco D1 local e cache)
+.wrangler/
+
+# Xcode
+DerivedData/
+*.xcuserdata/
+*.xcuserstate
+
+# sistema
+.DS_Store
+*.log
