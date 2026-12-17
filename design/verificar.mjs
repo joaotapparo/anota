@@ -15,7 +15,7 @@ const ok = (nome, passou, detalhe = "") => {
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js"]) {
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
     ok(`${arquivo} sem erro de sintaxe`, true);
@@ -27,6 +27,8 @@ for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js"]
 // Onde cada mockup guarda os mesmos elementos. Com isso uma única bateria de testes serve para todos.
 const MARCA = `document.querySelector("#espelho mark")?.textContent ?? null`;
 const TITULO_LISTA = `document.querySelector(".tarefa .titulo-tarefa")?.textContent ?? null`;
+// Regressão 17/12/2026: a saída do bloco de foco ficava presa invisível depois de trocar de tarefa.
+const FOCO = `(() => { const t = document.querySelector("#focoCorpo .foco-titulo"); return t ? t.textContent : null; })()`;
 const MOCKUPS = {
   Console: {
     pasta: "r2", linha: ".tarefa",
@@ -39,16 +41,25 @@ const MOCKUPS = {
     aposConcluir: ({ esperar }) => esperar(`(() => { const e = document.querySelector(".linha-log.ok .texto-log"); return !!e && e.scrollWidth <= e.clientWidth + 1 && e.textContent.includes("Responder review do PR do pipeline"); })()`, 5000),
     aposConcluirNome: "console mostra o nome inteiro da tarefa",
   },
+  "Console com foco": {
+    pasta: "r5", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
+    aoAbrir: ({ esperar }) => esperar(`document.querySelectorAll(".linha-log").length >= 3`),
+    aoAbrirNome: "boot registrado no console",
+    aposConcluir: ({ esperar }) => esperar(`(() => { const e = document.querySelector(".linha-log.ok .texto-log"); return !!e && e.scrollWidth <= e.clientWidth + 1 && e.textContent.includes("Responder review do PR do pipeline"); })()`, 5000),
+    aposConcluirNome: "console mostra o nome inteiro da tarefa",
+    foco: FOCO,
+  },
   Palco: {
     pasta: "r3", linha: ".tarefa",
     vista: v => `.ligacao[data-vista="${v}"]`, titulo: "#titulo", andamento: "#andamento", ancora: ".grupo-topo",
     destaque: MARCA, primeiroTitulo: TITULO_LISTA,
     emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
     tema: { tecla: ["i", "KeyI", 73], atributo: "modo", esperado: "claro" },
-    // Regressão 17/12/2026: a saída do bloco de foco ficava presa invisível depois de trocar de tarefa.
-    foco: `(() => { const t = document.querySelector("#focoCorpo .foco-titulo"); return t ? t.textContent : null; })()`,
-    aoAbrir: ({ esperar }) => esperar(`(() => { const c = document.querySelector("#focoCorpo"); return !!c && !!c.querySelector(".foco-titulo") && getComputedStyle(c).opacity === "1"; })()`, 4000),
-    aoAbrirNome: "o palco mostra a tarefa em foco ao abrir",
+    foco: FOCO,
   },
   Painel: {
     pasta: "r4", linha: ".linha",
@@ -78,6 +89,8 @@ async function bateria(nome, m) {
   const assentar = () => esperar("window.Anota && Anota.pendentes === 0", 8000);
   try {
     ok("abertura concluída", (await esperar(`window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1"`, 10000)) && (await assentar()));
+    // Regressão 17/12/2026: a linha de destaque do bloco de foco voltava a largura zero depois da animação.
+    if (m.foco) ok("o bloco de foco mostra uma tarefa ao abrir", (await esperar(`!!${m.foco} && getComputedStyle(document.querySelector("#focoCorpo")).opacity === "1"`, 4000)) && (await esperar(`(() => { const l = document.querySelector("#focoCorpo .foco-linha"); return !l || getComputedStyle(l).transform !== "matrix(0, 0, 0, 1, 0, 0)"; })()`, 4000)));
     if (m.aoAbrir) ok(m.aoAbrirNome, await m.aoAbrir({ esperar }));
     ok("vista inicial é hoje", await texto(m.titulo) === "hoje", await texto(m.titulo));
     ok("8 tarefas na vista hoje", await conta() === 8, String(await conta()));
@@ -147,6 +160,10 @@ async function bateria(nome, m) {
     const [tecla, codigo, vk] = m.tema.tecla;
     await aba.tecla(tecla, codigo, vk);
     ok("troca o tema pelo teclado", await esperar(`document.documentElement.dataset.${m.tema.atributo} === "${m.tema.esperado}"`, 3000));
+    if (m.tema.acento) {
+      await dormir(900);
+      ok("a paleta aplica a cor de destaque certa", await js(`getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()`) === m.tema.acento, String(await js(`getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()`)));
+    }
   } finally {
     ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
     aba.fechar();
