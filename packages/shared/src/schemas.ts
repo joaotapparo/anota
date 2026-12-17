@@ -149,8 +149,8 @@ export const TarefaPatchSchema = z
 export type TarefaPatch = z.infer<typeof TarefaPatchSchema>;
 
 export const SyncPushSchema = z.strictObject({
-  areas: z.array(AreaSchema).max(2_000),
-  projects: z.array(ProjetoSchema).max(2_000),
-  tasks: z.array(TarefaSchema).max(2_000),
+  areas: z.array(AreaSchema).max(2_000).default([]),
+  projects: z.array(ProjetoSchema).max(2_000).default([]),
+  tasks: z.array(TarefaSchema).max(2_000).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

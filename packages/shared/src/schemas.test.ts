@@ -360,6 +360,11 @@ describe("SyncPushSchema", () => {
     expect(SyncPushSchema.safeParse({ areas: [], projects: [], tasks: [] }).success).toBe(true);
   });
 
+  it("trata coleção ausente como lista vazia", () => {
+    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [] });
+    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA] });
+  });
+
   it("rejeita item inválido nas listas", () => {
     expect(SyncPushSchema.safeParse({ areas: [AREA], projects: [PROJETO], tasks: [{ ...TAREFA, status: "done" }] }).success).toBe(false);
     expect(SyncPushSchema.safeParse({ areas: [{ ...AREA, sort: -1 }], projects: [], tasks: [] }).success).toBe(false);
