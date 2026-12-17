@@ -108,7 +108,9 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - Mockups estáticos, sem build, abertos com duplo clique. Tema trocado por variáveis CSS sobre o mesmo layout.
 - Rodada 1: três direções para Hoje no desktop (Papel, Tinta, Vidro).
 - Rodada 2: direção "Console" (industrial, minimal, cyberpunk, tudo animado), criada a partir de referências enviadas pelo usuário. Três temas: carbono, terminal e papel.
-- Três direções finalistas, à espera da escolha do usuário: **Console** (`design/r2`), **Palco** (`design/r3`, tela dividida com relógio gigante e a tarefa em foco escrita em tipo grande) e **Painel** (`design/r4`, quadro de partidas em que cada letra é uma palheta mecânica).
+- Três direções finalistas: **Console** (`design/r2`), **Palco** (`design/r3`, tela dividida com relógio gigante e a tarefa em foco escrita em tipo grande) e **Painel** (`design/r4`, quadro de partidas em que cada letra é uma palheta mecânica).
+- **Direção escolhida: Console com palco de foco** (`design/r5`). Reúne o Console inteiro com duas peças do Palco: o painel de registro virou um bloco de foco em tipo grande (com prévia ao passar o mouse) e o relógio passou a ter dígitos que rolam. O Painel foi deixado de lado.
+- Seis paletas em teste no r5, trocadas pelas teclas `1` a `6`: carbono (preto e laranja), sinal (preto e vermelho `#E4002B`), navy (azul-marinho e azul-claro), maré (azul-marinho e vermelho `#E4002B`), terminal (verde neon) e papel (claro e laranja).
 - Rodada 3: demais telas do web na direção aprovada e variações do quick-add.
 - Rodada 4: iOS em moldura de iPhone e variantes dos widgets.
 - Antes de banco e sync no iOS, telas SwiftUI estáticas no Simulator para um segundo OK de fidelidade.

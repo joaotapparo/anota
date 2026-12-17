@@ -4,9 +4,9 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## Estado atual
 - Fase 0 (design). Nenhum código de produto até o usuário aprovar o design web.
-- Três direções em avaliação, todas industriais, minimal, cyberpunk e animadas: `design/r2/` (Console), `design/r3/` (Palco) e `design/r4/` (Painel). A Rodada 1 (`design/r1/`) ficou para trás.
-- Abrir `design/r2/index.html`, `design/r3/index.html` ou `design/r4/index.html` no navegador. Teclas: `N` captura, `↑`/`↓` navegam, `Enter` conclui. Tema: `1`/`2`/`3` no Console, `I` no Palco, `1`/`2` no Painel.
-- O que os três compartilham (dados, vistas, parser, captura) fica em `design/comum/nucleo.js`.
+- Direção escolhida: **Console com palco de foco**, em `design/r5/`. É o Console inteiro (`design/r2/`) com o painel de registro trocado por um bloco de foco em tipo grande e um relógio de dígitos que rolam, duas peças vindas do Palco (`design/r3/`). O Painel (`design/r4/`) foi experimentado e deixado de lado.
+- Abrir `design/r5/index.html` no navegador. Teclas: `N` captura, `↑`/`↓` navegam, `Enter` conclui, `1` a `6` trocam a paleta (carbono, sinal, navy, maré, terminal, papel). Passar o mouse numa tarefa já a mostra no bloco de foco.
+- O que os mockups compartilham (dados, vistas, parser, captura) fica em `design/comum/nucleo.js`.
 
 ## Comandos
 - `node design/verificar.mjs [nomes...]` — a mesma bateria de testes para cada mockup, no Chrome headless e sem dependências (ex.: `node design/verificar.mjs Palco Painel`). Rodar após qualquer mudança em `design/`.
