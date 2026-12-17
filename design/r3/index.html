@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR" data-modo="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Palco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-repete" viewBox="0 0 12 12"><path d="M2 4.5h6.5L6.5 2.5M10 7.5H3.5l2 2"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/><path d="M4 5h4M4 7h2.5"/></symbol>
+</svg>
+
+<div class="grao" aria-hidden="true"></div>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+
+<div class="app">
+
+  <aside class="fita" aria-hidden="true">
+    <span class="fita-marca">ANOTA</span>
+    <div class="fita-marcas">
+      <i>00</i><i>01</i><i>02</i><i>03</i><i>04</i><i>05</i><i>06</i>
+    </div>
+    <span class="fita-aba" id="fitaAba"></span>
+  </aside>
+
+  <section class="palco">
+    <header class="palco-topo" data-anim style="--i:0">
+      <nav class="ligacoes" id="abas" aria-label="Vistas">
+        <span class="ligacao-barra" id="ligacaoBarra"></span>
+        <a class="ligacao is-ativa" href="#" data-vista="hoje"><i>00</i><span class="rolar"><span class="rolar-fita">hoje<br>hoje</span></span></a>
+        <a class="ligacao" href="#" data-vista="inbox"><i>01</i><span class="rolar"><span class="rolar-fita">inbox<br>inbox</span></span><b data-conta="inbox">00</b></a>
+        <a class="ligacao" href="#" data-vista="area:trabalho"><i>02</i><span class="rolar"><span class="rolar-fita">trabalho<br>trabalho</span></span><b data-conta="area:trabalho">00</b></a>
+        <a class="ligacao" href="#" data-vista="area:pessoal"><i>03</i><span class="rolar"><span class="rolar-fita">pessoal<br>pessoal</span></span><b data-conta="area:pessoal">00</b></a>
+        <a class="ligacao" href="#" data-vista="area:compras"><i>04</i><span class="rolar"><span class="rolar-fita">compras<br>compras</span></span><b data-conta="area:compras">00</b></a>
+        <a class="ligacao" href="#" data-vista="area:aprendizado"><i>05</i><span class="rolar"><span class="rolar-fita">aprendizado<br>aprendizado</span></span><b data-conta="area:aprendizado">00</b></a>
+        <a class="ligacao" href="#" data-vista="projeto:metas"><i>06</i><span class="rolar"><span class="rolar-fita">metas 2026<br>metas 2026</span></span><b data-conta="projeto:metas">00</b></a>
+      </nav>
+      <button class="inverter" id="inverter" title="Inverter as cores (I)"><i></i>inverter</button>
+    </header>
+
+    <div class="hora" data-anim style="--i:1">
+      <div class="relogiao" id="relogio" data-hora="00:00:00"></div>
+      <div class="dia-barra"><i id="diaBarra"></i></div>
+      <p class="leitura"><span id="leitura"></span><b class="andamento" id="andamento" data-andamento>0/0</b></p>
+    </div>
+
+    <div class="foco" data-anim style="--i:2">
+      <svg class="conector" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path id="conector" d="M1 43 C 1 14, 30 1, 70 1 H 219" pathLength="1"/><i class="p1"></i><i class="p2"></i></svg>
+      <div class="foco-corpo" id="focoCorpo"></div>
+    </div>
+
+    <footer class="letreiro" data-anim style="--i:4"><div class="fita" id="fita"></div></footer>
+  </section>
+
+  <section class="lista-col">
+    <header class="lista-topo" data-anim style="--i:1">
+      <h1 class="titulo" id="titulo">hoje</h1>
+      <p class="subtitulo" id="subtitulo"></p>
+    </header>
+    <form class="comando" id="comando" autocomplete="off" data-anim style="--i:2">
+      <span class="prefixo">&gt;</span>
+      <div class="campo">
+        <div class="espelho" id="espelho" aria-hidden="true"></div>
+        <input id="entrada" type="text" spellcheck="false" aria-label="Capturar tarefa">
+      </div>
+      <span class="analise" id="analise" hidden></span>
+      <span class="dica"><kbd>enter</kbd> captura</span>
+      <span class="dica"><kbd>n</kbd> foco</span>
+      <div class="aviso" id="aviso" hidden></div>
+    </form>
+    <div class="rolagem" data-anim style="--i:3">
+      <div class="grupos" id="grupos"></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="metade cima"></div>
+  <div class="metade baixo"></div>
+  <div class="boot-centro"><div class="boot-marca">ANOTA</div><div class="boot-conta"><span id="bootConta">00</span> %</div></div>
+</div>
+
+<div class="lab"><span>Palco</span><button id="btnRepetir">repetir abertura</button></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+
+<script src="../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
