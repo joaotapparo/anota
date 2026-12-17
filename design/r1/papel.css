@@ -1,0 +1,51 @@
+/* Direção "Papel": claro, tipográfico, neutros quentes, bastante respiro. */
+:root[data-theme="papel"] {
+  --bg: #F6F1E8;
+  --panel: #EFE8DB;
+  --surface: #FFFDF8;
+  --surface-2: #F3EDE2;
+  --chip-bg: #ECE4D5;
+  --ink: #211C16;
+  --ink-2: #7B6F62;
+  --line: #E8DFD0;
+  --card-border: 1px solid #E4DAC9;
+  --card-shadow: 0 1px 0 #E9E0D0;
+  --accent: #211C16;
+  --accent-ink: #FFFDF8;
+  --danger: #B3402A;
+  --trabalho: #3E6C9C;
+  --pessoal: #C0563F;
+  --compras: #4A8A67;
+  --aprendizado: #7D63A8;
+  --mark-bg: #F3E3BA;
+  --mark-ink: #5A4415;
+  --selected: #FBF5EA;
+  --selected-bar: inset 3px 0 0 var(--accent);
+  --check: 22px; --check-r: 50%; --check-b: 1.5px;
+  --check-ink: #FFFDF8;
+  --font: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-title: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs: 15px;
+  --h1: 600 38px/1.1 var(--font-title);
+  --h2: 600 12.5px/1 var(--font);
+  --h2-ls: .05em;
+  --title-tracking: -0.015em;
+  --detail-title-size: 25px;
+  --detail-title-w: 600;
+  --bar-h: 6px;
+  --sidebar-w: 236px;
+  --list-w: 660px;
+  --row-h: 50px;
+  --gx: 16px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px;
+  --qa-h: 50px; --qa-r: 14px; --qa-border: 1px solid #E4DAC9;
+}
+
+[data-theme="papel"] .brand { font-size: 22px; }
+[data-theme="papel"] .date { font-family: var(--font-title); font-style: italic; font-size: 16px; }
+[data-theme="papel"] .list-head { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+[data-theme="papel"] .nav-item.is-active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--selected-bar); }
+[data-theme="papel"] .nav-item.is-active .count { background: var(--chip-bg); color: var(--ink); }
+[data-theme="papel"] .bar-fill { background: var(--danger); }
+[data-theme="papel"] .chip.is-time { font-family: var(--font); }

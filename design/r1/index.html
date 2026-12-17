@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 1 · Hoje</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="papel.css">
+<link rel="stylesheet" href="tinta.css">
+<link rel="stylesheet" href="vidro.css">
+<script>
+  var t = location.hash.slice(1);
+  if (/^(papel|tinta|vidro)$/.test(t)) document.documentElement.dataset.theme = t;
+  function setTema(t) {
+    document.documentElement.dataset.theme = t;
+    location.hash = t;
+    document.querySelectorAll('.lab button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+  }
+  document.addEventListener('DOMContentLoaded', function () { setTema(document.documentElement.dataset.theme); });
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2.5 9.5h3l1 2h3l1-2h3"/><path d="M4 3h8l1.5 5.5V13h-11V8.5z"/></symbol>
+  <symbol id="i-today" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"/></symbol>
+  <symbol id="i-project" viewBox="0 0 16 16"><path d="M2.5 14V2.5h4.5l1 1.5h5.5v7H5z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><path d="M2.5 5h11M2.5 11h11"/><circle cx="6" cy="5" r="1.8"/><circle cx="10" cy="11" r="1.8"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 16 16"><path d="M3 6h8.5L9.5 4M13 10H4.5L6.5 12"/></symbol>
+  <symbol id="i-note" viewBox="0 0 16 16"><path d="M3.5 3.5h9v9h-9z"/><path d="M5.5 6.5h5M5.5 9h3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 16 16"><path d="M8 2.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 10.9l-3.3 1.8.7-3.7L2.7 6.4l3.7-.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.4"/></symbol>
+  <symbol id="i-caret" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+</svg>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span>Anota</div>
+    <nav class="nav">
+      <a class="nav-item" href="#"><svg class="ico"><use href="#i-inbox"/></svg>Inbox<span class="count">5</span></a>
+      <a class="nav-item is-active" href="#"><svg class="ico"><use href="#i-today"/></svg>Hoje<span class="count">6</span></a>
+
+      <div class="nav-label">Áreas</div>
+      <a class="nav-item" href="#"><span class="dot" style="--c:var(--trabalho)"></span>Trabalho<span class="count">3</span></a>
+      <a class="nav-item" href="#"><span class="dot" style="--c:var(--pessoal)"></span>Pessoal<span class="count">4</span></a>
+      <a class="nav-item" href="#"><span class="dot" style="--c:var(--compras)"></span>Compras<span class="count">2</span></a>
+      <a class="nav-item" href="#"><span class="dot" style="--c:var(--aprendizado)"></span>Aprendizado<span class="count">1</span></a>
+
+      <div class="nav-label">Projetos</div>
+      <a class="nav-item" href="#"><svg class="ico"><use href="#i-project"/></svg>Metas 2026<span class="count">4</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="nav-item" href="#"><svg class="ico"><use href="#i-gear"/></svg>Ajustes</a>
+    </div>
+  </aside>
+
+  <main class="list">
+    <div class="list-inner">
+
+      <header class="list-head">
+        <div>
+          <h1>Hoje</h1>
+          <p class="date">quinta-feira, 17 de dezembro</p>
+        </div>
+        <div class="progress">
+          <span><b>2</b> de <b>8</b> concluídas</span>
+          <span class="bar"><span class="bar-fill" style="width:25%"></span></span>
+        </div>
+      </header>
+
+      <div class="quickadd">
+        <svg class="ico qa-plus"><use href="#i-plus"/></svg>
+        <span class="qa-text">ligar para a banca <mark>amanhã 9h</mark><span class="cursor"></span></span>
+        <span class="qa-chip">sex, 18 · 09:00</span>
+        <kbd>N</kbd>
+      </div>
+
+      <section class="group">
+        <div class="group-head"><h2 class="is-overdue">Atrasadas</h2><span class="count is-overdue">2</span></div>
+        <ul class="tasks">
+          <li class="task" style="--c:var(--trabalho)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Responder review do PR do pipeline</span>
+            <span class="meta">
+              <span class="chip is-time is-overdue"><svg class="ico"><use href="#i-clock"/></svg>ontem</span>
+              <span class="chip"><span class="dot"></span>Trabalho</span>
+              <span class="chip is-ico"><svg class="ico"><use href="#i-note"/></svg></span>
+            </span>
+          </li>
+          <li class="task" style="--c:var(--pessoal)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Renovar plano de saúde</span>
+            <span class="meta">
+              <span class="chip is-time is-overdue"><svg class="ico"><use href="#i-clock"/></svg>terça</span>
+              <span class="chip"><span class="dot"></span>Pessoal</span>
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="group">
+        <div class="group-head"><h2>Hoje</h2><span class="count">4</span></div>
+        <ul class="tasks">
+          <li class="task is-selected" style="--c:var(--trabalho)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Fechar proposta da consultoria</span>
+            <span class="meta">
+              <span class="chip is-time"><svg class="ico"><use href="#i-clock"/></svg>14:00</span>
+              <span class="chip"><span class="dot"></span>Trabalho</span>
+              <span class="chip is-ico"><svg class="ico"><use href="#i-note"/></svg></span>
+            </span>
+          </li>
+          <li class="task" style="--c:var(--pessoal)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Treino de força</span>
+            <span class="meta">
+              <span class="chip is-time"><svg class="ico"><use href="#i-repeat"/></svg>18:30</span>
+              <span class="chip"><span class="dot"></span>Pessoal</span>
+            </span>
+          </li>
+          <li class="task" style="--c:var(--compras)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Comprar café e filtros</span>
+            <span class="meta">
+              <span class="chip is-pin"><svg class="ico"><use href="#i-pin"/></svg>hoje</span>
+              <span class="chip"><span class="dot"></span>Compras</span>
+            </span>
+          </li>
+          <li class="task" style="--c:var(--aprendizado)">
+            <button class="check" aria-label="Concluir"><svg class="ico"><use href="#i-check"/></svg></button>
+            <span class="title">Lição 4 do curso de SwiftUI</span>
+            <span class="meta">
+              <span class="chip is-time"><svg class="ico"><use href="#i-clock"/></svg>20:00</span>
+              <span class="chip"><span class="dot"></span>Aprendizado</span>
+              <span class="chip is-project"><svg class="ico"><use href="#i-project"/></svg>Metas 2026</span>
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="group group-done">
+        <details open>
+          <summary><svg class="ico caret"><use href="#i-caret"/></svg>Concluídas<span class="count">2</span></summary>
+          <ul class="tasks">
+            <li class="task is-done" style="--c:var(--trabalho)">
+              <button class="check" aria-label="Reabrir"><svg class="ico"><use href="#i-check"/></svg></button>
+              <span class="title">Daily do time</span>
+              <span class="meta">
+                <span class="chip is-time"><svg class="ico"><use href="#i-repeat"/></svg>09:15</span>
+                <span class="chip"><span class="dot"></span>Trabalho</span>
+              </span>
+            </li>
+            <li class="task is-done" style="--c:var(--pessoal)">
+              <button class="check" aria-label="Reabrir"><svg class="ico"><use href="#i-check"/></svg></button>
+              <span class="title">Pagar fatura do cartão</span>
+              <span class="meta">
+                <span class="chip is-time"><svg class="ico"><use href="#i-clock"/></svg>10:00</span>
+                <span class="chip"><span class="dot"></span>Pessoal</span>
+              </span>
+            </li>
+          </ul>
+        </details>
+      </section>
+
+    </div>
+  </main>
+
+  <aside class="detail">
+    <div class="detail-head">
+      <span class="chip"><span class="dot" style="--c:var(--trabalho)"></span>Trabalho</span>
+      <button class="iconbtn" aria-label="Mais opções">···</button>
+    </div>
+    <h2 class="detail-title">Fechar proposta da consultoria</h2>
+    <dl class="detail-props">
+      <div><dt>Vencimento</dt><dd>Hoje · 14:00</dd></div>
+      <div><dt>Projeto</dt><dd>—</dd></div>
+      <div><dt>Repete</dt><dd>Não repete</dd></div>
+    </dl>
+    <div class="detail-notes">
+      <div class="detail-label">Notas</div>
+      <p>Validar os valores com o Marco antes de enviar.</p>
+      <p>Anexar a planilha de escopo (v3) e o cronograma em semanas.</p>
+    </div>
+    <footer class="detail-foot">
+      <button class="btn-primary"><svg class="ico"><use href="#i-check"/></svg>Concluir</button>
+      <button class="btn-ghost">Adiar para amanhã</button>
+    </footer>
+  </aside>
+
+</div>
+
+<div class="lab">
+  <span>Rodada 1 · Hoje</span>
+  <button data-t="papel" onclick="setTema('papel')">Papel</button>
+  <button data-t="tinta" onclick="setTema('tinta')">Tinta</button>
+  <button data-t="vidro" onclick="setTema('vidro')">Vidro</button>
+</div>
+</body>
+</html>

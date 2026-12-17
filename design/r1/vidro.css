@@ -1,0 +1,74 @@
+/* Direção "Vidro": estética nativa do iOS 26, camadas translúcidas, cantos e controles grandes. */
+:root[data-theme="vidro"] {
+  --panel: rgba(255, 255, 255, .66);
+  --surface: rgba(255, 255, 255, .82);
+  --surface-2: rgba(116, 128, 160, .10);
+  --chip-bg: rgba(116, 128, 160, .14);
+  --ink: #0B1220;
+  --ink-2: #646D80;
+  --line: rgba(20, 30, 60, .08);
+  --card-border: 1px solid rgba(255, 255, 255, .9);
+  --card-shadow: 0 8px 24px rgba(30, 40, 80, .07);
+  --accent: #0A84FF;
+  --accent-ink: #fff;
+  --danger: #FF3B30;
+  --trabalho: #0A84FF;
+  --pessoal: #FF9500;
+  --compras: #34C759;
+  --aprendizado: #AF52DE;
+  --mark-bg: rgba(10, 132, 255, .13);
+  --mark-ink: #0A6EE0;
+  --selected: rgba(10, 132, 255, .10);
+  --selected-bar: none;
+  --check: 24px; --check-r: 50%; --check-b: 2px;
+  --check-ink: #fff;
+  --font: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-title: -apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --fs: 15px;
+  --h1: 700 34px/1.1 var(--font-title);
+  --h2: 600 13px/1 var(--font);
+  --h2-ls: .02em;
+  --title-tracking: -0.02em;
+  --detail-title-size: 24px;
+  --detail-title-w: 700;
+  --bar-h: 8px;
+  --sidebar-w: 248px;
+  --list-w: 700px;
+  --row-h: 54px;
+  --gx: 18px;
+  --ghx: 8px;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
+  --qa-h: 54px; --qa-r: 99px; --qa-border: 1px solid rgba(255, 255, 255, .95);
+  --qa-shadow: 0 8px 24px rgba(30, 40, 80, .08);
+  --btn-shadow: 0 6px 16px rgba(10, 132, 255, .32);
+}
+
+[data-theme="vidro"] body {
+  background:
+    radial-gradient(55% 45% at 12% 8%, #D9E6FF 0, transparent 100%),
+    radial-gradient(45% 40% at 92% 92%, #EEE2FF 0, transparent 100%),
+    linear-gradient(180deg, #F4F6FA, #E8ECF4);
+}
+[data-theme="vidro"] .app { gap: 12px; padding: 12px; }
+[data-theme="vidro"] .sidebar,
+[data-theme="vidro"] .detail {
+  border: 1px solid rgba(255, 255, 255, .85); border-radius: 22px;
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 10px 30px rgba(30, 40, 80, .08);
+}
+[data-theme="vidro"] .sidebar { border-right: 0; padding: 18px 12px; }
+[data-theme="vidro"] .detail { border-left: 0; }
+[data-theme="vidro"] .brand { font-size: 20px; padding-bottom: 18px; }
+[data-theme="vidro"] .brand-mark {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: linear-gradient(135deg, #0A84FF, #5E9EFF);
+  box-shadow: 0 4px 10px rgba(10, 132, 255, .35);
+}
+[data-theme="vidro"] .nav-item { height: 38px; }
+[data-theme="vidro"] .nav-item.is-active { box-shadow: 0 4px 12px rgba(10, 132, 255, .32); }
+[data-theme="vidro"] .nav-item.is-active .count { background: rgba(255, 255, 255, .24); }
+[data-theme="vidro"] .list { padding: 26px 38px 96px; }
+[data-theme="vidro"] mark { border-radius: 99px; padding: 2px 8px; }
+[data-theme="vidro"] .btn-ghost { background: rgba(255, 255, 255, .7); border-color: transparent; }
