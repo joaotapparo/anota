@@ -4,10 +4,12 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## Estado atual
 - Fase 0 (design). Nenhum código de produto até o usuário aprovar o design web.
-- Mockups estáticos em `design/r1/`: abrir `design/r1/index.html` no navegador; `#papel`, `#tinta` e `#vidro` trocam o tema.
+- Rodada 1 em `design/r1/` (Papel, Tinta, Vidro). Rodada 2 em `design/r2/` ("Console": industrial, minimal, cyberpunk, tudo animado), em avaliação.
+- Abrir `design/r2/index.html` no navegador. Teclas: `N` captura, `↑`/`↓` navegam, `Enter` conclui, `1`/`2`/`3` trocam o tema.
 
-## Comandos (previstos; ainda não existem)
-- `pnpm lint`, `pnpm typecheck`, `pnpm test` (API + parser), `pnpm test:e2e` (Playwright).
+## Comandos
+- `node design/verificar.mjs` — testes de regressão dos mockups (Google Chrome headless, sem dependências). Rodar após qualquer mudança em `design/`.
+- Previstos, ainda não existem: `pnpm lint`, `pnpm typecheck`, `pnpm test` (API + parser), `pnpm test:e2e` (Playwright).
 - iOS: `xcodebuild test` no workspace de `apps/ios`.
 
 ## Regras

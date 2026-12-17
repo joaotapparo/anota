@@ -107,8 +107,9 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 
 - Mockups estáticos, sem build, abertos com duplo clique. Tema trocado por variáveis CSS sobre o mesmo layout.
 - Rodada 1: três direções para Hoje no desktop (Papel, Tinta, Vidro).
-- Rodada 2: demais telas do web na direção escolhida e variações do quick-add.
-- Rodada 3: iOS em moldura de iPhone e variantes dos widgets.
+- Rodada 2: direção "Console" (industrial, minimal, cyberpunk, tudo animado), criada a partir de referências enviadas pelo usuário. Três temas: carbono, terminal e papel.
+- Rodada 3: demais telas do web na direção aprovada e variações do quick-add.
+- Rodada 4: iOS em moldura de iPhone e variantes dos widgets.
 - Antes de banco e sync no iOS, telas SwiftUI estáticas no Simulator para um segundo OK de fidelidade.
 
 ## Testes e regressão
@@ -117,6 +118,7 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - API: vitest contra D1 real, por endpoint e invariantes de sync.
 - Parser: fixtures compartilhadas, reutilizadas no XCTest.
 - Web: Playwright ponta a ponta.
+- Mockups: `node design/verificar.mjs`, que já roda hoje no Chrome headless, sem dependências.
 - iOS: XCTest para SyncEngine, recorrência offline, migrações e paridade do parser.
 - CI: GitHub Actions em todo push com lint, typecheck, testes e e2e.
 - Comandos: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `xcodebuild test`.
