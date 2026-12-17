@@ -50,11 +50,23 @@ design/       → mockups estáticos aprovados antes do código
 
 ## API (REST, JSON, bearer token)
 
-- `POST /v1/tasks` · `PATCH /v1/tasks/:id` · `POST /v1/tasks/:id/complete` · `POST /v1/tasks/:id/reopen`
-- `GET /v1/tasks?view=inbox|today|area:<id>|project:<id>`
-- `GET/POST/PATCH /v1/areas` e `/v1/projects`
+- `POST /v1/tasks` · `PATCH /v1/tasks/:id` · `DELETE /v1/tasks/:id` · `POST /v1/tasks/:id/complete` · `POST /v1/tasks/:id/reopen`
+- `GET /v1/tasks?view=inbox|today|area:<id>|project:<id>` (`today` aceita `tz`, offset em minutos; padrão `-180`)
+- `GET/POST/PATCH /v1/areas` e `/v1/projects`, mais `DELETE /v1/areas/:id` e `DELETE /v1/projects/:id`
 - `GET /v1/sync?since=<ISO>` e `POST /v1/sync`
 - `GET /v1/meta` → versão do schema
+- Toda exclusão é lógica (`deleted_at`).
+
+## Decisões da Fase 1 (implementação, 17/12/2026)
+
+- **Ids das ocorrências:** o id da ocorrência N de uma série é determinístico, derivado de `series_id` e `series_idx` (`idOcorrencia` em `packages/shared`). Assim a ocorrência criada offline no iPhone e a criada pelo servidor têm o mesmo id, e o push converge sem duplicar. O índice único parcial continua de resguardo.
+- **Parser:** "hoje", com ou sem hora, sai da inbox; qualquer outra data fica na inbox. Data sem hora vira `due_at` na meia-noite local. Uma hora sozinha com `h` ("9h") significa hoje. Fixtures compartilhadas em `packages/shared/fixtures/`.
+- **Fuso:** `tz` é o offset em minutos no estilo ISO (-180 em São Paulo), enviado pelo cliente nas rotas que dependem do dia.
+- **Área efetiva:** lida na hora da consulta (`COALESCE(t.area_id, project.area_id)`); nada é copiado na escrita. As vistas de área e de projeto não filtram por inbox.
+- **Sem chaves estrangeiras:** o sync offline-first não pode travar por referência pendente. Quem apaga uma área ou projeto limpa as referências das tarefas vivas e adianta o `updated_at` delas.
+- **Sync:** o pull devolve `cursor` (agora do servidor menos 5 segundos de sobreposição) para ser o próximo `since`. O push aceita coleções ausentes, aplica LWW estrito por `updated_at` num único `batch()` e gera a próxima ocorrência de uma recorrente que chega concluída, se ainda não existir.
+- **Rate limit:** em memória por isolate, 20 falhas em 60 segundos por IP; é melhor esforço, não é garantia. A comparação do token é em tempo constante. Um teste percorre todas as rotas montadas e exige 401 sem token.
+- **Schema:** `/v1/meta` devolve uma constante; um teste confere que ela é igual ao número de linhas de `d1_migrations`.
 
 ## Regras de sync
 

@@ -39,4 +39,6 @@ pnpm test        # testes da API e do código compartilhado
 pnpm dev         # sobe a API local com wrangler dev
 ```
 
+Na primeira vez, antes do `pnpm dev`: crie `apps/server/.dev.vars` com uma linha `AUTH_TOKEN=<token>` (o arquivo fica fora do git) e aplique as migrações no banco local com `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`. A API sobe em `http://localhost:8787` e todas as rotas `/v1` pedem o cabeçalho `Authorization: Bearer <token>`.
+
 O código vive em `apps/` e `packages/`. A integração contínua roda tudo isso, mais a regressão do design, a cada push.

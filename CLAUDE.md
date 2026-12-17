@@ -3,13 +3,23 @@
 Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloudflare Workers com D1 (SQLite). O plano completo e as decisões estão em `PLAN.md`; leia antes de mexer na arquitetura.
 
 ## Estado atual
-- Fase 1 (API) em andamento. Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
+- Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Falta o OK do usuário sobre a API em uso.
+- Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
 - Ainda não existem o app web nem o app iOS.
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
-- `pnpm dev` sobe a API local com `wrangler dev`.
+- `pnpm dev` sobe a API local com `wrangler dev`. Antes da primeira vez: crie `apps/server/.dev.vars` com `AUTH_TOKEN=<token>` e rode `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
+
+## Convenções de código
+- Identificadores em português. Campos JSON e colunas do banco em inglês (snake_case), com os mesmos nomes.
+- Timestamps em ISO canônico UTC com milissegundos (`paraIso` e `doIso` de `@anota/shared`). Ids são UUIDv7 gerados pelo cliente (`uuidv7`).
+- Fuso: offset em minutos no estilo ISO (-180 em São Paulo), sempre por parâmetro. Nenhum código depende do fuso da máquina.
+- Erros da API: `{ erro, detalhes? }`, com os códigos `corpo_invalido`, `consulta_invalida`, `parametro_invalido`, `referencia_invalida`, `nao_encontrado`, `conflito`, `nao_autorizado`, `limite_excedido` e `erro_interno`.
+- Servidor: cada domínio tem um arquivo com seu roteador Hono (`tarefas.ts`, `areas.ts`, `projetos.ts`, `sync.ts`, `meta.ts`). Só `index.ts` monta as rotas e aplica `autenticar`.
+- Testes da API: cada arquivo de teste ganha um D1 próprio com as migrações aplicadas pelo `src/testes/setup.ts`, mas os dados persistem entre testes do mesmo arquivo; comece com `beforeEach(limparBanco)`. Um roteador ainda não montado é testado com `app.request(caminho, init, env)`.
+- As decisões tomadas na implementação da Fase 1 estão na seção "Decisões da Fase 1" do `PLAN.md`.
 
 ## Regras
 - **Regressão:** todo bug recebe primeiro um teste que falha, depois a correção; o teste fica. Commit no formato `fix: … (regressão)`.
