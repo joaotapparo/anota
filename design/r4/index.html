@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="ambar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topo">
+    <span class="marca"><i></i>ANOTA</span>
+    <nav class="abas" id="abas" aria-label="Vistas">
+      <span class="aba-barra" id="abaBarra"></span>
+      <button class="aba is-ativa" data-vista="hoje">hoje</button>
+      <button class="aba" data-vista="inbox">inbox<b class="aba-n" data-conta="inbox">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="area:trabalho">trabalho<b class="aba-n" data-conta="area:trabalho">00</b></button>
+      <button class="aba" data-vista="area:pessoal">pessoal<b class="aba-n" data-conta="area:pessoal">00</b></button>
+      <button class="aba" data-vista="area:compras">compras<b class="aba-n" data-conta="area:compras">00</b></button>
+      <button class="aba" data-vista="area:aprendizado">aprendizado<b class="aba-n" data-conta="area:aprendizado">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="projeto:metas">metas 2026<b class="aba-n" data-conta="projeto:metas">00</b></button>
+    </nav>
+    <div class="relogio vole" id="relogio" data-hora="00:00:00"></div>
+    <button class="pele" id="pele" title="Cor das letras (1, 2)">âmbar</button>
+  </header>
+
+  <main class="quadro">
+    <div class="quadro-topo">
+      <h1 class="titulo" id="titulo">hoje</h1>
+      <p class="subtitulo" id="subtitulo"></p>
+    </div>
+    <div class="colunas" aria-hidden="true"><span>hora</span><span>tarefa</span><span>área</span><span>estado</span></div>
+    <div class="linhas" id="linhas"></div>
+    <p class="vazio" id="vazio" hidden>nada por aqui · tudo em ordem</p>
+    <form class="comando" id="comando" autocomplete="off">
+      <span class="prefixo">&gt;</span>
+      <div class="campo">
+        <div class="espelho" id="espelho" aria-hidden="true"></div>
+        <input id="entrada" type="text" spellcheck="false" aria-label="Capturar tarefa">
+      </div>
+      <span class="analise" id="analise" hidden></span>
+      <div class="aviso" id="aviso" hidden></div>
+    </form>
+  </main>
+
+  <aside class="detalhe" id="detalhe"></aside>
+
+  <footer class="status">
+    <div class="status-esq"><span class="led"></span><span id="syncTexto">quadro sincronizado</span></div>
+    <div class="ticker"><div class="fita" id="fita"></div></div>
+    <div class="status-dir">
+      <span class="andamento" id="andamento" data-andamento>0/0</span>
+      <span class="atalhos"><kbd>n</kbd> captura <kbd>↑</kbd><kbd>↓</kbd> navegam <kbd>enter</kbd> conclui</span>
+    </div>
+  </footer>
+
+</div>
+
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-marca"><i></i>ANOTA</div>
+  <div class="boot-frase">sincronizando quadro <span class="cursor-bloco">█</span></div>
+</div>
+
+<div class="lab"><span>Painel</span><button id="btnRepetir">repetir abertura</button></div>
+
+<script src="../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
