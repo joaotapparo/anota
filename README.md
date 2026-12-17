@@ -1,0 +1,28 @@
+# Anota
+
+Sistema pessoal de tarefas: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
+
+## Design
+
+Todas as versões de design continuam guardadas em [`design/`](design) como referência. Nenhuma é apagada quando uma nova substitui a outra. Para ver uma versão renderizada, baixe a pasta e abra o `index.html` com duplo clique (as fontes vêm da internet).
+
+| Pasta | Nome | O que é | Situação |
+|---|---|---|---|
+| [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | **Escolhida para o produto** |
+| [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
+| [`design/r3`](design/r3) | Palco | Tela dividida: relógio gigante e tarefa em foco à esquerda, lista à direita. | Referência |
+| [`design/r4`](design/r4) | Painel | Quadro de partidas em que cada letra é uma palheta mecânica. | Experimentado e deixado de lado |
+| [`design/r1`](design/r1) | Papel, Tinta e Vidro | As três primeiras direções, com troca de tema no rodapé. | Referência |
+
+Teclas nos mockups: `N` captura, `↑`/`↓` navegam, `Enter` conclui. No r5 as teclas `1` a `6` trocam a paleta.
+
+O que os mockups compartilham (dados, vistas, parser pt-BR e captura) fica em [`design/comum/nucleo.js`](design/comum/nucleo.js).
+
+## Testes de regressão do design
+
+```sh
+node design/verificar.mjs            # todos os mockups
+node design/verificar.mjs console    # só os cujo nome começa com "console"
+```
+
+Precisa do Google Chrome instalado. Não tem dependências.
