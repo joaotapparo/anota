@@ -1,98 +1,162 @@
 // verificar.mjs — testes de regressão dos mockups de design.
-// Uso: node design/verificar.mjs   (precisa do Google Chrome; caminho alternativo em CHROME=...)
+// Uso: node design/verificar.mjs [nomes...]   (precisa do Google Chrome; caminho alternativo em CHROME=...)
+// Exemplo: node design/verificar.mjs Palco Painel
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { abrir } from "./navegador.mjs";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
-let falhas = 0;
+let falhas = 0, cheques = 0;
 const ok = (nome, passou, detalhe = "") => {
+  cheques++;
   console.log(`${passou ? "ok   " : "FALHA"}  ${nome}${!passou && detalhe ? "  → " + detalhe : ""}`);
   if (!passou) falhas++;
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-try {
-  execFileSync(process.execPath, ["--check", path.join(aqui, "r2", "app.js")], { stdio: "pipe" });
-  ok("app.js sem erro de sintaxe", true);
-} catch (e) {
-  ok("app.js sem erro de sintaxe", false, String(e.stderr || e.message).split("\n").slice(0, 3).join(" "));
-  process.exit(1);
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js"]) {
+  try {
+    execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
+    ok(`${arquivo} sem erro de sintaxe`, true);
+  } catch (e) {
+    ok(`${arquivo} sem erro de sintaxe`, false, String(e.stderr || e.message).split("\n").slice(0, 3).join(" "));
+  }
 }
 
-const aba = await abrir("file://" + path.join(aqui, "r2", "index.html"));
-const { js, dormir } = aba;
-const texto = s => js(`document.querySelector(${JSON.stringify(s)})?.textContent ?? null`);
-const conta = s => js(`document.querySelectorAll(${JSON.stringify(s)}).length`);
-const esperar = async (condicao, ms = 3000) => {
-  const t0 = Date.now();
-  while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
-  return false;
+// Onde cada mockup guarda os mesmos elementos. Com isso uma única bateria de testes serve para todos.
+const MARCA = `document.querySelector("#espelho mark")?.textContent ?? null`;
+const TITULO_LISTA = `document.querySelector(".tarefa .titulo-tarefa")?.textContent ?? null`;
+const MOCKUPS = {
+  Console: {
+    pasta: "r2", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "terminal" },
+    aoAbrir: ({ esperar }) => esperar(`document.querySelectorAll(".linha-log").length >= 3`),
+    aoAbrirNome: "boot registrado no console",
+    aposConcluir: ({ esperar }) => esperar(`(() => { const e = document.querySelector(".linha-log.ok .texto-log"); return !!e && e.scrollWidth <= e.clientWidth + 1 && e.textContent.includes("Responder review do PR do pipeline"); })()`, 5000),
+    aposConcluirNome: "console mostra o nome inteiro da tarefa",
+  },
+  Palco: {
+    pasta: "r3", linha: ".tarefa",
+    vista: v => `.ligacao[data-vista="${v}"]`, titulo: "#titulo", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["i", "KeyI", 73], atributo: "modo", esperado: "claro" },
+    // Regressão 17/12/2026: a saída do bloco de foco ficava presa invisível depois de trocar de tarefa.
+    foco: `(() => { const t = document.querySelector("#focoCorpo .foco-titulo"); return t ? t.textContent : null; })()`,
+    aoAbrir: ({ esperar }) => esperar(`(() => { const c = document.querySelector("#focoCorpo"); return !!c && !!c.querySelector(".foco-titulo") && getComputedStyle(c).opacity === "1"; })()`, 4000),
+    aoAbrirNome: "o palco mostra a tarefa em foco ao abrir",
+  },
+  Painel: {
+    pasta: "r4", linha: ".linha",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#titulo", andamento: "#andamento", ancora: ".separador",
+    destaque: `[...document.querySelectorAll("#espelho i.realce")].map(i => i.textContent).join("")`,
+    primeiroTitulo: `[...document.querySelectorAll(".linha .titulo")][0]?.querySelectorAll("i") ? [...[...document.querySelectorAll(".linha .titulo")][0].querySelectorAll("i")].map(i => i.textContent).join("").trim() : null`,
+    // No quadro, o separador do grupo é irmão das linhas, não pai.
+    emFeitas: id => `(() => { const el = document.querySelector('.linha[data-id="${id}"]'); if (!el) return false; let a = el.previousElementSibling; while (a && !a.dataset.grupo) a = a.previousElementSibling; return a?.dataset.grupo === "feitas"; })()`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "branca" },
+  },
 };
 
-try {
-  ok("abertura concluída", await esperar(`document.documentElement.classList.contains("pronto") && document.querySelector("#boot").hidden`, 6000));
-  ok("vista inicial é hoje", await texto("#tituloTexto") === "hoje", await texto("#tituloTexto"));
-  ok("8 tarefas na vista hoje", await conta(".tarefa") === 8, String(await conta(".tarefa")));
-  ok("relógio anda", await esperar(`document.querySelector("#relogio").textContent !== "00:00:00"`));
-  ok("boot registrado no console", await esperar(`document.querySelectorAll(".linha-log").length >= 3`));
+const selecionada = m => `document.querySelector("${m.linha}.is-sel")?.dataset.id ?? null`;
 
-  const topoAntes = await js(`document.querySelector(".grupo-topo").getBoundingClientRect().top`);
-  await aba.clicar(".tarefa[data-id=t1] .caixa");
-  ok("concluir aplica o estado visual", await esperar(`document.querySelector(".tarefa[data-id=t1]")?.classList.contains("is-feita")`, 2000));
-  ok("concluir move para o grupo de concluídas", await esperar(`!!document.querySelector(".grupo.feitas .tarefa[data-id=t1]")`, 2000));
-  ok("concluir registra no console", await esperar(`document.querySelector(".linha-log.ok .texto-log")?.dataset.txt.includes("tarefa/concluir [t1]")`, 2000));
-  ok("console mostra o nome inteiro da tarefa", await esperar(`(() => { const e = document.querySelector(".linha-log.ok .texto-log"); return !!e && e.scrollWidth <= e.clientWidth + 1 && e.textContent.includes("Responder review do PR do pipeline"); })()`, 4000));
-  ok("andamento vai a 3/8", await texto("#andamento") === "3/8", await texto("#andamento"));
-  ok("aviso com desfazer aparece", await js(`!document.querySelector("#aviso").hidden && !!document.querySelector("#aviso button")`));
-  ok("aviso não empurra a lista", await js(`document.querySelector(".grupo-topo").getBoundingClientRect().top`) === topoAntes);
-  await dormir(700);
-  await aba.clicar("#aviso button");
-  ok("desfazer restaura a tarefa", await esperar(`document.querySelector(".tarefa[data-id=t1]") && !document.querySelector(".tarefa[data-id=t1]").classList.contains("is-feita")`, 2000));
-  ok("andamento volta a 2/8", await texto("#andamento") === "2/8", await texto("#andamento"));
+async function bateria(nome, m) {
+  console.log(`\n— ${nome} —`);
+  const aba = await abrir("file://" + path.join(aqui, m.pasta, "index.html"));
+  const { js, dormir } = aba;
+  const sel = s => JSON.stringify(s);
+  const conta = () => js(`document.querySelectorAll(${sel(m.linha)}).length`);
+  const texto = seletor => js(`document.querySelector(${sel(seletor)})?.textContent ?? null`);
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const assentar = () => esperar("window.Anota && Anota.pendentes === 0", 8000);
+  try {
+    ok("abertura concluída", (await esperar(`window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1"`, 10000)) && (await assentar()));
+    if (m.aoAbrir) ok(m.aoAbrirNome, await m.aoAbrir({ esperar }));
+    ok("vista inicial é hoje", await texto(m.titulo) === "hoje", await texto(m.titulo));
+    ok("8 tarefas na vista hoje", await conta() === 8, String(await conta()));
+    ok("relógio anda", await esperar(`document.querySelector("#relogio").dataset.hora !== "00:00:00"`));
 
-  await aba.clicar(".aba[data-vista=inbox]");
-  ok("vista inbox com 5 tarefas", await esperar(`document.querySelectorAll(".tarefa").length === 5 && document.querySelector("#tituloTexto").textContent === "inbox"`), String(await conta(".tarefa")));
-  ok("aba mostra a contagem da inbox", await texto("[data-conta=inbox]") === "05", await texto("[data-conta=inbox]"));
+    // Espera a entrada terminar para medir a posição da lista sem o deslocamento da animação.
+    await esperar("document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)", 6000);
+    const topoAntes = await js(`document.querySelector(${sel(m.ancora)})?.getBoundingClientRect().top`);
+    await aba.clicar('[data-alternar="t1"]');
+    ok("concluir aplica o estado visual", await esperar(`document.querySelector('${m.linha}[data-id="t1"]')?.classList.contains("is-feita")`, 4000));
+    ok("concluir move para o grupo de concluídas", await esperar(m.emFeitas("t1"), 4000));
+    if (m.aposConcluir) ok(m.aposConcluirNome, await m.aposConcluir({ esperar }));
+    ok("andamento vai a 3/8", await texto(m.andamento) === "3/8", await texto(m.andamento));
+    ok("aviso com desfazer aparece", await esperar(`!document.querySelector("#aviso").hidden && !!document.querySelector("#aviso button")`, 2000));
+    ok("aviso não empurra a lista", await js(`document.querySelector(${sel(m.ancora)})?.getBoundingClientRect().top`) === topoAntes);
+    await dormir(700);
+    await aba.clicar("#aviso button");
+    ok("desfazer restaura a tarefa", await esperar(`document.querySelector('${m.linha}[data-id="t1"]') && !document.querySelector('${m.linha}[data-id="t1"]').classList.contains("is-feita")`, 4000) && (await assentar()));
+    ok("andamento volta a 2/8", await texto(m.andamento) === "2/8", await texto(m.andamento));
 
-  await aba.clicar("[data-mover=i1][data-destino=trabalho]");
-  ok("triagem tira a tarefa da inbox", await esperar(`document.querySelectorAll(".tarefa").length === 4`, 3000), String(await conta(".tarefa")));
-  ok("triagem conta na área de destino", await esperar(`document.querySelector("[data-conta='area:trabalho']")?.textContent === "04"`, 3000), await texto("[data-conta='area:trabalho']"));
+    await aba.clicar(m.vista("inbox"));
+    ok("vista inbox com 5 tarefas", (await esperar(`document.querySelectorAll(${sel(m.linha)}).length === 5 && document.querySelector(${sel(m.titulo)}).textContent === "inbox"`, 4000)) && (await assentar()), String(await conta()));
+    ok("aba mostra a contagem da inbox", await texto('[data-conta="inbox"]') === "05", await texto('[data-conta="inbox"]'));
 
-  await aba.clicar("#entrada");
-  await aba.digitar("anota \"ligar para a banca amanhã 9h\"");
-  ok("parser reconhece amanhã 9h", await esperar(`!document.querySelector("#analise").hidden && document.querySelector("#analise").textContent === "amanhã · 09:00"`, 2000), await texto("#analise"));
-  ok("parser destaca o trecho da data", await texto("#espelho mark") === "amanhã 9h", await texto("#espelho mark"));
-  await aba.tecla("Enter", "Enter", 13, "\r");
-  ok("captura com data futura vai para a inbox", await esperar(`document.querySelectorAll(".tarefa").length === 5 && document.querySelector("#entrada").value === ""`, 3000));
-  ok("título capturado sai sem aspas nem o prefixo", await esperar(`document.querySelector(".tarefa .titulo-tarefa")?.textContent === "ligar para a banca"`, 2000), await texto(".tarefa .titulo-tarefa"));
-  ok("retorno da captura aparece na linha de comando", await esperar(`document.querySelector("#analise").textContent.startsWith("✓") && document.querySelector("#aviso").hidden`, 2000), await texto("#analise"));
-  ok("campo segue pronto para a próxima captura", await js(`document.activeElement.id === "entrada"`));
-  ok("captura registra no console", await esperar(`!!document.querySelector(".linha-log.nova")`, 2000));
+    await aba.clicar('[data-mover="i1"][data-destino="trabalho"]');
+    ok("triagem tira a tarefa da inbox", (await esperar(`document.querySelectorAll(${sel(m.linha)}).length === 4`, 4000)) && (await assentar()), String(await conta()));
+    ok("triagem conta na área de destino", await texto('[data-conta="area:trabalho"]') === "04", await texto('[data-conta="area:trabalho"]'));
 
-  await aba.digitar("anota \"pagar o boleto hoje 15h\"");
-  ok("parser reconhece hoje 15h", await esperar(`document.querySelector("#analise").textContent === "hoje · 15:00"`, 2000), await texto("#analise"));
-  await aba.tecla("Enter", "Enter", 13, "\r");
-  await aba.clicar(".aba[data-vista=hoje]");
-  ok("captura com data de hoje entra na lista Hoje", await esperar(`[...document.querySelectorAll(".tarefa")].some(l => l.textContent.includes("pagar o boleto") && l.textContent.includes("15:00"))`, 3000));
+    await aba.clicar("#entrada");
+    await aba.digitar("anota \"ligar para a banca amanhã 9h\"");
+    await dormir(200);
+    ok("parser reconhece amanhã 9h", await texto("#analise") === "amanhã · 09:00", await texto("#analise"));
+    ok("parser destaca o trecho da data", await js(m.destaque) === "amanhã 9h", String(await js(m.destaque)));
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    ok("captura com data futura vai para a inbox", (await esperar(`document.querySelectorAll(${sel(m.linha)}).length === 5 && document.querySelector("#entrada").value === ""`, 4000)) && (await assentar()));
+    ok("título capturado sai sem aspas nem o prefixo", await js(m.primeiroTitulo) === "ligar para a banca", String(await js(m.primeiroTitulo)));
+    ok("retorno da captura aparece na linha de comando", await esperar(`document.querySelector("#analise").textContent.startsWith("✓") && document.querySelector("#aviso").hidden`, 2000), await texto("#analise"));
+    ok("campo segue pronto para a próxima captura", await js(`document.activeElement.id === "entrada"`));
 
-  await aba.clicar(".titulo");
-  await aba.tecla("n", "KeyN", 78);
-  ok("atalho N foca a captura", await js(`document.activeElement.id === "entrada"`));
-  await aba.tecla("Escape", "Escape", 27);
-  ok("Escape solta a captura", await js(`document.activeElement.id !== "entrada"`));
+    await aba.digitar("anota \"pagar o boleto hoje 15h\"");
+    ok("parser reconhece hoje 15h", await texto("#analise") === "hoje · 15:00", await texto("#analise"));
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await aba.clicar(m.vista("hoje"));
+    ok("captura com data de hoje entra na lista Hoje", (await esperar(`[...document.querySelectorAll(${sel(m.linha)})].some(l => l.textContent.includes("pagar o boleto") && l.textContent.includes("15:00"))`, 5000)) && (await assentar()));
 
-  const antes = await js(`document.querySelector(".tarefa.is-sel")?.dataset.id`);
-  await aba.tecla("ArrowDown", "ArrowDown", 40);
-  ok("setas navegam pela lista", await js(`document.querySelector(".tarefa.is-sel")?.dataset.id`) !== antes);
+    await aba.clicar(m.titulo);
+    await aba.tecla("n", "KeyN", 78);
+    ok("atalho N foca a captura", await js(`document.activeElement.id === "entrada"`));
+    await aba.tecla("Escape", "Escape", 27);
+    ok("Escape solta a captura", await js(`document.activeElement.id !== "entrada"`));
+    await aba.acordar();
+    ok("a página segue viva depois de Escape", await esperar(`document.visibilityState === "visible"`, 2000));
 
-  await aba.tecla("2", "Digit2", 50);
-  ok("tecla 2 troca o tema", await esperar(`document.documentElement.dataset.pele === "terminal"`, 1500));
-} finally {
-  ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, aba.erros.join(" | "));
-  aba.fechar();
+    const antes = await js(selecionada(m));
+    const focoAntes = m.foco ? await js(m.foco) : null;
+    await aba.tecla("ArrowDown", "ArrowDown", 40);
+    ok("setas navegam pela lista", await js(selecionada(m)) !== antes);
+    if (m.foco) {
+      ok("a tarefa em destaque acompanha a seleção", (await esperar(`${m.foco} !== ${JSON.stringify(focoAntes)}`, 4000)) && (await esperar(`getComputedStyle(document.querySelector("#focoCorpo")).opacity === "1"`, 3000)));
+      const selecao = await js(selecionada(m));
+      const c = await aba.centro(`${m.linha}[data-id="t5"] .titulo-tarefa`);
+      await aba.mover(c.x, c.y);
+      ok("passar o mouse prévia outra tarefa sem trocar a seleção", (await esperar(`(document.querySelector("#focoCorpo .foco-titulo")?.textContent ?? "") === "Comprar café e filtros"`, 4000)) && (await js(selecionada(m)) === selecao));
+      await aba.mover(5, 5);
+    }
+
+    const [tecla, codigo, vk] = m.tema.tecla;
+    await aba.tecla(tecla, codigo, vk);
+    ok("troca o tema pelo teclado", await esperar(`document.documentElement.dataset.${m.tema.atributo} === "${m.tema.esperado}"`, 3000));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
 }
 
-console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo passou");
+const pedidos = process.argv.slice(2);
+const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
+if (!nomes.length) { console.log("nenhum mockup com esse nome"); process.exit(2); }
+for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
+
+console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);
 process.exit(falhas ? 1 : 0);

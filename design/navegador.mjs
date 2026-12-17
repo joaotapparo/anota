@@ -37,6 +37,8 @@ export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
   const enviar = (method, params = {}) => new Promise(ok => { const id = ++seq; pendentes.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
 
   await enviar('Page.enable'); await enviar('Runtime.enable'); await enviar('Log.enable');
+  // Sem isto, a tecla Escape com um campo em foco marca a página como oculta e o navegador para de animar.
+  await enviar('Emulation.setFocusEmulationEnabled', { enabled: true });
   await enviar('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: false });
   const js = async expressao => {
     const r = await enviar('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true });
@@ -51,7 +53,13 @@ export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
 
   const api = {
     erros, js, dormir,
+    acordar: () => enviar('Emulation.setFocusEmulationEnabled', { enabled: true }),
     async foto(nome, dir, recorte, escala = 1) {
+      // Espera alguns quadros serem desenhados: senão a foto pega animações que ainda nem começaram.
+      await Promise.race([
+        js(`new Promise(r => { let n = 4; const f = () => (--n <= 0 ? r(true) : requestAnimationFrame(f)); requestAnimationFrame(f); })`),
+        dormir(1500),
+      ]);
       const params = { format: 'png' };
       if (recorte) params.clip = { ...recorte, scale: escala };
       const r = await enviar('Page.captureScreenshot', params);
