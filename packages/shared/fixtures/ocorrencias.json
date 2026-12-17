@@ -1,0 +1,21 @@
+{
+  "ids": [
+    { "seriesId": "01a283df-9e00-7000-8000-000000000006", "idx": 1, "id": "01a283df-9e01-73d6-81fc-23bb08f619ca" },
+    { "seriesId": "01a283df-9e00-7000-8000-000000000006", "idx": 2, "id": "01a283df-9e02-7406-81ff-23bfc1f61837" }
+  ],
+  "vencimentos": [
+    { "regra": "daily", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2026-12-21T12:00:00.000Z" },
+    { "regra": "weekly:SUN", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2026-12-27T12:00:00.000Z" },
+    { "regra": "weekly:MON", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2026-12-21T12:00:00.000Z" },
+    { "regra": "weekly:SAT", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2026-12-26T12:00:00.000Z" },
+    { "regra": "weekly:FRI", "base": "2026-12-30T15:00:00.000Z", "offset": -180, "proximo": "2027-01-01T15:00:00.000Z" },
+    { "regra": "monthly:15", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2027-01-15T12:00:00.000Z" },
+    { "regra": "monthly:31", "base": "2026-12-20T12:00:00.000Z", "offset": -180, "proximo": "2027-01-31T12:00:00.000Z" },
+    { "regra": "monthly:31", "base": "2027-01-31T15:00:00.000Z", "offset": -180, "proximo": "2027-02-28T15:00:00.000Z" },
+    { "regra": "monthly:31", "base": "2028-01-31T15:00:00.000Z", "offset": -180, "proximo": "2028-02-29T15:00:00.000Z" },
+    { "regra": "monthly:31", "base": "2027-02-28T15:00:00.000Z", "offset": -180, "proximo": "2027-03-31T15:00:00.000Z" },
+    { "regra": "daily", "base": "2026-12-31T23:30:00.000Z", "offset": 0, "proximo": "2027-01-01T23:30:00.000Z" },
+    { "regra": "daily", "base": "2026-12-20T18:30:00.000Z", "offset": 330, "proximo": "2026-12-21T18:30:00.000Z" },
+    { "regra": "weekly:SUN", "base": "2026-12-20T18:30:00.000Z", "offset": 330, "proximo": "2026-12-26T18:30:00.000Z" }
+  ]
+}

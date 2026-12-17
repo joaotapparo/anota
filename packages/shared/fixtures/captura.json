@@ -1,0 +1,29 @@
+{
+  "casos": [
+    { "nome": "amanhã com hora", "texto": "comprar café amanhã 9h", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "comprar café", "due_at": "2026-12-18T12:00:00.000Z", "inbox": true },
+    { "nome": "prefixo anota com aspas", "texto": "anota \"treino segunda 18h\"", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "treino", "due_at": "2026-12-21T21:00:00.000Z", "inbox": true },
+    { "nome": "sem data", "texto": "ligar para o banco", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "ligar para o banco", "due_at": null, "inbox": true },
+    { "nome": "hoje sem hora", "texto": "reunião hoje", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "reunião", "due_at": "2026-12-17T03:00:00.000Z", "inbox": false },
+    { "nome": "hoje com hora", "texto": "reunião hoje 15h", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "reunião", "due_at": "2026-12-17T18:00:00.000Z", "inbox": false },
+    { "nome": "hoje com hora e minuto", "texto": "reunião hoje 15:30", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "reunião", "due_at": "2026-12-17T18:30:00.000Z", "inbox": false },
+    { "nome": "depois de amanhã", "texto": "passeio depois de amanhã", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "passeio", "due_at": "2026-12-19T03:00:00.000Z", "inbox": true },
+    { "nome": "dia da semana igual a hoje vai para a semana seguinte", "texto": "treino quinta", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "treino", "due_at": "2026-12-24T03:00:00.000Z", "inbox": true },
+    { "nome": "dia da semana com -feira e hora NhMM", "texto": "treino quinta-feira 7h15", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "treino", "due_at": "2026-12-24T10:15:00.000Z", "inbox": true },
+    { "nome": "dia da semana com hora sem marcador", "texto": "aula sexta 18", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "aula", "due_at": "2026-12-18T21:00:00.000Z", "inbox": true },
+    { "nome": "hora sozinha com às", "texto": "café às 9h", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "café", "due_at": "2026-12-17T12:00:00.000Z", "inbox": false },
+    { "nome": "hora sozinha com minuto", "texto": "ligar 9h30", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "ligar", "due_at": "2026-12-17T12:30:00.000Z", "inbox": false },
+    { "nome": "dia da semana com maiúscula", "texto": "Estudar Domingo", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "Estudar", "due_at": "2026-12-20T03:00:00.000Z", "inbox": true },
+    { "nome": "dia da semana sem acento", "texto": "estudar sabado", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "estudar", "due_at": "2026-12-19T03:00:00.000Z", "inbox": true },
+    { "nome": "mês não é data", "texto": "Planejar sprint de janeiro", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "Planejar sprint de janeiro", "due_at": null, "inbox": true },
+    { "nome": "número no meio não é hora", "texto": "Lição 4 do curso de SwiftUI", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "Lição 4 do curso de SwiftUI", "due_at": null, "inbox": true },
+    { "nome": "número no fim sem h não é hora", "texto": "Enviar relatório 2", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "Enviar relatório 2", "due_at": null, "inbox": true },
+    { "nome": "hora maior que 23 descarta a data", "texto": "treino segunda 25h", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "treino segunda 25h", "due_at": null, "inbox": true },
+    { "nome": "minuto maior que 59 descarta a data", "texto": "amanhã 9h60", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "amanhã 9h60", "due_at": null, "inbox": true },
+    { "nome": "só a data não vira vencimento", "texto": "amanhã", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "amanhã", "due_at": null, "inbox": true },
+    { "nome": "prefixo maior que", "texto": "> pagar conta amanhã", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "pagar conta", "due_at": "2026-12-18T03:00:00.000Z", "inbox": true },
+    { "nome": "prefixo anota sem aspas", "texto": "anota pagar conta amanhã", "agora": "2026-12-17T15:00:00.000Z", "offset": -180, "title": "pagar conta", "due_at": "2026-12-18T03:00:00.000Z", "inbox": true },
+    { "nome": "virada de ano e mês com offset positivo", "texto": "café amanhã 8h", "agora": "2026-12-31T23:30:00.000Z", "offset": 120, "title": "café", "due_at": "2027-01-02T06:00:00.000Z", "inbox": true },
+    { "nome": "hoje local no dia anterior ao UTC", "texto": "reunião hoje 9h", "agora": "2026-12-18T02:30:00.000Z", "offset": -180, "title": "reunião", "due_at": "2026-12-17T12:00:00.000Z", "inbox": false },
+    { "nome": "dia da semana atravessando o ano", "texto": "treino sexta", "agora": "2026-12-30T15:00:00.000Z", "offset": -180, "title": "treino", "due_at": "2027-01-01T03:00:00.000Z", "inbox": true }
+  ]
+}
