@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="carbono">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 2 · Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5L9.5 3.5"/></symbol>
+  <symbol id="i-repete" viewBox="0 0 12 12"><path d="M2 4.5h6.5L6.5 2.5M10 7.5H3.5l2 2"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/><path d="M4 5h4M4 7h2.5"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 12 12"><path d="M5 2.5L2.5 5 5 7.5"/><path d="M2.5 5H8a2 2 0 0 1 0 4H5"/></symbol>
+</svg>
+
+<div class="grade" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="grao" aria-hidden="true"></div>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="topo">
+    <a class="brand" href="#"><i class="brand-quadrado"></i>ANOTA</a>
+    <nav class="abas" id="abas" aria-label="Vistas">
+      <span class="aba-barra" id="abaBarra"></span>
+      <button class="aba is-ativa" data-vista="hoje"><span class="aba-t">hoje</span></button>
+      <button class="aba" data-vista="inbox"><span class="aba-t">inbox</span><b class="aba-n" data-conta="inbox">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="area:trabalho"><span class="aba-t">trabalho</span><b class="aba-n" data-conta="area:trabalho">00</b></button>
+      <button class="aba" data-vista="area:pessoal"><span class="aba-t">pessoal</span><b class="aba-n" data-conta="area:pessoal">00</b></button>
+      <button class="aba" data-vista="area:compras"><span class="aba-t">compras</span><b class="aba-n" data-conta="area:compras">00</b></button>
+      <button class="aba" data-vista="area:aprendizado"><span class="aba-t">aprendizado</span><b class="aba-n" data-conta="area:aprendizado">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="projeto:metas"><span class="aba-t">metas 2026</span><b class="aba-n" data-conta="projeto:metas">00</b></button>
+    </nav>
+    <div class="topo-direita">
+      <div class="peles" title="Tema (1, 2, 3)">
+        <button class="pele is-ativa" data-pele="carbono" style="--p:#FF5B1C" aria-label="Tema carbono"></button>
+        <button class="pele" data-pele="terminal" style="--p:#B6FF6E" aria-label="Tema terminal"></button>
+        <button class="pele" data-pele="papel" style="--p:#F1F0EC" aria-label="Tema papel"></button>
+      </div>
+      <time class="relogio" id="relogio">00<i>:</i>00<i>:</i>00</time>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="coluna">
+      <p class="sobrelinha" id="sobrelinha" data-anim style="--i:2"></p>
+      <h1 class="titulo" data-anim="cortina" style="--i:2"><span id="tituloTexto">hoje</span><span class="cursor-bloco"></span></h1>
+
+      <div class="trilho" id="trilho" data-anim style="--i:3">
+        <div class="trilho-base"></div>
+        <div class="trilho-passado" id="trilhoPassado"></div>
+        <div class="marcas" id="marcas"></div>
+        <div class="pontos" id="pontos"></div>
+        <div class="agulha" id="agulha"><span id="agulhaHora">00:00</span></div>
+      </div>
+
+      <form class="comando" id="comando" autocomplete="off" data-anim style="--i:4">
+        <span class="prefixo">&gt;</span>
+        <div class="campo">
+          <div class="espelho" id="espelho" aria-hidden="true"></div>
+          <input id="entrada" type="text" spellcheck="false" aria-label="Capturar tarefa">
+        </div>
+        <span class="analise" id="analise" hidden></span>
+        <span class="dica-tecla"><kbd>enter</kbd> captura</span>
+      <span class="dica-tecla"><kbd>n</kbd> foco</span>
+      <div class="aviso" id="aviso" hidden></div>
+    </form>
+
+      <div class="grupos" id="grupos"></div>
+    </div>
+  </main>
+
+  <aside class="painel">
+    <section class="inspetor" id="inspetor" data-anim style="--i:3;--dx:14px;--dy:0"></section>
+    <section class="console" data-anim style="--i:4;--dx:14px;--dy:0">
+      <header class="console-topo"><span>console.log</span><span class="led" title="sync"></span></header>
+      <ol class="log" id="log"></ol>
+    </section>
+  </aside>
+
+  <footer class="status" data-anim style="--i:6;--dy:10px">
+    <div class="status-esq"><span class="led led-ok"></span><span id="syncTexto">sync ok</span></div>
+    <div class="ticker"><div class="fita" id="fita"></div></div>
+    <div class="status-dir">
+      <span class="segmentos" id="segmentos"></span><span id="andamento">0/0</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> navegam</span><span><kbd>enter</kbd> conclui</span>
+    </div>
+  </footer>
+</div>
+
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-marca">ANOTA<span class="cursor-bloco"></span></div>
+  <div class="boot-conta"><span id="bootConta">00</span><small>%</small></div>
+  <div class="boot-barra"><i id="bootBarra"></i></div>
+</div>
+
+<div class="lab">
+  <span>Rodada 2 · Console</span>
+  <button id="btnRepetir">repetir abertura</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
