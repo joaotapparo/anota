@@ -108,6 +108,7 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - Mockups estáticos, sem build, abertos com duplo clique. Tema trocado por variáveis CSS sobre o mesmo layout.
 - Rodada 1: três direções para Hoje no desktop (Papel, Tinta, Vidro).
 - Rodada 2: direção "Console" (industrial, minimal, cyberpunk, tudo animado), criada a partir de referências enviadas pelo usuário. Três temas: carbono, terminal e papel.
+- Três direções finalistas, à espera da escolha do usuário: **Console** (`design/r2`), **Palco** (`design/r3`, tela dividida com relógio gigante e a tarefa em foco escrita em tipo grande) e **Painel** (`design/r4`, quadro de partidas em que cada letra é uma palheta mecânica).
 - Rodada 3: demais telas do web na direção aprovada e variações do quick-add.
 - Rodada 4: iOS em moldura de iPhone e variantes dos widgets.
 - Antes de banco e sync no iOS, telas SwiftUI estáticas no Simulator para um segundo OK de fidelidade.
