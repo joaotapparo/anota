@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts are blocked by default. These two are the only ones allowed, and both are needed by wrangler.
+allowBuilds:
+  esbuild: true
+  workerd: true

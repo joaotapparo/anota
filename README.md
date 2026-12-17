@@ -26,3 +26,17 @@ node design/verificar.mjs console    # só os cujo nome começa com "console"
 ```
 
 Precisa do Google Chrome instalado. Não tem dependências.
+
+## Desenvolvimento
+
+Precisa de Node 22 ou mais novo e do pnpm.
+
+```sh
+pnpm install
+pnpm lint        # estilo, em todos os pacotes
+pnpm typecheck   # tipos, em todos os pacotes
+pnpm test        # testes da API e do código compartilhado
+pnpm dev         # sobe a API local com wrangler dev
+```
+
+O código vive em `apps/` e `packages/`. A integração contínua roda tudo isso, mais a regressão do design, a cada push.

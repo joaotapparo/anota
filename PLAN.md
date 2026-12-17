@@ -123,7 +123,9 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - Web: Playwright ponta a ponta.
 - Mockups: `node design/verificar.mjs`, que já roda hoje no Chrome headless, sem dependências.
 - iOS: XCTest para SyncEngine, recorrência offline, migrações e paridade do parser.
-- CI: GitHub Actions em todo push com lint, typecheck, testes e e2e.
+- CI: GitHub Actions em todo push com lint, typecheck, testes e a regressão dos mockups.
+- Os testes da API rodam dentro do runtime do Workers com `@cloudflare/vitest-plugin`, contra um D1 real e isolado por teste.
+- Desenvolvimento híbrido: um subagente com modelo básico (`.opencode/agents/implementador.md`) implementa as unidades bem especificadas e verificáveis por teste; o agente principal faz arquitetura, sync, web e animações, e revisa tudo antes de commitar.
 - Comandos: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `xcodebuild test`.
 
 ## Deploy (Fase 5)
