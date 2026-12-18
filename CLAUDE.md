@@ -8,7 +8,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
 - Fase 2 aprovada pelo usuário no uso real (17/12/2026).
 - Design do iOS aprovado (`design/ios/`, com GIFs no README e versão interativa no GitHub Pages).
-- Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Falta o OK do usuário no iPhone e as Fases 4 (widgets, Siri, notificações) e 5 (deploy).
+- Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Aprovada pelo usuário no iPhone real (17/12/2026). Faltam as Fases 4 (widgets, Siri, notificações) e 5 (deploy).
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
