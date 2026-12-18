@@ -15,7 +15,7 @@ const ok = (nome, passou, detalhe = "") => {
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js"]) {
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "ios/app.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
     ok(`${arquivo} sem erro de sintaxe`, true);
@@ -170,10 +170,92 @@ async function bateria(nome, m) {
   }
 }
 
+// Rodada 4: iOS e widgets. Um estado só para todas as telas, então cada ação é conferida em mais de um lugar.
+async function bateriaIos() {
+  console.log("\n— iOS —");
+  const aba = await abrir("file://" + path.join(aqui, "ios", "index.html"), { largura: 1500, altura: 1000 });
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const T = (tela, s = "") => `.tela[data-tela="${tela}"] ${s}`.trim();
+  const ver = async s => { await js(`document.querySelector(${JSON.stringify(s)})?.scrollIntoView({ block: "center" })`); await dormir(250); };
+  const clicar = async s => { await ver(s); await aba.clicar(s); };
+  const arrastar = async (s, dx) => { await ver(s); await aba.arrastar(s, dx); };
+  const texto = s => js(`document.querySelector(${JSON.stringify(s)})?.textContent ?? null`);
+  const linhas = tela => js(`document.querySelectorAll('${T(tela, ".linha")}').length`);
+  const feita = (tela, id) => `!!document.querySelector('${T(tela, `.linha[data-id="${id}"]`)}')?.classList.contains("is-feita")`;
+  const calmo = () => esperar("window.Anota && Anota.pendentes === 0", 4000);
+  try {
+    ok("abertura concluída", await esperar(`document.documentElement.dataset.pronto === "1"`, 10000));
+    ok("dez telas de iPhone", await js(`document.querySelectorAll(".tela").length`) === 10);
+    ok("abre na paleta maré", await js(`document.documentElement.dataset.pele`) === "mare");
+    ok("hoje com 8 tarefas", await linhas("hoje") === 8, String(await linhas("hoje")));
+    ok("andamento começa em 2/8", await texto(T("hoje", "[data-andamento]")) === "2/8");
+    ok("relógio do hoje anda", await esperar(`(document.querySelector('${T("hoje", "[data-relogio]")}')?.dataset.hora ?? "00:00:00") !== "00:00:00"`));
+
+    await clicar(T("hoje", '[data-alternar="t1"]'));
+    ok("caixa conclui no app", await esperar(feita("hoje", "t1"), 3000) && (await calmo()));
+    ok("andamento vai a 3/8", await texto(T("hoje", "[data-andamento]")) === "3/8", await texto(T("hoje", "[data-andamento]")));
+    ok("widget pequeno acompanha o app", await texto(T("inicio", '[data-w="abertas"]')) === "05", await texto(T("inicio", '[data-w="abertas"]')));
+    ok("tela bloqueada acompanha o app", await texto(T("bloqueio", "[data-bl-feitas]")) === "3/8");
+    ok("aviso com desfazer aparece", await esperar(`!!document.querySelector('${T("hoje", ".aviso-ios button")}')`, 2000));
+
+    await clicar(T("inicio", '[data-w-alternar="t3"]'));
+    ok("widget grande marca feito e o app vê", await esperar(feita("hoje", "t3"), 3000) && (await calmo()));
+    ok("o widget tira a tarefa feita da lista", !(await js(`!!document.querySelector('${T("inicio", '[data-w-item="t3"]')}')`)));
+
+    await arrastar(T("hoje", '.linha[data-id="t4"] .titulo-linha'), 150);
+    ok("arrastar para a direita conclui", await esperar(feita("hoje", "t4"), 3000) && (await calmo()));
+    await arrastar(T("hoje", '.linha[data-id="t5"] .titulo-linha'), -150);
+    ok("arrastar para a esquerda adia e tira do hoje", (await esperar(`!document.querySelector('${T("hoje", '.linha[data-id="t5"]')}')`, 3000)) && (await calmo()));
+    ok("um toque curto não conclui", await (async () => { await clicar(T("hoje", '.linha[data-id="t6"] .titulo-linha')); await dormir(600); return !(await js(feita("hoje", "t6"))); })());
+    ok("o toque manda a tarefa ao foco", await esperar(`document.querySelector('${T("foco", "[data-foco-titulo]")}')?.textContent === "Lição 4 do curso de SwiftUI"`, 3000));
+
+    ok("inbox com 5 tarefas", await linhas("inbox") === 5);
+    const antes = Number(await js(`parseInt(document.querySelector('${T("areas", '[data-conta-area="trabalho"]')}').textContent)`));
+    await arrastar(T("inbox", '.linha[data-id="i1"] .titulo-linha'), -200);
+    ok("arrastar abre os códigos de área", await esperar(`document.querySelector('${T("inbox", '.linha[data-id="i1"]')}').classList.contains("aberta")`, 2000));
+    await dormir(500);
+    await clicar(T("inbox", '[data-mover="i1"][data-destino="trabalho"]'));
+    ok("triagem tira da inbox", (await esperar(`document.querySelectorAll('${T("inbox", ".linha")}').length === 4`, 3000)) && (await calmo()));
+    ok("triagem conta na área", Number(await js(`parseInt(document.querySelector('${T("areas", '[data-conta-area="trabalho"]')}').textContent)`)) === antes + 1);
+    ok("aba da inbox mostra 04", await texto(T("hoje", '[data-bolha="inbox"]')) === "04");
+
+    await clicar(T("hoje", ".comando-ios input"));
+    await aba.digitar("pagar o boleto hoje 15h");
+    await dormir(200);
+    ok("captura destaca o trecho da data", await texto(T("hoje", ".espelho mark")) === "hoje 15h", await texto(T("hoje", ".espelho mark")));
+    ok("captura mostra a leitura", await texto(T("hoje", ".analise-ios")) === "hoje · 15:00", await texto(T("hoje", ".analise-ios")));
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    ok("captura de hoje entra no hoje", await esperar(`[...document.querySelectorAll('${T("hoje", ".linha")}')].some(l => l.textContent.includes("pagar o boleto") && l.textContent.includes("15:00"))`, 3000));
+    await js("document.activeElement.blur()");
+
+    await clicar(T("ajustes", "[data-aviao]"));
+    ok("modo avião mostra offline", await esperar(`document.querySelector('${T("hoje")}').classList.contains("offline")`, 2000));
+    await clicar(T("hoje", '[data-alternar="t2"]'));
+    ok("offline a ação entra na fila", (await esperar(`AnotaIos.fila().length === 1`, 3000)) && (await calmo()));
+    await clicar(T("ajustes", "[data-aviao]"));
+    ok("voltar a rede esvazia a fila", await esperar(`AnotaIos.fila().length === 0 && !document.querySelector('${T("hoje")}').classList.contains("offline")`, 4000));
+
+    ok("a folha de captura demonstra o parser", await esperar(`!!document.querySelector('${T("captura", "[data-demo-campo] mark")}')`, 8000));
+    await aba.tecla("2", "Digit2", 50);
+    ok("tecla 2 troca para a paleta sinal", await esperar(`document.documentElement.dataset.pele === "sinal"`, 2000));
+    await clicar('[data-variante="palco"]');
+    ok("variante palco no widget pequeno", await esperar(`!!document.querySelector('${T("inicio", ".w-palco")}')`, 2000));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
 const pedidos = process.argv.slice(2);
 const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
-if (!nomes.length) { console.log("nenhum mockup com esse nome"); process.exit(2); }
+if (!nomes.length && !pedidos.some(p => "ios".startsWith(p.toLowerCase()))) { console.log("nenhum mockup com esse nome"); process.exit(2); }
 for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
+if (!pedidos.length || pedidos.some(p => "ios".startsWith(p.toLowerCase()))) await bateriaIos();
 
 console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);
 process.exit(falhas ? 1 : 0);

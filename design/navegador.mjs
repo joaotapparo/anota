@@ -81,6 +81,18 @@ export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
       await enviar('Input.dispatchMouseEvent', { type: 'mouseReleased', x: c.x, y: c.y, button: 'left', clickCount: 1 });
       return c;
     },
+    async arrastar(seletor, dx, dy = 0, passos = 12) {
+      const c = await api.centro(seletor);
+      if (!c) throw new Error('não achei ' + seletor);
+      await enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y });
+      await enviar('Input.dispatchMouseEvent', { type: 'mousePressed', x: c.x, y: c.y, button: 'left', buttons: 1, clickCount: 1 });
+      for (let i = 1; i <= passos; i++) {
+        await enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x + (dx * i) / passos, y: c.y + (dy * i) / passos, button: 'left', buttons: 1 });
+        await dormir(16);
+      }
+      await enviar('Input.dispatchMouseEvent', { type: 'mouseReleased', x: c.x + dx, y: c.y + dy, button: 'left', buttons: 0, clickCount: 1 });
+      return c;
+    },
     async digitar(texto) { await enviar('Input.insertText', { text: texto }); },
     async tecla(tecla, codigo, vk, texto) {
       const base = { key: tecla, code: codigo, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="mare">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · iOS e widgets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+
+<header class="prancha-topo">
+  <span class="prancha-marca"><i></i>ANOTA · iOS</span>
+  <span>rodada 4 · direção console</span>
+  <div class="peles" title="Paleta (teclas 1 a 6)">
+    <button class="pele" data-pele="carbono" style="--p:#FF5B1C;--q:#0B0B0C" aria-label="Paleta carbono"></button>
+    <button class="pele" data-pele="sinal" style="--p:#E4002B;--q:#0B0B0C" aria-label="Paleta sinal"></button>
+    <button class="pele" data-pele="navy" style="--p:#4D9FFF;--q:#081426" aria-label="Paleta navy"></button>
+    <button class="pele" data-pele="mare" style="--p:#E4002B;--q:#081426" aria-label="Paleta maré"></button>
+    <button class="pele" data-pele="terminal" style="--p:#B6FF6E;--q:#090E0B" aria-label="Paleta terminal"></button>
+    <button class="pele" data-pele="papel" style="--p:#FF5A1F;--q:#F1F0EC" aria-label="Paleta papel"></button>
+  </div>
+  <button class="lab-btn" id="btnRepetir">recomeçar</button>
+</header>
+
+<section class="secao">
+  <div class="secao-topo"><span class="n">01</span><h2>o app</h2></div>
+  <p class="secao-texto">A direção Console no iPhone. <b>Tudo aqui é um estado só</b>: concluir no app, no foco ou num widget aparece em todas as telas. Teclas <kbd>1</kbd>–<kbd>6</kbd> trocam a paleta; a maré abre por padrão porque foi a que você estava usando no web.</p>
+  <div class="trilha" id="trilha-app"></div>
+</section>
+
+<section class="secao">
+  <div class="secao-topo"><span class="n">02</span><h2>widgets e sistema</h2></div>
+  <p class="secao-texto">Widgets leem o mesmo banco do app (App Group) e marcam feito sem abrir nada. <b>Variante do widget pequeno:</b>
+    <span class="variantes"><button class="lab-btn is-on" data-variante="console">a · número</button> <button class="lab-btn" data-variante="palco">b · palco</button></span>
+    &nbsp; <b>Tela bloqueada:</b> <button class="lab-btn" data-tinta>com cor de destaque</button></p>
+  <div class="trilha" id="trilha-sistema"></div>
+</section>
+
+<script src="../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
