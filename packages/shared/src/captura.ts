@@ -4,6 +4,8 @@ export interface Captura {
   title: string;
   due_at: string | null;
   inbox: boolean;
+  com_hora: boolean;
+  expressao: { inicio: number; fim: number } | null;
 }
 
 const EXPRESSAO_DIAS = "(?:hoje|amanh[ãa]|depois de amanh[ãa]|domingo|(?:segunda|ter[çc]a|quarta|quinta|sexta)(?:-feira)?|s[áa]bado)";
@@ -26,7 +28,7 @@ function semAcento(texto: string): string {
   return texto.normalize("NFD").replace(RE_ACENTO, "");
 }
 
-function normalizar(texto: string): string {
+export function normalizarCaptura(texto: string): string {
   return texto.trim().replace(/^(?:anota|>)\s+/i, "").replace(/^["“”']+|["“”']+$/g, "").trim();
 }
 
@@ -47,9 +49,13 @@ function formatar(baseMs: number, hora: number | undefined, minuto: number, offs
   return paraIso(localParaMs({ ano: p.ano, mes: p.mes, dia: p.dia, hora, minuto }, offsetMin));
 }
 
+function inicioDoCasamento(casamento: RegExpExecArray): number {
+  return casamento.index + casamento[0].length - casamento[0].trimStart().length;
+}
+
 export function analisarCaptura(texto: string, agoraMs: number, offsetMin: number): Captura {
-  const normalizado = normalizar(texto);
-  const semData: Captura = { title: normalizado, due_at: null, inbox: true };
+  const normalizado = normalizarCaptura(texto);
+  const semData: Captura = { title: normalizado, due_at: null, inbox: true, com_hora: false, expressao: null };
   const partes = partesLocais(agoraMs, offsetMin);
   const inicioHoje = inicioDoDiaLocal(agoraMs, offsetMin);
 
@@ -65,7 +71,13 @@ export function analisarCaptura(texto: string, agoraMs: number, offsetMin: numbe
     const deslocamento = resolverDeslocamento(nome, partes.diaSemana);
     if (deslocamento === null) return semData;
     const base = somaDias(inicioHoje, deslocamento, offsetMin);
-    return { title, due_at: formatar(base, hora, minuto, offsetMin), inbox: deslocamento !== 0 };
+    return {
+      title,
+      due_at: formatar(base, hora, minuto, offsetMin),
+      inbox: deslocamento !== 0,
+      com_hora: hora !== undefined,
+      expressao: { inicio: inicioDoCasamento(mData), fim: normalizado.length },
+    };
   }
 
   const mHora = RE_HORA_SOZINHA.exec(normalizado);
@@ -76,7 +88,13 @@ export function analisarCaptura(texto: string, agoraMs: number, offsetMin: numbe
     const hora = Number(horaTexto);
     const minuto = Number(mHora[2] ?? 0);
     if (hora > 23 || minuto > 59) return semData;
-    return { title, due_at: formatar(inicioHoje, hora, minuto, offsetMin), inbox: false };
+    return {
+      title,
+      due_at: formatar(inicioHoje, hora, minuto, offsetMin),
+      inbox: false,
+      com_hora: true,
+      expressao: { inicio: inicioDoCasamento(mHora), fim: normalizado.length },
+    };
   }
 
   return semData;
