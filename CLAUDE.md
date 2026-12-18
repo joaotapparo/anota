@@ -4,13 +4,25 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## Estado atual
 - Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Aprovada no uso real pelo web e pelo iPhone (18/12/2026).
-- Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
+- Design aprovado: `design/r6/` (Console com ficha de foco), que estende a r5. As outras versões ficam em `design/` como referência.
 - Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
 - Fase 2 aprovada pelo usuário no uso real (17/12/2026).
 - Design do iOS aprovado (`design/ios/`, com GIFs no README e versão interativa no GitHub Pages).
 - Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Aprovada pelo usuário no iPhone real (17/12/2026).
 - Fase 5 (deploy) feita em 18/12/2026: https://anota.joaotapparo.workers.dev. Detalhes em "Decisões da Fase 5" no `PLAN.md`.
 - Fase 4 (widgets, Siri, lembretes) implementada e aprovada pelo usuário no iPhone (18/12/2026). Detalhes em "Decisões da Fase 4" no `PLAN.md`.
+
+## Rodada 6: ficha de foco (18/12/2026)
+- Publicada em produção e no GitHub. Clicar numa tarefa (ou navegar com ↑ ↓) abre a ficha no painel direito; passar o mouse continua sendo só prévia.
+- A ficha edita título e nota e tem os chips de quando, onde, repete e fixar no hoje, além de duplicar e excluir. Atalhos com a ficha aberta: `t`, `e`, `d`, `p` e Backspace/Excluir.
+- O campo escrito de quando foi trocado por um calendário de mês (`.calendario` em `Painel.tsx`) com hora opcional. Os chips continuam. O mockup `design/r6/` ainda mostra o campo escrito.
+- Mudança que tira a tarefa da vista, ou mudança de destino, mostra o aviso com desfazer; as outras piscam o `✓ salvo`.
+- Diferenças contra o mockup: a cópia de duplicar vai para o topo do grupo (a lista ordena por data de criação); desfazer exclusão recria com outro id (o servidor recusa id repetido); abaixo de 1180px o painel some.
+- `somaMeses` preserva o dia do mês: para achar o primeiro dia, passe `1` como `diaAlvo`.
+
+## Publicação automática
+- `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
+- Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
 
 ## Onde paramos (18/12/2026)
 
@@ -25,7 +37,8 @@ Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de com
 3. Script de reinstalação no iPhone com um comando só, por causa da validade de 7 dias.
 4. CI do iOS: rodar `swift test` do `AnotaKit` no GitHub Actions (runner macOS).
 5. Verificação da Fase 5: o usuário usar o app fora de casa, no 4G.
-6. Depois disso, novas ideias do usuário ou a Alexa.
+6. O usuário gravar os segredes da publicação automática (veja acima).
+7. Depois disso, expandir o Anota para um painel da vida (ideias em discussão, nada decidido) ou a Alexa.
 
 Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a porta 8790. Ele não foi iniciado por este agente e não deve ser encerrado sem perguntar.
 
@@ -35,7 +48,7 @@ Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a p
 - `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
 - `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
 - iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`. Para o iPhone: crie `apps/ios/Config/Local.xcconfig` com `DEVELOPMENT_TEAM = <time>`, compile com `-destination 'generic/platform=iOS' -allowProvisioningUpdates` e instale por Wi-Fi com `xcrun devicectl device install app`.
-- Deploy: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy.
+- Deploy manual: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy. Com migração nova o deploy é sempre manual, porque o automático não a aplica.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
 
 ## Convenções de código
