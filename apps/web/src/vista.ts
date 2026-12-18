@@ -196,3 +196,16 @@ export function infoVista(vista: Vista, visiveis: TarefaVista[], contexto: { nom
   if (vista === "inbox") return ["inbox", `sem área · ${dois(n)} itens · clique num código para triar`];
   return [contexto.nome, `${contexto.tipo} · ${dois(n)} abertas`];
 }
+
+export interface DestinoCaptura {
+  area_id: string | null;
+  project_id: string | null;
+  inbox: boolean;
+}
+
+export function destinoDaCaptura(vista: Vista, captura: { inbox: boolean }): DestinoCaptura {
+  if (typeof vista === "object") {
+    return vista.tipo === "area" ? { area_id: vista.id, project_id: null, inbox: false } : { area_id: null, project_id: vista.id, inbox: false };
+  }
+  return { area_id: null, project_id: null, inbox: captura.inbox };
+}

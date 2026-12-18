@@ -19,7 +19,7 @@ import { Grupos } from "./Grupos";
 import { Painel } from "./Painel";
 import { Status } from "./Status";
 import { Topo, rotuloFuso, type Aba } from "./Topo";
-import { conjunto, concluidaHoje, dataCurta, grupos, hhmm, idVista, infoVista, paraVista, saudacao, temHora, type Vista } from "./vista";
+import { conjunto, concluidaHoje, destinoDaCaptura, dataCurta, grupos, hhmm, idVista, infoVista, paraVista, saudacao, temHora, type Vista } from "./vista";
 
 const CHAVE_PELE = "anota.pele";
 const SEM_TAREFAS: Tarefa[] = [];
@@ -179,15 +179,14 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
 
   const capturar = async (texto: string, captura: Captura): Promise<CapturaFeita | null> => {
     let feita: CapturaFeita | null = null;
+    const alvo = destinoDaCaptura(vista, captura);
     const deuCerto = await executar(async () => {
       const tarefa = await api.criar(token, {
         id: uuidv7(),
         title: captura.title,
         due_at: captura.due_at,
-        inbox: captura.inbox,
         notes: "",
-        area_id: null,
-        project_id: null,
+        ...alvo,
         pinned: false,
         recurrence: null,
       });
@@ -197,7 +196,7 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       setTudoFeito(false);
       const vencimento = captura.due_at === null ? null : doIso(captura.due_at) ?? null;
       const hora = vencimento !== null && temHora(vencimento, offset) ? hhmm(vencimento, offset) : null;
-      const destino = captura.inbox ? "inbox" : "hoje";
+      const destino = typeof vista === "object" ? (abas.find((a) => idVista(a.vista) === idVista(vista))?.rotulo ?? "área") : alvo.inbox ? "inbox" : "hoje";
       feita = { tarefa, destino, hora };
       registrar("nova", `tarefa/nova [${curto(tarefa.id)}] "${tarefa.title}" → ${destino}${hora !== null ? ` · ${hora}` : ""}`, () => {
         void executar(async () => {

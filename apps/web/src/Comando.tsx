@@ -9,7 +9,7 @@ const EXEMPLOS = ['anota "comprar café amanhã 9h"', 'anota "treino segunda 18h
 
 export interface CapturaFeita {
   tarefa: Tarefa;
-  destino: "hoje" | "inbox";
+  destino: string;
   hora: string | null;
 }
 
@@ -99,7 +99,7 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
     if (feita === null) return;
     setTexto("");
     const hora = feita.hora !== null ? ` · ${feita.hora}` : "";
-    setConfirmacao(feita.destino === "hoje" ? `✓ no seu hoje${hora}` : "✓ capturada · inbox");
+    setConfirmacao(feita.destino === "hoje" ? `✓ no seu hoje${hora}` : feita.destino === "inbox" ? "✓ capturada · inbox" : `✓ em ${feita.destino}${hora}`);
     setOk(true);
     window.setTimeout(() => setOk(false), 600);
     const prefixo = entrada.current?.closest(".comando")?.querySelector(".prefixo")?.getBoundingClientRect();

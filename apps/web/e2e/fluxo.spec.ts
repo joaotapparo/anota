@@ -102,3 +102,20 @@ test("com o campo focado após uma captura, n é texto e não atalho", async ({ 
   await expect(tarefa(page, "primeira captura")).toBeVisible();
   await expect(page.locator(".titulo-tarefa", { hasText: /^nsegunda captura$/ })).toBeVisible();
 });
+
+test("capturar dentro de uma área deixa a tarefa na área, sem passar pela inbox (regressão)", async ({ page }) => {
+  await irPara(page, `area:${PESSOAL}`);
+  await capturar(page, "comprar pilhas");
+  await capturar(page, "consulta no dentista sexta 10h");
+  await expect(tarefa(page, "comprar pilhas")).toBeVisible();
+  await expect(tarefa(page, "consulta no dentista")).toBeVisible();
+
+  await irPara(page, "inbox");
+  await expect(tarefa(page, "comprar pilhas")).toHaveCount(0);
+  await expect(tarefa(page, "consulta no dentista")).toHaveCount(0);
+
+  await page.reload();
+  await esperarConsole(page);
+  await irPara(page, `area:${PESSOAL}`);
+  await expect(tarefa(page, "comprar pilhas")).toBeVisible();
+});

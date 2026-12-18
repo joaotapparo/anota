@@ -1,6 +1,6 @@
 import { uuidv7, type Tarefa } from "@anota/shared";
 import { describe, expect, it } from "vitest";
-import { codigoArea, conjunto, concluidaHoje, diaDe, grupos, idVista, paraVista, rotuloData, vencimento, vistaDe } from "./vista";
+import { codigoArea, conjunto, destinoDaCaptura, concluidaHoje, diaDe, grupos, idVista, paraVista, rotuloData, vencimento, vistaDe } from "./vista";
 
 const OFFSET = -180;
 const AGORA = Date.UTC(2026, 11, 17, 15);
@@ -117,5 +117,24 @@ describe("rótulos e identificadores", () => {
     expect(codigoArea("Aprendizado")).toBe("AP");
     expect(codigoArea("Pessoal")).toBe("PE");
     expect(codigoArea("Saúde")).toBe("SA");
+  });
+});
+
+describe("destino da captura (regressão)", () => {
+  const area = "01a283df-9e00-7000-8000-000000000001";
+  const projeto = "01a283df-9e00-7000-8000-000000000005";
+
+  it("dentro de uma área, a tarefa fica na área e fora da inbox, com ou sem data", () => {
+    expect(destinoDaCaptura({ tipo: "area", id: area }, { inbox: true })).toEqual({ area_id: area, project_id: null, inbox: false });
+    expect(destinoDaCaptura({ tipo: "area", id: area }, { inbox: false })).toEqual({ area_id: area, project_id: null, inbox: false });
+  });
+
+  it("dentro de um projeto, a tarefa fica no projeto e herda a área dele", () => {
+    expect(destinoDaCaptura({ tipo: "project", id: projeto }, { inbox: true })).toEqual({ area_id: null, project_id: projeto, inbox: false });
+  });
+
+  it("em hoje e na inbox, quem decide é o parser", () => {
+    expect(destinoDaCaptura("hoje", { inbox: true })).toEqual({ area_id: null, project_id: null, inbox: true });
+    expect(destinoDaCaptura("inbox", { inbox: false })).toEqual({ area_id: null, project_id: null, inbox: false });
   });
 });
