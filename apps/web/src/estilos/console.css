@@ -251,14 +251,27 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 .chip:hover { border-color: var(--texto); color: var(--texto); }
 .chip.is-on { background: var(--acento); border-color: var(--acento); color: var(--no-acento); }
 .chip.is-on:hover { background: var(--texto); border-color: var(--texto); color: var(--fundo); }
-.quando-campo { grid-column: 2; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--linha); transition: border-color .12s linear; }
-.quando-campo:focus-within { border-color: var(--acento); }
-.quando-campo .prefixo { color: var(--dim); font-weight: 500; animation: none; }
-.quando-campo input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: 0; font-size: 12.5px; }
-.quando-campo input::placeholder { color: var(--apagado); opacity: 1; }
+.quando-caixa { position: relative; grid-column: 2; }
+.quando-campo { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--linha); background: none; color: var(--texto); font: inherit; text-align: left; transition: border-color .12s linear; }
+.quando-campo:hover, .quando-campo.aberto, .quando-campo:focus-visible { border-color: var(--acento); outline: 0; }
+.quando-campo svg { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--dim); stroke-width: 1.5; }
+.quando-valor { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quando-valor.vazio { color: var(--apagado); }
 .leitura { color: var(--dim); font-size: 10.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
-.leitura.ok { color: var(--acento); }
-.leitura.erro { color: var(--perigo); }
+.calendario { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 100%; min-width: 236px; padding: 10px; border: 1px solid var(--linha-2); background: var(--fundo); box-shadow: 0 12px 32px #000a; animation: saltar var(--d1) var(--sair) both; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.cal-topo b { color: var(--texto); font-weight: 500; }
+.cal-topo button { width: 24px; height: 24px; border: 1px solid var(--linha-2); background: none; color: var(--dim); font: inherit; line-height: 1; transition: color .12s linear, border-color .12s linear; }
+.cal-topo button:hover { border-color: var(--texto); color: var(--texto); }
+.cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-semana span { text-align: center; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); }
+.cal-dias button { height: 28px; border: 1px solid transparent; background: none; color: var(--texto); font-size: 11.5px; font-variant-numeric: tabular-nums; transition: color .12s linear, border-color .12s linear, background-color .12s linear; }
+.cal-dias button:hover { border-color: var(--linha-2); }
+.cal-dias button.is-hoje { border-color: var(--linha-2); }
+.cal-dias button.is-on, .cal-dias button.is-on:hover { background: var(--acento); border-color: var(--acento); color: var(--no-acento); }
+.cal-hora { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dotted var(--linha-2); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.cal-hora input { margin-left: auto; padding: 2px 6px; border: 1px solid var(--linha); background: none; color: var(--texto); font: 500 12px var(--mono); letter-spacing: .04em; }
+.cal-hora input:focus { outline: 0; border-color: var(--acento); }
 .ficha-pe { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .ficha-pe > span { display: inline-flex; gap: 14px; }
 .ficha-pe button { padding: 0; border: 0; background: none; color: var(--dim); font: inherit; letter-spacing: inherit; text-transform: inherit; transition: color .12s linear; }

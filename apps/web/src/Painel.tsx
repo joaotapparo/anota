@@ -1,8 +1,8 @@
-import { analisarCaptura, doIso, inicioDoDiaLocal, localParaMs, MS_DIA, paraIso, partesLocais, somaDias, type Area, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
+import { doIso, inicioDoDiaLocal, localParaMs, MS_DIA, paraIso, partesLocais, somaDias, somaMeses, type Area, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { anim, curto } from "./comum";
 import { REDUZ, useEmbaralhar } from "./efeitos";
-import { dois, rotuloData, temHora, vencimento, type Dia, type TarefaVista } from "./vista";
+import { dois, hhmm, rotuloData, temHora, vencimento, type Dia, type TarefaVista } from "./vista";
 
 interface PainelProps {
   foco: TarefaVista | null;
@@ -32,27 +32,13 @@ const REPETICOES = [
   ["semanal", "semanal"],
   ["mensal", "mensal"],
 ] as const;
-const RE_HORA = /^(?:às\s+)?(\d{1,2})(?::(\d{2})|h(\d{2})?)?$/i;
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const DIAS_CURTOS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 const PADRAO_RICO = /(https?:\/\/[^\s<]+|#[\p{L}\d_-]+)/gu;
 
 type Alteracao = { patch: TarefaPatch; rotulo: string };
 
 const msDe = (iso: string | null): number | null => (iso === null ? null : doIso(iso));
-
-const lerQuando = (texto: string, agora: number, offset: number): number | null | false => {
-  const limpo = texto.trim();
-  if (limpo === "") return null;
-  const hora = RE_HORA.exec(limpo);
-  if (hora !== null) {
-    const h = Number(hora[1]);
-    const min = Number(hora[2] ?? hora[3] ?? 0);
-    if (h > 23 || min > 59) return false;
-    const p = partesLocais(inicioDoDiaLocal(agora, offset), offset);
-    return localParaMs({ ano: p.ano, mes: p.mes, dia: p.dia, hora: h, minuto: min }, offset);
-  }
-  const r = analisarCaptura(limpo, agora, offset);
-  return r.due_at !== null && r.title === "" ? msDe(r.due_at) : false;
-};
 
 const chaveDe = (v: TarefaVista | null, ficha: boolean): string => (v === null ? "" : `${v.tarefa.id}|${v.feita}|${ficha}`);
 
@@ -196,31 +182,134 @@ function Nota({ t, aoSalvar }: { t: Tarefa; aoSalvar: (nota: string) => void }) 
   );
 }
 
+function dataCheia(ms: number, offset: number): string {
+  const p = partesLocais(ms, offset);
+  return `${dois(p.dia)}/${dois(p.mes)}/${p.ano}`;
+}
+
+interface CalendarioProps {
+  due: number | null;
+  mes: number;
+  dia: Dia;
+  offset: number;
+  aoMes: (ms: number) => void;
+  aoDia: (ms: number) => void;
+  aoHora: (hora: string) => void;
+}
+
+function Calendario({ due, mes, dia, offset, aoMes, aoDia, aoHora }: CalendarioProps) {
+  const p = partesLocais(mes, offset);
+  const total = Math.round((somaMeses(mes, 1, 1, offset) - mes) / MS_DIA);
+  const dias = Array.from({ length: total }, (_, i) => somaDias(mes, i, offset));
+  const escolhido = due === null ? null : inicioDoDiaLocal(due, offset);
+  return (
+    <div className="calendario">
+      <div className="cal-topo">
+        <button type="button" aria-label="Mês anterior" onClick={() => aoMes(somaMeses(mes, -1, 1, offset))}>
+          ‹
+        </button>
+        <b>
+          {MESES[p.mes - 1]} {p.ano}
+        </b>
+        <button type="button" aria-label="Próximo mês" onClick={() => aoMes(somaMeses(mes, 1, 1, offset))}>
+          ›
+        </button>
+      </div>
+      <div className="cal-semana">
+        {DIAS_CURTOS.map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="cal-dias">
+        {Array.from({ length: (p.diaSemana + 6) % 7 }, (_, i) => (
+          <i key={`vazio-${i}`} />
+        ))}
+        {dias.map((ms, i) => (
+          <button
+            key={ms}
+            type="button"
+            className={`${ms === dia.inicio ? "is-hoje" : ""} ${ms === escolhido ? "is-on" : ""}`}
+            aria-label={dataCheia(ms, offset)}
+            aria-pressed={ms === escolhido}
+            onClick={() => aoDia(ms)}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
+      <label className="cal-hora">
+        hora
+        <input type="time" aria-label="Hora" value={due !== null && temHora(due, offset) ? hhmm(due, offset) : ""} onChange={(e) => aoHora(e.target.value)} />
+      </label>
+    </div>
+  );
+}
+
 function Quando({ t, v, dia, offset, aoMudar }: { t: Tarefa; v: TarefaVista; dia: Dia; offset: number; aoMudar: (a: Alteracao) => void }) {
-  const [texto, setTexto] = useState("");
-  const entrada = useRef<HTMLInputElement>(null);
+  const [aberto, setAberto] = useState(false);
+  const [mes, setMes] = useState(0);
+  const raiz = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
   const due = msDe(t.due_at);
   const deslocamento = due === null ? null : Math.round((inicioDoDiaLocal(due, offset) - dia.inicio) / MS_DIA);
   const comHora = due !== null && temHora(due, offset);
 
-  useAtalho("quando", () => entrada.current?.focus());
+  const abrir = () => {
+    setMes(inicioDoDiaLocal(due ?? dia.inicio, offset));
+    setAberto(true);
+    botao.current?.focus();
+  };
+
+  useAtalho("quando", abrir);
+
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (!raiz.current?.contains(e.target as Node | null)) setAberto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAberto(false);
+      botao.current?.focus();
+    };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [aberto]);
 
   const diaAlvo = (n: number): number => {
     const alvo = somaDias(dia.inicio, n, offset);
     if (!comHora || due === null) return alvo;
-    const p = partesLocais(due, offset);
+    const q = partesLocais(due, offset);
     const a = partesLocais(alvo, offset);
-    return localParaMs({ ano: a.ano, mes: a.mes, dia: a.dia, hora: p.hora, minuto: p.minuto }, offset);
+    return localParaMs({ ano: a.ano, mes: a.mes, dia: a.dia, hora: q.hora, minuto: q.minuto }, offset);
   };
 
   const aplicar = (ms: number | null): void => {
     aoMudar({ patch: { due_at: ms === null ? null : paraIso(ms), ...(ms === null ? {} : { pinned: false }) }, rotulo: ms === null ? "sem data" : rotuloData(ms, dia) });
   };
 
-      const leitura = lerQuando(texto, Date.now(), offset);
-  const lido = typeof leitura === "number" ? leitura : null;
-  const classeLeitura = leitura === null ? "" : lido === null ? " erro" : " ok";
-  const rotuloLeitura = leitura === null ? vencimento(v) : lido === null ? "não entendi" : rotuloData(lido, dia);
+  const escolherDia = (ms: number): void => {
+    const q = comHora && due !== null ? partesLocais(due, offset) : null;
+    const local = partesLocais(ms, offset);
+    aplicar(q === null ? ms : localParaMs({ ano: local.ano, mes: local.mes, dia: local.dia, hora: q.hora, minuto: q.minuto }, offset));
+    setAberto(false);
+    botao.current?.focus();
+  };
+
+  const escolherHora = (hora: string): void => {
+    const base = inicioDoDiaLocal(due ?? dia.inicio, offset);
+    const local = partesLocais(base, offset);
+    if (hora === "") {
+      aplicar(base);
+      return;
+    }
+    const [h, m] = hora.split(":").map(Number);
+    aplicar(localParaMs({ ano: local.ano, mes: local.mes, dia: local.dia, hora: h ?? 0, minuto: m ?? 0 }, offset));
+  };
 
   const chip = (dias: number | "" | "semhora", rotulo: string, ativa: boolean) => (
     <button
@@ -244,30 +333,16 @@ function Quando({ t, v, dia, offset, aoMudar }: { t: Tarefa; v: TarefaVista; dia
         {chip("", "sem data", due === null)}
         {comHora && chip("semhora", "sem hora", false)}
       </div>
-      <label className="quando-campo">
-        <span className="prefixo">&gt;</span>
-        <input
-          ref={entrada}
-          type="text"
-          spellCheck={false}
-          autoComplete="off"
-          aria-label="Quando"
-          placeholder={due === null ? "ex.: sexta 15h" : ""}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              setTexto("");
-              e.currentTarget.blur();
-            } else if (e.key === "Enter" && lido !== null) {
-              e.preventDefault();
-              aplicar(lido);
-              setTexto("");
-            }
-          }}
-        />
-        <span className={`leitura${classeLeitura}`}>{rotuloLeitura}</span>
-      </label>
+      <div className="quando-caixa" ref={raiz}>
+        <button ref={botao} type="button" className={`quando-campo${aberto ? " aberto" : ""}`} aria-label="Quando" aria-expanded={aberto} onClick={() => (aberto ? setAberto(false) : abrir())}>
+          <svg viewBox="0 0 12 12" aria-hidden>
+            <path d="M1.5 2.5h9v8h-9zM1.5 5h9M4 1v3M8 1v3" />
+          </svg>
+          <span className={`quando-valor${due === null ? " vazio" : ""}`}>{due === null ? "escolher data" : dataCheia(due, offset)}</span>
+          <span className="leitura">{vencimento(v)}</span>
+        </button>
+        {aberto && <Calendario due={due} mes={mes} dia={dia} offset={offset} aoMes={setMes} aoDia={escolherDia} aoHora={escolherHora} />}
+      </div>
     </>
   );
 }

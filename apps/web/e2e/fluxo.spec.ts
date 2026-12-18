@@ -194,12 +194,20 @@ test("a ficha muda a data, o destino, a repetição e o hoje, com desfazer", asy
   await desfazer(page).click();
   await expect(tarefa(page, "tarefa da data")).toBeVisible();
 
-  await page.getByLabel("Quando").fill("banana");
-  await expect(page.locator(".leitura")).toHaveText("não entendi");
-  await page.getByLabel("Quando").fill("15h");
-  await expect(page.locator(".leitura")).toHaveText("hoje · 15:00");
-  await page.keyboard.press("Enter");
+  await page.getByLabel("Quando").click();
+  await page.getByLabel("Hora").fill("15:00");
   await expect(tarefa(page, "tarefa da data")).toContainText("15:00");
+  await page.getByLabel("Mês anterior").click();
+  await expect(page.locator(".cal-topo")).toContainText("novembro 2026");
+  await page.getByLabel("Próximo mês").click();
+  await page.getByLabel("Próximo mês").click();
+  await expect(page.locator(".cal-topo")).toContainText("janeiro 2027");
+  await page.getByLabel("15/01/2027").click();
+  await expect(page.locator(".calendario")).toHaveCount(0);
+  await expect(tarefa(page, "tarefa da data")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("15 · 15:00");
+  await desfazer(page).click();
+  await expect(page.locator(".quando-valor")).toHaveText("18/12/2026");
 
   await page.locator('.chip[data-destino="inbox"]').click();
   await expect(page.locator('.chip[data-destino="inbox"]')).toHaveClass(/is-on/);
