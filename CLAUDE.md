@@ -3,14 +3,14 @@
 Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloudflare Workers com D1 (SQLite). O plano completo e as decisões estão em `PLAN.md`; leia antes de mexer na arquitetura.
 
 ## Estado atual
-- Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Falta o OK do usuário sobre a API em uso.
+- Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Aprovada no uso real pelo web e pelo iPhone (18/12/2026).
 - Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
 - Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
 - Fase 2 aprovada pelo usuário no uso real (17/12/2026).
 - Design do iOS aprovado (`design/ios/`, com GIFs no README e versão interativa no GitHub Pages).
 - Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Aprovada pelo usuário no iPhone real (17/12/2026).
 - Fase 5 (deploy) feita em 18/12/2026: https://anota.joaotapparo.workers.dev. Detalhes em "Decisões da Fase 5" no `PLAN.md`.
-- Fase 4 (widgets, Siri, lembretes) implementada em 18/12/2026. Falta o OK do usuário no iPhone. Detalhes em "Decisões da Fase 4" no `PLAN.md`.
+- Fase 4 (widgets, Siri, lembretes) implementada e aprovada pelo usuário no iPhone (18/12/2026). Detalhes em "Decisões da Fase 4" no `PLAN.md`.
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
