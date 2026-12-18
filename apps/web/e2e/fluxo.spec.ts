@@ -270,3 +270,30 @@ test("os atalhos da ficha: t, e, d, p e backspace", async ({ page }) => {
   await desfazer(page).click();
   await expect(tarefa(page, "tarefa dos atalhos")).toBeVisible();
 });
+
+test.describe("calendário", () => {
+  test.use({ viewport: { width: 1440, height: 700 } });
+
+  test("o mês começa no dia 1 e fica por cima dos botões (regressão)", async ({ page }) => {
+    await capturar(page, "tarefa do calendário hoje 12h");
+    await abrirFicha(page, "tarefa do calendário");
+    await page.getByLabel("Quando").click();
+
+    await expect(page.locator(".cal-topo")).toContainText("dezembro 2026");
+    await expect(page.locator(".cal-dias button")).toHaveCount(31);
+    await expect(page.locator(".cal-dias button.is-on")).toHaveText("18");
+    await expect(page.getByLabel("31/12/2026")).toBeVisible();
+
+    const dia = page.getByLabel("25/12/2026");
+    const porCima = await dia.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return !!document.elementFromPoint(r.x + 4, r.y + 4)?.closest(".calendario");
+    });
+    expect(porCima).toBe(true);
+    await dia.click();
+    await expect(page.locator(".calendario")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("sex 25 · 12:00");
+    await desfazer(page).click();
+    await expect(page.locator(".quando-valor")).toHaveText("18/12/2026");
+  });
+});

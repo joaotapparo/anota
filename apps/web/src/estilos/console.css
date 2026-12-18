@@ -231,6 +231,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--linha-2); color: var(--dim); fon
 .rotulo-painel .salvo { margin-right: auto; margin-left: 12px; color: var(--ok); animation: saltar var(--d1) var(--sair) both; }
 /* ficha: a tarefa fixada, com os campos editáveis */
 .ficha-foco { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.ficha-foco:has(.calendario) { z-index: 2; }
 .secao-painel { display: flex; align-items: baseline; gap: 10px; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 .secao-painel .cerq { color: var(--acento); font-weight: 700; }
 .secao-painel .pontos-linha { flex: 1; border-bottom: 1px dotted var(--linha-2); transform: translateY(-3px); }

@@ -199,8 +199,9 @@ interface CalendarioProps {
 
 function Calendario({ due, mes, dia, offset, aoMes, aoDia, aoHora }: CalendarioProps) {
   const p = partesLocais(mes, offset);
-  const total = Math.round((somaMeses(mes, 1, 1, offset) - mes) / MS_DIA);
-  const dias = Array.from({ length: total }, (_, i) => somaDias(mes, i, offset));
+  const inicio = localParaMs({ ano: p.ano, mes: p.mes, dia: 1 }, offset);
+  const total = Math.round((somaMeses(inicio, 1, 1, offset) - inicio) / MS_DIA);
+  const dias = Array.from({ length: total }, (_, i) => somaDias(inicio, i, offset));
   const escolhido = due === null ? null : inicioDoDiaLocal(due, offset);
   return (
     <div className="calendario">
