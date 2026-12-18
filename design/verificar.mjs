@@ -15,7 +15,7 @@ const ok = (nome, passou, detalhe = "") => {
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "ios/app.js"]) {
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "r6/app.js", "ios/app.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
     ok(`${arquivo} sem erro de sintaxe`, true);
@@ -52,6 +52,15 @@ const MOCKUPS = {
     aposConcluir: ({ esperar }) => esperar(`(() => { const e = document.querySelector(".linha-log.ok .texto-log"); return !!e && e.scrollWidth <= e.clientWidth + 1 && e.textContent.includes("Responder review do PR do pipeline"); })()`, 5000),
     aposConcluirNome: "console mostra o nome inteiro da tarefa",
     foco: FOCO,
+  },
+  Ficha: {
+    pasta: "r6", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
+    foco: FOCO,
+    aposCapturar: { nome: "o aviso da captura oferece desfazer", condicao: `!document.querySelector("#aviso").hidden && /capturada/.test(document.querySelector("#aviso").textContent) && !!document.querySelector("#aviso button")` },
   },
   Palco: {
     pasta: "r3", linha: ".tarefa",
@@ -105,7 +114,8 @@ async function bateria(nome, m) {
     if (m.aposConcluir) ok(m.aposConcluirNome, await m.aposConcluir({ esperar }));
     ok("andamento vai a 3/8", await texto(m.andamento) === "3/8", await texto(m.andamento));
     ok("aviso com desfazer aparece", await esperar(`!document.querySelector("#aviso").hidden && !!document.querySelector("#aviso button")`, 2000));
-    ok("aviso não empurra a lista", await js(`document.querySelector(${sel(m.ancora)})?.getBoundingClientRect().top`) === topoAntes);
+    const topoDepois = await js(`document.querySelector(${sel(m.ancora)})?.getBoundingClientRect().top`);
+    ok("aviso não empurra a lista", topoDepois === topoAntes, `${topoAntes} → ${topoDepois}`);
     await dormir(700);
     await aba.clicar("#aviso button");
     ok("desfazer restaura a tarefa", await esperar(`document.querySelector('${m.linha}[data-id="t1"]') && !document.querySelector('${m.linha}[data-id="t1"]').classList.contains("is-feita")`, 4000) && (await assentar()));
@@ -127,7 +137,9 @@ async function bateria(nome, m) {
     await aba.tecla("Enter", "Enter", 13, "\r");
     ok("captura com data futura vai para a inbox", (await esperar(`document.querySelectorAll(${sel(m.linha)}).length === 5 && document.querySelector("#entrada").value === ""`, 4000)) && (await assentar()));
     ok("título capturado sai sem aspas nem o prefixo", await js(m.primeiroTitulo) === "ligar para a banca", String(await js(m.primeiroTitulo)));
-    ok("retorno da captura aparece na linha de comando", await esperar(`document.querySelector("#analise").textContent.startsWith("✓") && document.querySelector("#aviso").hidden`, 2000), await texto("#analise"));
+    // Na rodada 6 a captura avisa com desfazer, como no web; antes, o retorno ficava na linha de comando.
+    if (m.aposCapturar) ok(m.aposCapturar.nome, await esperar(m.aposCapturar.condicao, 4000), await texto("#aviso"));
+    else ok("retorno da captura aparece na linha de comando", await esperar(`document.querySelector("#analise").textContent.startsWith("✓") && document.querySelector("#aviso").hidden`, 2000), await texto("#analise"));
     ok("campo segue pronto para a próxima captura", await js(`document.activeElement.id === "entrada"`));
 
     await aba.digitar("anota \"pagar o boleto hoje 15h\"");
@@ -251,10 +263,204 @@ async function bateriaIos() {
   }
 }
 
+// Rodada 6: a ficha de foco. A tarefa selecionada abre editável; passar o mouse continua sendo só prévia.
+async function bateriaFicha() {
+  console.log("\n— Ficha · edição —");
+  const aba = await abrir("file://" + path.join(aqui, "r6", "index.html"));
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const texto = seletor => js(`document.querySelector(${JSON.stringify(seletor)})?.textContent ?? null`);
+  const conta = () => js(`document.querySelectorAll(".tarefa").length`);
+  const sel = () => js(`document.querySelector(".tarefa.is-sel")?.dataset.id ?? null`);
+  const titulo = () => texto("#focoCorpo .foco-titulo");
+  const grupoDe = id => `document.querySelector('.tarefa[data-id="${id}"]')?.closest(".grupo")?.querySelector(".grupo-topo")?.textContent ?? ""`;
+  const ativo = () => js("(() => { const a = document.activeElement; return a ? (a.id || a.className || a.tagName) : null; })()");
+  const aviso = () => texto("#aviso");
+  const confere = async (nome, passou) => ok(nome, passou, passou ? "" : String(await estadoDoPainel()));
+  const estadoDoPainel = () => js(`JSON.stringify({ linhas: [...document.querySelectorAll(".tarefa")].map(l => l.dataset.id).join(" "), vista: estado.vista, sel: estado.sel, focoId, editando: estado.editando, titulo: document.querySelector("#focoCorpo .foco-titulo")?.textContent, acesos: [...document.querySelectorAll("#focoCorpo .chip.is-on")].map(c => c.textContent), leitura: document.querySelector("#quandoLeitura")?.textContent, campo: document.querySelector("#quandoEntrada")?.value ?? null, aviso: document.querySelector("#aviso").hidden ? null : document.querySelector("#aviso").textContent, ativo: document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName })`);
+  // O aviso entra deslizando (450 ms); clicar antes acerta o fundo do aviso, que só fecha.
+  const desfazer = async () => { await dormir(650); await aba.clicar("#aviso button"); await esperar('document.querySelector("#aviso").hidden', 2000); };
+  const soltar = () => js("document.activeElement.blur()");
+  const escrever = valor => js(`(() => { const c = document.activeElement; c.value = ${JSON.stringify(valor)}; c.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const naLista = async id => { await aba.clicar(`.tarefa[data-id="${id}"] .titulo-tarefa`); await esperar(`!document.querySelector("#focoCorpo").inert && document.querySelector("#focoCorpo .ficha-foco") && !!document.querySelector('#focoCorpo [data-concluir="${id}"], #focoCorpo [data-reabrir="${id}"]')`, 5000); };
+  // A troca de foco tem uma transição de 160 ms em que o painel fica inerte: esperar antes de clicar.
+  const noFoco = async seletor => { await esperar(`!document.querySelector("#focoCorpo").inert && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity) && !!document.querySelector(${JSON.stringify("#focoCorpo " + seletor)})`, 6000); await aba.clicar(`#focoCorpo ${seletor}`); };
+  const fichaDe = async (id, nome) => (await esperar(`!document.querySelector("#focoCorpo").inert && document.querySelectorAll("#focoCorpo .ficha-foco").length === 1 && document.querySelector("#focoCorpo .foco-titulo")?.textContent === ${JSON.stringify(nome)}`, 5000)) && (await js(`document.querySelector(".tarefa.is-sel")?.dataset.id === ${JSON.stringify(id)}`)) === true;
+  const enter = () => aba.tecla("Enter", "Enter", 13, "\r");
+  const escape = () => aba.tecla("Escape", "Escape", 27);
+  const dois = n => String(n).padStart(2, "0");
+  try {
+    // A cortina de abertura cobre a página por mais 650 ms depois de pronta: esperar sair antes de clicar.
+    await confere("abertura concluída", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden && document.querySelectorAll("#focoCorpo .ficha-foco").length === 1', 10000));
+    await confere("a ficha abre na tarefa selecionada", (await sel()) === "t3" && (await titulo()) === "Fechar proposta da consultoria");
+    await confere("a ficha mostra nota, quando, onde, repete e fixar", await js(`(() => { const q = s => !!document.querySelector("#focoCorpo " + s); return q(".nota-caixa") && q("#quandoEntrada") && q('.chip.is-on[data-dias="0"]') && q('.chip.is-on[data-destino="trabalho"]') && q('.chip.is-on[data-valor=""]') && q("[data-fixar]:not(.is-on)") && !q(".foco-dica"); })()`));
+
+    const c5 = await aba.centro('.tarefa[data-id="t5"] .titulo-tarefa');
+    await aba.mover(c5.x, c5.y);
+    await confere("passar o mouse mostra só a prévia, sem campos", (await esperar('document.querySelector("#focoCorpo .foco-titulo")?.textContent === "Comprar café e filtros"', 4000)) && (await js('!document.querySelector("#focoCorpo .ficha-foco") && !document.querySelector("#focoCorpo input, #focoCorpo textarea, #focoCorpo .chip")')) && (await sel()) === "t3");
+    await aba.mover(5, 5);
+    await confere("tirar o mouse volta à ficha da seleção", await esperar('document.querySelectorAll("#focoCorpo .ficha-foco").length === 1 && document.querySelector("#focoCorpo .foco-titulo")?.textContent === "Fechar proposta da consultoria"', 4000));
+
+    await naLista("t1");
+    await confere("clicar fixa a ficha noutra tarefa", await fichaDe("t1", "Responder review do PR do pipeline"));
+
+    await noFoco(".foco-titulo");
+    await confere("clicar no título abre a edição", (await ativo()) === "foco-titulo-input");
+    await escrever("Responder review do PR (hoje)");
+    await enter();
+    await confere("enter salva o título novo e avisa que salvou", (await esperar('document.querySelector("#focoCorpo .foco-titulo")?.textContent === "Responder review do PR (hoje)"', 4000)) && (await texto('.tarefa[data-id="t1"] .titulo-tarefa')) === "Responder review do PR (hoje)" && (await js('!document.querySelector(".foco-titulo-input") && !document.querySelector("#focoSalvo").hidden')));
+    await noFoco(".foco-titulo");
+    await escrever("lixo");
+    await escape();
+    await confere("escape cancela a edição do título", (await esperar('!document.querySelector(".foco-titulo-input")', 3000)) && (await titulo()) === "Responder review do PR (hoje)");
+    await noFoco(".foco-titulo");
+    await escrever("   ");
+    await enter();
+    await confere("título vazio não salva", (await esperar('!document.querySelector(".foco-titulo-input")', 3000)) && (await titulo()) === "Responder review do PR (hoje)");
+
+    await noFoco(".nota-caixa");
+    await confere("clicar na nota abre a edição", (await ativo()) === "TEXTAREA" && (await js('document.activeElement.getAttribute("aria-label") === "Nota da tarefa"')));
+    await escrever("Ligar primeiro.\nReferência https://exemplo.com/x?y=1&z=2 e #urgente");
+    await soltar();
+    await confere("sair da nota salva, com link e #tag realçados", (await esperar(`!!document.querySelector('#focoCorpo .nota-caixa a[href="https://exemplo.com/x?y=1&z=2"]') && document.querySelector("#focoCorpo .nota-caixa .tag")?.textContent === "#urgente"`, 4000)) && (await js(`!!document.querySelector('.tarefa[data-id="t1"] [title="Tem nota"]')`)));
+    // Clique sintético: no meio desta nota há um link, e clicar nele deve abrir o link, não a edição.
+    await js('document.querySelector("#focoCorpo .nota-caixa").click()');
+    await confere("clicar na nota fora do link abre a edição", (await ativo()) === "TEXTAREA");
+    await escrever("");
+    await soltar();
+    await confere("nota apagada volta ao convite e a linha perde o ícone", (await esperar('document.querySelector("#focoCorpo .nota-caixa")?.classList.contains("vazia") && document.querySelector("#focoCorpo .nota-caixa")?.textContent === "+ adicionar nota"', 4000)) && (await js(`!document.querySelector('.tarefa[data-id="t1"] [title="Tem nota"]')`)));
+    await naLista("t5");
+    await confere("tarefa sem nota mostra o convite", await esperar('document.querySelector("#focoCorpo .nota-caixa")?.classList.contains("vazia")', 4000));
+    await noFoco(".nota-caixa");
+    await escrever("Marcar no mercado");
+    await soltar();
+    await confere("nota nova salva e a linha ganha o ícone", (await esperar('document.querySelector("#focoCorpo .nota-caixa")?.textContent === "Marcar no mercado"', 4000)) && (await js(`!!document.querySelector('.tarefa[data-id="t5"] [title="Tem nota"]')`)));
+
+    await naLista("t3");
+    const totalHoje = await conta();
+    await noFoco('.chip[data-quando="t3"][data-dias="1"]');
+    await confere("chip amanhã tira a tarefa de hoje e avisa", (await esperar(`!document.querySelector('.tarefa[data-id="t3"]')`, 4000)) && (await conta()) === totalHoje - 1 && /amanhã · 14:00/.test(await aviso()) && (await sel()) !== "t3");
+    await desfazer();
+    await confere("desfazer a data traz a tarefa de volta", (await esperar(`!!document.querySelector('.tarefa[data-id="t3"]')`, 4000)) && (await conta()) === totalHoje);
+
+    await aba.clicar('.aba[data-vista="area:pessoal"]');
+    await confere("na área a ficha abre na primeira tarefa aberta", await fichaDe("t2", "Renovar plano de saúde"));
+    await confere("data fora dos atalhos deixa os chips apagados", (await js(`!document.querySelector("#focoCorpo .chip.is-on[data-quando]")`)) && (await texto("#quandoLeitura")) === "ter · atrasada");
+    await noFoco('.chip[data-quando="t2"][data-dias="0"]');
+    await confere("chip hoje mantém a tarefa na área e acende", (await esperar(`!!document.querySelector('#focoCorpo .chip.is-on[data-dias="0"]')`, 4000)) && /com data hoje/.test(await js(grupoDe("t2"))) && /hoje/.test(await texto('.tarefa[data-id="t2"]')) && (await js('!document.querySelector("#focoSalvo").hidden')));
+    await noFoco('.chip[data-quando="t2"][data-dias=""]');
+    await confere("chip sem data muda o grupo da tarefa", (await esperar(`/sem data/.test(${grupoDe("t2")})`, 4000)) && (await texto("#quandoLeitura")) === "sem data");
+    await aba.clicar("#quandoEntrada");
+    await aba.digitar("sexta 15h");
+    await confere("o campo de data lê a expressão", /^sex \d{2} · 15:00$/.test(await texto("#quandoLeitura")) && (await js('document.querySelector("#quandoLeitura").classList.contains("ok")')));
+    await enter();
+    await confere("enter aplica a data escrita", (await esperar(`/agendadas/.test(${grupoDe("t2")}) && document.querySelector('.tarefa[data-id="t2"]')?.textContent.includes("15:00")`, 4000)) && (await texto("#quandoLeitura")).endsWith("15:00"));
+
+    await naLista("t11");
+    await aba.clicar("#quandoEntrada");
+    await aba.digitar("15h");
+    await confere("só a hora marca para hoje", (await texto("#quandoLeitura")) === "hoje · 15:00");
+    await enter();
+    await confere("a tarefa sem data vai para o grupo de hoje", (await esperar(`/com data hoje/.test(${grupoDe("t11")})`, 4000)) && (await js(`!!document.querySelector('#focoCorpo .chip[data-dias="semhora"]')`)));
+    await noFoco('.chip[data-quando="t11"][data-dias="semhora"]');
+    await confere("sem hora tira o horário e mantém o dia", (await esperar(`!document.querySelector('.tarefa[data-id="t11"]')?.textContent.includes("15:00") && !document.querySelector('#focoCorpo .chip[data-dias="semhora"]')`, 4000)) && (await texto("#quandoLeitura")) === "hoje · sem hora");
+    await aba.clicar("#quandoEntrada");
+    await aba.digitar("banana");
+    await confere("expressão que não é data é recusada", (await texto("#quandoLeitura")) === "não entendi" && (await js('document.querySelector("#quandoLeitura").classList.contains("erro")')));
+    await enter();
+    await confere("enter numa expressão recusada não muda nada", (await texto("#quandoLeitura")) === "não entendi");
+    await escape();
+    await confere("escape limpa o campo de data", (await js('document.querySelector("#quandoEntrada")?.value')) === "");
+
+    await noFoco('.chip[data-quando="t11"][data-dias=""]');
+    const pessoal = await texto('[data-conta="area:pessoal"]');
+    const compras = await texto('[data-conta="area:compras"]');
+    await noFoco('.chip[data-onde="t11"][data-destino="compras"]');
+    await confere("mover pela ficha tira a tarefa da área", (await esperar(`!document.querySelector('.tarefa[data-id="t11"]') && document.querySelector('[data-conta="area:compras"]')?.textContent === "${dois(Number(compras) + 1)}"`, 4000)) && /movida para Compras/.test(await aviso()));
+    await desfazer();
+    await confere("desfazer a mudança devolve a tarefa", (await esperar(`!!document.querySelector('.tarefa[data-id="t11"]') && document.querySelector('[data-conta="area:pessoal"]')?.textContent === "${pessoal}"`, 4000)));
+    await naLista("t10");
+    await noFoco('.chip[data-onde="t10"][data-destino="inbox"]');
+    await confere("mover para a inbox", (await esperar(`!document.querySelector('.tarefa[data-id="t10"]')`, 4000)) && /movida para inbox/.test(await aviso()));
+    await desfazer();
+
+    await confere("repete começa em não", await js(`!!document.querySelector('#focoCorpo .chip.is-on[data-repete="t10"][data-valor=""]')`));
+    await noFoco('.chip[data-repete="t10"][data-valor="semanal"]');
+    await confere("repete semanal acende e a linha ganha o ícone", (await esperar(`!!document.querySelector('#focoCorpo .chip.is-on[data-repete="t10"][data-valor="semanal"]') && !!document.querySelector('.tarefa[data-id="t10"] [title="Repete semanal"]')`, 4000)) && /repete semanal/.test(await texto("#focoCorpo .foco-olho")));
+    await noFoco('.chip[data-repete="t10"][data-valor=""]');
+    await confere("repete não remove o ícone", await esperar(`!document.querySelector('.tarefa[data-id="t10"] [title^="Repete"]')`, 4000));
+    await noFoco('.chip[data-quando="t10"][data-dias=""]');
+    await noFoco('.chip[data-fixar="t10"]');
+    await confere("fixar no hoje acende e a linha mostra hoje", (await esperar(`!!document.querySelector('#focoCorpo .chip.is-on[data-fixar="t10"]')`, 4000)) && /hoje/.test(await texto('.tarefa[data-id="t10"]')));
+
+    await aba.clicar('.aba[data-vista="hoje"]');
+    await confere("tarefa fixada aparece na lista hoje", await esperar(`!!document.querySelector('.tarefa[data-id="t10"]')`, 5000));
+    await naLista("t10");
+    await noFoco('.chip[data-fixar="t10"]');
+    await confere("soltar do hoje tira a tarefa da lista", (await esperar(`!document.querySelector('.tarefa[data-id="t10"]')`, 4000)) && /saiu do hoje/.test(await aviso()));
+    await desfazer();
+
+    await naLista("t6");
+    const total = await conta();
+    const posicao = await js(`[...document.querySelectorAll(".tarefa")].findIndex(l => l.dataset.id === "t6")`);
+    await noFoco('[data-duplicar="t6"]');
+    await confere("duplicar cria uma cópia logo abaixo", (await esperar(`document.querySelectorAll(".tarefa").length === ${total + 1} && document.querySelector('.tarefa[data-id="t6"]')?.nextElementSibling?.querySelector(".titulo-tarefa")?.textContent === "Lição 4 do curso de SwiftUI"`, 4000)) && /duplicada/.test(await aviso()));
+    await desfazer();
+    await confere("desfazer a duplicação remove a cópia", await esperar(`document.querySelectorAll(".tarefa").length === ${total}`, 4000));
+    await noFoco('[data-excluir="t6"]');
+    await confere("excluir tira a tarefa e avisa", (await esperar(`!document.querySelector('.tarefa[data-id="t6"]') && document.querySelectorAll(".tarefa").length === ${total - 1}`, 4000)) && /excluída/.test(await aviso()) && (await sel()) !== "t6");
+    await desfazer();
+    await confere("desfazer a exclusão devolve a tarefa ao mesmo lugar", await esperar(`document.querySelectorAll(".tarefa").length === ${total} && [...document.querySelectorAll(".tarefa")][${posicao}]?.dataset.id === "t6"`, 4000));
+    await naLista("t6");
+    await aba.tecla("Backspace", "Backspace", 8);
+    await confere("backspace com a ficha ativa exclui", await esperar(`!document.querySelector('.tarefa[data-id="t6"]')`, 4000));
+    await desfazer();
+
+    await naLista("t4");
+    await aba.tecla("e", "KeyE", 69, "");
+    await confere("e abre a nota", (await ativo()) === "TEXTAREA" && (await titulo()) === "Treino de força");
+    await escape();
+    await aba.tecla("d", "KeyD", 68, "");
+    await confere("d leva ao campo de data", (await ativo()) === "quandoEntrada");
+    await escape();
+    await aba.tecla("t", "KeyT", 84, "");
+    await confere("t abre o título", (await ativo()) === "foco-titulo-input");
+    await escape();
+    await aba.tecla("p", "KeyP", 80, "");
+    await confere("p fixa no hoje", await esperar(`!!document.querySelector('#focoCorpo .chip.is-on[data-fixar="t4"]')`, 4000));
+    await aba.tecla("p", "KeyP", 80, "");
+    await confere("p de novo solta", await esperar(`!document.querySelector('#focoCorpo .chip.is-on[data-fixar]')`, 4000));
+
+    await aba.tecla("e", "KeyE", 69, "");
+    const c1 = await aba.centro('.tarefa[data-id="t1"] .titulo-tarefa');
+    await aba.mover(c1.x, c1.y);
+    await dormir(300);
+    await confere("editando, passar o mouse não troca o foco", (await titulo()) === "Treino de força" && (await ativo()) === "TEXTAREA");
+    await soltar();
+
+    await aba.clicar("#entrada");
+    await aba.tecla("e", "KeyE", 69, "e");
+    await confere("letra no campo de captura é texto, não atalho", await js(`!document.querySelector("#focoCorpo .nota-caixa textarea") && document.querySelector("#entrada").value === "e"`));
+    await escape();
+
+    await naLista("t7");
+    // O olho entra com o texto se embaralhando (380 ms): esperar assentar.
+    await confere("tarefa concluída mostra reabrir na ficha", (await esperar(`!!document.querySelector('#focoCorpo .foco-acoes [data-reabrir="t7"]') && !document.querySelector('#focoCorpo .foco-acoes [data-concluir]') && /concluída/.test(document.querySelector("#focoCorpo .foco-olho")?.textContent ?? "")`, 4000)));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
 const pedidos = process.argv.slice(2);
 const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
 if (!nomes.length && !pedidos.some(p => "ios".startsWith(p.toLowerCase()))) { console.log("nenhum mockup com esse nome"); process.exit(2); }
 for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
+if (nomes.includes("Ficha")) await bateriaFicha();
 if (!pedidos.length || pedidos.some(p => "ios".startsWith(p.toLowerCase()))) await bateriaIos();
 
 console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);

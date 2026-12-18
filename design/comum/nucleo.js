@@ -231,16 +231,21 @@ window.Anota = (() => {
   function criarCaptura({ aoCapturar, desenharEspelho } = {}) {
     const entrada = $('#entrada'), espelho = $('#espelho'), analise = $('#analise'), avisoEl = $('#aviso'), forma = $('#comando');
     const EXEMPLOS = ['anota "comprar café amanhã 9h"', 'anota "treino segunda 18h"', 'anota "ligar para o banco"'];
-    let avisoTimer = 0, fecharAviso = null, temporizador = 0, exemplo = 0, pos = 0, apagando = false;
+    let avisoTimer = 0, esconderTimer = 0, fecharAviso = null, temporizador = 0, exemplo = 0, pos = 0, apagando = false;
 
     // O aviso desliza sobre a linha de comando, sem empurrar a lista.
+    // O prazo de 4200 ms é do aviso que o criou: fechá-lo cedo não pode fechar um aviso mais novo.
     function aviso(sinal, texto, desfazer) {
       if (entrada.value.trim()) return;
       clearTimeout(avisoTimer);
+      clearTimeout(esconderTimer);
+      // Fechar duas vezes (clique no aviso e o foco que vem logo depois) não pode agendar dois esconderes:
+      // só o último seria cancelado, e o órfão esconderia o próximo aviso.
       const fechar = () => {
-        if (avisoEl.hidden) return;
+        if (avisoEl.hidden || avisoEl.classList.contains('sair')) return;
+        clearTimeout(avisoTimer);
         avisoEl.classList.add('sair');
-        avisoTimer = setTimeout(() => { avisoEl.hidden = true; avisoEl.classList.remove('entrar', 'sair'); }, REDUZ ? 0 : 320);
+        esconderTimer = setTimeout(() => { avisoEl.hidden = true; avisoEl.classList.remove('entrar', 'sair'); }, REDUZ ? 0 : 320);
       };
       fecharAviso = fechar;
       avisoEl.innerHTML = `<b class="sinal">${sinal}</b><span>${esc(texto)}</span>${desfazer ? '<button type="button">desfazer</button>' : ''}`;
