@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · design</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; min-height: 100vh; background: #081426; color: #EAF0FA; font: 400 14px/1.6 'JetBrains Mono', monospace; display: grid; place-items: center; }
+  main { width: min(760px, 90vw); padding: 60px 0; }
+  .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .18em; }
+  .marca i { width: 10px; height: 10px; background: #E4002B; }
+  h1 { margin: 18px 0 30px; font: 300 72px/1 'Space Grotesk', sans-serif; letter-spacing: -.05em; }
+  h1 span { display: inline-block; width: .4em; height: .72em; margin-left: .1em; background: #E4002B; animation: p 1.06s steps(1) infinite; }
+  @keyframes p { 50% { opacity: .2; } }
+  ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid #1B2C4A; }
+  a { display: grid; grid-template-columns: 70px 1fr auto; gap: 16px; align-items: baseline; padding: 16px 8px; border-bottom: 1px solid #1B2C4A; color: inherit; text-decoration: none; transition: background .2s, color .2s; }
+  a:hover { background: #E4002B; color: #fff; }
+  b { color: #E4002B; font-size: 11px; letter-spacing: .14em; }
+  a:hover b, a:hover small { color: #fff; }
+  small { color: #8FA3C4; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<main>
+  <p class="marca"><i></i>ANOTA</p>
+  <h1>design<span></span></h1>
+  <ol>
+    <li><a href="ios/"><b>IOS</b><span>iPhone, widgets, tela bloqueada e Siri</span><small>aprovado</small></a></li>
+    <li><a href="r5/"><b>R5</b><span>Console com palco de foco · web</span><small>escolhido</small></a></li>
+    <li><a href="r2/"><b>R2</b><span>Console</span><small>referência</small></a></li>
+    <li><a href="r3/"><b>R3</b><span>Palco</span><small>referência</small></a></li>
+    <li><a href="r4/"><b>R4</b><span>Painel</span><small>deixado de lado</small></a></li>
+    <li><a href="r1/"><b>R1</b><span>Papel, Tinta e Vidro</span><small>referência</small></a></li>
+  </ol>
+</main>
+</body>
+</html>

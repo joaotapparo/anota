@@ -54,9 +54,9 @@ export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
   const api = {
     erros, js, dormir,
     acordar: () => enviar('Emulation.setFocusEmulationEnabled', { enabled: true }),
-    async foto(nome, dir, recorte, escala = 1) {
+    async foto(nome, dir, recorte, escala = 1, esperarQuadros = true) {
       // Espera alguns quadros serem desenhados: senão a foto pega animações que ainda nem começaram.
-      await Promise.race([
+      if (esperarQuadros) await Promise.race([
         js(`new Promise(r => { let n = 4; const f = () => (--n <= 0 ? r(true) : requestAnimationFrame(f)); requestAnimationFrame(f); })`),
         dormir(1500),
       ]);

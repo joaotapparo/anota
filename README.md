@@ -2,13 +2,29 @@
 
 Sistema pessoal de tarefas: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
 
+## Design do iOS
+
+**Versão interativa:** [joaotapparo.github.io/anota/ios](https://joaotapparo.github.io/anota/ios/). Ela funciona no navegador do computador ou do celular, e as teclas `1` a `6` trocam a paleta. O código está em [`design/ios`](design/ios), e as outras versões estão em [joaotapparo.github.io/anota](https://joaotapparo.github.io/anota/).
+
+| Hoje: concluir, arrastar e capturar | Captura com o parser ao vivo | Triagem da inbox |
+|---|---|---|
+| ![Hoje](design/gifs/ios-hoje.gif) | ![Captura](design/gifs/ios-captura.gif) | ![Inbox](design/gifs/ios-inbox.gif) |
+
+| Widgets marcam feito sem abrir o app | Offline: as ações vão para a fila e sobem quando a rede volta |
+|---|---|
+| ![Widgets](design/gifs/ios-widgets.gif) | ![Offline](design/gifs/ios-offline.gif) |
+
+| Tela bloqueada e Siri |
+|---|
+| ![Tela bloqueada e Siri](design/gifs/ios-siri.gif) |
+
 ## Design
 
 Todas as versões de design continuam guardadas em [`design/`](design) como referência. Nenhuma é apagada quando uma nova substitui a outra. Para ver uma versão renderizada, baixe a pasta e abra o `index.html` com duplo clique (as fontes vêm da internet).
 
 | Pasta | Nome | O que é | Situação |
 |---|---|---|---|
-| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | Em avaliação |
+| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | **Aprovado** |
 | [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | **Escolhida para o produto** |
 | [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
 | [`design/r3`](design/r3) | Palco | Tela dividida: relógio gigante e tarefa em foco à esquerda, lista à direita. | Referência |
@@ -25,6 +41,7 @@ O que os mockups compartilham (dados, vistas, parser pt-BR e captura) fica em [`
 node design/verificar.mjs            # todos os mockups
 node design/verificar.mjs console    # só os cujo nome começa com "console"
 node design/verificar.mjs ios        # só o mockup do iOS
+node design/gravar-gifs.mjs          # regrava os GIFs do README (precisa do ffmpeg)
 ```
 
 Precisa do Google Chrome instalado. Não tem dependências.
