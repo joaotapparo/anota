@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SINAIS, anim, curto, type LinhaLog } from "./comum";
-import { REDUZ, useDigitar, useEmbaralhar } from "./efeitos";
+import { useLayoutEffect, useRef, useState } from "react";
+import { anim, curto } from "./comum";
+import { REDUZ, useEmbaralhar } from "./efeitos";
 import { dois, vencimento, type TarefaVista } from "./vista";
 
 interface PainelProps {
@@ -9,46 +9,16 @@ interface PainelProps {
   nomeDaArea: (id: string) => string;
   nomeDoProjeto: (id: string) => string;
   ocupado: boolean;
-  log: LinhaLog[];
   aoConcluir: (id: string) => void;
   aoReabrir: (id: string) => void;
   aoAdiar: (id: string) => void;
-  aoDesfazer: () => void;
 }
 
 const chaveDe = (v: TarefaVista | null): string =>
   v === null ? "" : [v.tarefa.id, v.feita, v.titulo, v.atraso, v.hora, v.quando, v.tarefa.notes].join("|");
 
-function LinhaDoLog({ linha, aoDesfazer }: { linha: LinhaLog; aoDesfazer: () => void }) {
-  const texto = useRef<HTMLSpanElement>(null);
-  const [desfeito, setDesfeito] = useState(false);
-  useDigitar(texto, linha.texto, 9);
-  return (
-    <li className={`linha-log ${linha.tipo}`}>
-      <b className="num-log">{dois(linha.n)}</b>
-      <time>{linha.hora}</time>
-      <span className="sinal-log">{SINAIS[linha.tipo]}</span>
-      <span className="texto-log" ref={texto} />
-      {linha.desfazer !== undefined && !desfeito && (
-        <button
-          type="button"
-          className="desfazer"
-          onClick={() => {
-            linha.desfazer?.();
-            setDesfeito(true);
-            aoDesfazer();
-          }}
-        >
-          desfazer
-        </button>
-      )}
-    </li>
-  );
-}
-
-export function Painel({ foco, indice, nomeDaArea, nomeDoProjeto, ocupado, log, aoConcluir, aoReabrir, aoAdiar, aoDesfazer }: PainelProps) {
+export function Painel({ foco, indice, nomeDaArea, nomeDoProjeto, ocupado, aoConcluir, aoReabrir, aoAdiar }: PainelProps) {
   const olho = useRef<HTMLParagraphElement>(null);
-  const lista = useRef<HTMLOListElement>(null);
   const [mostrado, setMostrado] = useState<{ chave: string; vista: TarefaVista | null; saindo: boolean }>({ chave: chaveDe(foco), vista: foco, saindo: false });
 
   useLayoutEffect(() => {
@@ -62,10 +32,6 @@ export function Painel({ foco, indice, nomeDaArea, nomeDoProjeto, ocupado, log, 
     return () => window.clearTimeout(temporizador);
   }, [foco, mostrado]);
 
-  useEffect(() => {
-    const el = lista.current;
-    if (el !== null) el.scrollTop = el.scrollHeight;
-  }, [log.length]);
 
   const v = mostrado.vista;
   const textoDoOlho =
@@ -131,17 +97,6 @@ export function Painel({ foco, indice, nomeDaArea, nomeDoProjeto, ocupado, log, 
             )}
           </div>
         </div>
-      </section>
-      <section className="console" data-anim style={anim(4, { "--dx": "14px", "--dy": "0" })}>
-        <header className="console-topo">
-          <span>console.log</span>
-          <span className="led" title="sync" />
-        </header>
-        <ol className="log" ref={lista}>
-          {log.map((linha) => (
-            <LinhaDoLog key={linha.n} linha={linha} aoDesfazer={aoDesfazer} />
-          ))}
-        </ol>
       </section>
     </aside>
   );

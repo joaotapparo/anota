@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { dois } from "./vista";
 
 export type Pele = "carbono" | "sinal" | "navy" | "mare" | "terminal" | "papel";
 
@@ -12,18 +11,6 @@ export const PELES: { nome: Pele; p: string; q: string }[] = [
   { nome: "papel", p: "#FF5A1F", q: "#F1F0EC" },
 ];
 
-export type TipoLog = "nova" | "ok" | "voltar" | "mover" | "adiar" | "info" | "perigo";
-
-export const SINAIS: Record<TipoLog, string> = { nova: "+", ok: "✓", voltar: "←", mover: "→", adiar: "→", info: "·", perigo: "×" };
-
-export interface LinhaLog {
-  n: number;
-  hora: string;
-  tipo: TipoLog;
-  texto: string;
-  desfazer?: () => void;
-}
-
 export interface Aviso {
   sinal: string;
   texto: string;
@@ -35,10 +22,6 @@ export type Estagio = "fazendo" | "glitch" | "feita";
 export const anim = (i: number, extra: Record<string, string> = {}): CSSProperties => ({ "--i": i, ...extra }) as CSSProperties;
 
 export const curto = (id: string): string => id.slice(0, 8);
-
-export function hhmmss(d: Date = new Date()): string {
-  return `${dois(d.getHours())}:${dois(d.getMinutes())}:${dois(d.getSeconds())}`;
-}
 
 export function Icones() {
   return (

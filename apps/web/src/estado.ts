@@ -45,10 +45,6 @@ export function aplicarTarefa(client: QueryClient, token: string, tarefa: Tarefa
   });
 }
 
-export function tirarTarefa(client: QueryClient, token: string, id: string): void {
-  client.setQueryData<Estado>(chaveEstado(token), (estado) => (estado === undefined ? estado : { ...estado, tasks: estado.tasks.filter((t) => t.id !== id) }));
-}
-
 export function refrescar(client: QueryClient, token: string): void {
   void client.invalidateQueries({ queryKey: chaveEstado(token) });
 }

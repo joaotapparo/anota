@@ -5,8 +5,8 @@ import { api, ErroApi, tzLocal } from "./api";
 import { Boot, Camadas, pixels, type Cortina } from "./camadas";
 import { Cabeca } from "./Cabeca";
 import { Comando, type CapturaFeita } from "./Comando";
-import { Icones, PELES, curto, hhmmss, type Aviso, type Estagio, type LinhaLog, type Pele, type TipoLog } from "./comum";
-import { aplicarTarefa, refrescar, tirarTarefa, useEstado } from "./estado";
+import { Icones, PELES, type Aviso, type Estagio, type Pele } from "./comum";
+import { aplicarTarefa, refrescar, useEstado } from "./estado";
 import { aplicarFlip, embaralhar, esperar, fotografar, REDUZ, useAgora, useContagem } from "./efeitos";
 
 interface Atalhos {
@@ -55,7 +55,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const [foco, setFoco] = useState<string | null>(null);
   const [pele, setPele] = useState<Pele>(lerPele);
   const [cortina, setCortina] = useState<Cortina | null>(null);
-  const [log, setLog] = useState<LinhaLog[]>([]);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [novas, setNovas] = useState<string[]>([]);
   const [saindo, setSaindo] = useState<string[]>([]);
@@ -68,8 +67,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const antesFlip = useRef<Map<string, DOMRect> | null>(null);
   const previa = useRef<number | undefined>(undefined);
   const entrada = useRef<HTMLInputElement>(null);
-  const numeroDoLog = useRef(0);
-  const totalNaAbertura = useRef(0);
   const conta = useContagem(720);
 
   const estado = consulta.data;
@@ -107,12 +104,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const nomeDaArea = useCallback((id: string) => areas.find((a) => a.id === id)?.name ?? "", [areas]);
   const nomeDoProjeto = useCallback((id: string) => projetos.find((p) => p.id === id)?.name ?? "", [projetos]);
 
-  const registrar = useCallback((tipo: TipoLog, texto: string, desfazer?: () => void) => {
-    numeroDoLog.current += 1;
-    const linha: LinhaLog = { n: numeroDoLog.current, hora: hhmmss(), tipo, texto, ...(desfazer === undefined ? {} : { desfazer }) };
-    setLog((linhas) => [...linhas.slice(-200), linha]);
-  }, []);
-
   const avisar = useCallback((sinal: string, texto: string, desfazer?: () => void) => {
     setAviso({ sinal, texto, ...(desfazer === undefined ? {} : { desfazer }) });
   }, []);
@@ -120,10 +111,9 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const falhar = useCallback(
     (erro: unknown) => {
       const codigo = erro instanceof ErroApi ? erro.codigo : "sem_resposta";
-      registrar("perigo", `erro/${codigo}`);
       avisar("×", `erro: ${codigo.replace("_", " ")}`);
     },
-    [registrar, avisar],
+    [avisar],
   );
 
   const executar = async (operacao: () => Promise<void>): Promise<boolean> => {
@@ -160,7 +150,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const zerarDia = () => {
     setTudoFeito(true);
     pixels.chuva();
-    registrar("info", "fim do dia · nada pendente");
   };
 
   const trocarPele = (nova: Pele) => {
@@ -172,7 +161,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       document.documentElement.dataset.pele = nova;
       localStorage.setItem(CHAVE_PELE, nova);
       setCortina({ fase: "fechar", cor: acento });
-      registrar("info", `tema/${nova}`);
       window.setTimeout(() => setCortina(null), 400);
     }, REDUZ ? 0 : 320);
   };
@@ -198,14 +186,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       const hora = vencimento !== null && temHora(vencimento, offset) ? hhmm(vencimento, offset) : null;
       const destino = typeof vista === "object" ? (abas.find((a) => idVista(a.vista) === idVista(vista))?.rotulo ?? "área") : alvo.inbox ? "inbox" : "hoje";
       feita = { tarefa, destino, hora };
-      registrar("nova", `tarefa/nova [${curto(tarefa.id)}] "${tarefa.title}" → ${destino}${hora !== null ? ` · ${hora}` : ""}`, () => {
-        void executar(async () => {
-          antesFlip.current = fotografar();
-          tirarTarefa(client, token, tarefa.id);
-          refrescar(client, token);
-          registrar("voltar", `tarefa/remover [${curto(tarefa.id)}]`);
-        });
-      });
     });
     return deuCerto ? feita : null;
   };
@@ -216,7 +196,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       setTudoFeito(false);
       setSel(id);
       setFoco(id);
-      registrar("voltar", `tarefa/reabrir [${curto(id)}]`);
     });
 
   const alternar = async (id: string): Promise<void> => {
@@ -244,7 +223,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       const desfazer = () => {
         void reabrir(id);
       };
-      registrar("ok", `tarefa/concluir [${curto(id)}] ${v.titulo}`, desfazer);
       avisar("✓", "tarefa concluída", desfazer);
       if (vista === "hoje" && visiveis.length > 0 && visiveis.every((x) => x.feita || x.tarefa.id === id)) zerarDia();
     } catch (erro) {
@@ -278,10 +256,8 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
         const desfazer = () => {
           void executar(async () => {
             aplicar(await api.editar(token, id, { due_at: anterior.due_at, pinned: anterior.pinned }));
-            registrar("voltar", `tarefa/restaurar [${curto(id)}]`);
           });
         };
-        registrar("adiar", `tarefa/adiar [${curto(id)}] → amanhã`, desfazer);
         avisar("→", "adiada para amanhã", desfazer);
       },
     );
@@ -299,10 +275,8 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
         const desfazer = () => {
           void executar(async () => {
             aplicar(await api.editar(token, id, { area_id: anterior.area_id, inbox: true }));
-            registrar("voltar", `tarefa/devolver [${curto(id)}] → inbox`);
           });
         };
-        registrar("mover", `tarefa/mover [${curto(id)}] → ${nome}`, desfazer);
         avisar("→", `movida para ${nome}`, desfazer);
       },
     );
@@ -322,8 +296,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     const id = (lista.find((t) => !t.feita) ?? lista[0])?.tarefa.id ?? null;
     setSel(id);
     setFoco(id);
-    const aba = abas.find((a) => idVista(a.vista) === idVista(nova));
-    registrar("info", `navegar/${(aba?.rotulo ?? "").replace(/[ :]/g, "/")}`);
   };
 
   useEffect(() => {
@@ -347,7 +319,6 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
 
   useEffect(() => {
     if (fase !== "conta" || conta < 100 || estado === undefined) return;
-    totalNaAbertura.current = vivas.length;
     document.documentElement.classList.add("pronto");
     setFase("saindo");
   }, [fase, conta, estado, vivas.length]);
@@ -356,17 +327,8 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     if (fase !== "saindo") return;
     const passo = REDUZ ? 0 : 1;
     const saida = window.setTimeout(() => setFase("fora"), 650 * passo);
-    const avisos: [number, string][] = [
-      [260, "boot anota v0.2 · console"],
-      [560, `sync ok · ${totalNaAbertura.current} registros`],
-      [860, "↑ ↓ navegam · enter conclui · n captura"],
-    ];
-    const linhas = avisos.map(([ms, texto]) => window.setTimeout(() => registrar("info", texto), ms * passo));
-    return () => {
-      window.clearTimeout(saida);
-      for (const linha of linhas) window.clearTimeout(linha);
-    };
-  }, [fase, registrar]);
+    return () => window.clearTimeout(saida);
+  }, [fase]);
 
   const atalhos = useRef<Atalhos | null>(null);
   atalhos.current = {
@@ -481,11 +443,9 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
           nomeDaArea={nomeDaArea}
           nomeDoProjeto={nomeDoProjeto}
           ocupado={pendentes > 0}
-          log={log}
           aoConcluir={(id) => void alternar(id)}
           aoReabrir={(id) => void reabrir(id)}
           aoAdiar={(id) => void adiar(id)}
-          aoDesfazer={() => setLog((linhas) => linhas.map((l) => ({ ...l, desfazer: undefined })))}
         />
         <Status sincronizadoEm={consulta.dataUpdatedAt} semConexao={consulta.isError && !recusado} visiveis={visiveis} vista={vista} />
       </div>
