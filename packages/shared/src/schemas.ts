@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { doIso } from "./tempo";
+import { dataValida, doIso } from "./tempo";
 
 export const IsoSchema = z
   .string()
@@ -148,9 +148,63 @@ export const TarefaPatchSchema = z
   .refine((tarefa) => Object.keys(tarefa).length > 0, AoMenosUmCampo);
 export type TarefaPatch = z.infer<typeof TarefaPatchSchema>;
 
+export const DiaSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "deve ser uma data local AAAA-MM-DD" })
+  .refine((valor) => dataValida(Number(valor.slice(0, 4)), Number(valor.slice(5, 7)), Number(valor.slice(8, 10))), { message: "não é uma data real" });
+
+export const FrequenciaHabitoSchema = z.union([
+  z.literal("daily"),
+  z.string().regex(/^weekly:(?:MON|TUE|WED|THU|FRI|SAT|SUN)(?:,(?:MON|TUE|WED|THU|FRI|SAT|SUN))*$/, { message: "deve ser weekly: seguido de dias MON a SUN" }),
+  z.string().regex(/^interval:[1-9]\d{0,2}$/, { message: "deve ser interval: seguido de 1 a 999" }),
+]);
+
+export const HabitoSchema = z
+  .strictObject({
+    id: Uuidv7Schema,
+    title: NomeSchema,
+    notes: NotasSchema,
+    area_id: Uuidv7Schema.nullable(),
+    frequency: FrequenciaHabitoSchema,
+    archived: z.boolean(),
+    ...TimestampsSchema,
+  })
+export type Habito = z.infer<typeof HabitoSchema>;
+
+export const HabitoCriacaoSchema = z.strictObject({
+  id: Uuidv7Schema,
+  title: NomeSchema,
+  notes: NotasSchema.default(""),
+  area_id: Uuidv7Schema.nullable().default(null),
+  frequency: FrequenciaHabitoSchema.default("daily"),
+  archived: z.boolean().default(false),
+});
+export type HabitoCriacao = z.infer<typeof HabitoCriacaoSchema>;
+
+export const HabitoPatchSchema = z
+  .strictObject({
+    title: NomeSchema.optional(),
+    notes: NotasSchema.optional(),
+    area_id: Uuidv7Schema.nullable().optional(),
+    frequency: FrequenciaHabitoSchema.optional(),
+    archived: z.boolean().optional(),
+  })
+  .refine((habito) => Object.keys(habito).length > 0, AoMenosUmCampo);
+export type HabitoPatch = z.infer<typeof HabitoPatchSchema>;
+
+export const HabitoCheckSchema = z.strictObject({
+  id: Uuidv7Schema,
+  habit_id: Uuidv7Schema,
+  day: DiaSchema,
+  ...TimestampsSchema,
+});
+export type HabitoCheck = z.infer<typeof HabitoCheckSchema>;
+
 export const SyncPushSchema = z.strictObject({
   areas: z.array(AreaSchema).max(2_000).default([]),
   projects: z.array(ProjetoSchema).max(2_000).default([]),
   tasks: z.array(TarefaSchema).max(2_000).default([]),
+  habits: z.array(HabitoSchema).max(2_000).default([]),
+  habit_checks: z.array(HabitoCheckSchema).max(10_000).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

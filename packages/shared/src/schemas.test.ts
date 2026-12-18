@@ -3,6 +3,8 @@ import {
   AreaCriacaoSchema,
   AreaPatchSchema,
   AreaSchema,
+  HabitoCheckSchema,
+  HabitoSchema,
   IsoSchema,
   ProjetoCriacaoSchema,
   ProjetoPatchSchema,
@@ -361,8 +363,8 @@ describe("SyncPushSchema", () => {
   });
 
   it("trata coleção ausente como lista vazia", () => {
-    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [] });
-    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA] });
+    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [], habits: [], habit_checks: [] });
+    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA], habits: [], habit_checks: [] });
   });
 
   it("rejeita item inválido nas listas", () => {
@@ -379,5 +381,12 @@ describe("SyncPushSchema", () => {
     expect(SyncPushSchema.safeParse({ areas: [], projects: [], tasks: muitas }).success).toBe(false);
     const limite = Array.from({ length: 2000 }, () => TAREFA);
     expect(SyncPushSchema.safeParse({ areas: [], projects: [], tasks: limite }).success).toBe(true);
+  });
+
+  it("aceita hábito e check válidos no push", () => {
+    const habito = HabitoSchema.parse({ id: ID, title: "Lavar louça", notes: "", area_id: null, frequency: "weekly:MON,WED,FRI", archived: false, created_at: AGORA, updated_at: AGORA, deleted_at: null });
+    const check = HabitoCheckSchema.parse({ id: ID, habit_id: ID, day: "2026-12-18", created_at: AGORA, updated_at: AGORA, deleted_at: null });
+    expect(SyncPushSchema.parse({ habits: [habito], habit_checks: [check] })).toMatchObject({ habits: [habito], habit_checks: [check] });
+    expect(SyncPushSchema.safeParse({ habit_checks: [Array(10_001).fill(check)] }).success).toBe(false);
   });
 });

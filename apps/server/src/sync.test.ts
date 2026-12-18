@@ -1,4 +1,4 @@
-import { doIso, idOcorrencia, paraIso, uuidv7, type Area, type Projeto, type Tarefa } from "@anota/shared";
+import { doIso, idOcorrencia, paraIso, uuidv7, type Area, type Habito, type HabitoCheck, type Projeto, type Tarefa } from "@anota/shared";
 import { env } from "cloudflare:test";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -8,6 +8,8 @@ import { limparBanco } from "./testes/banco";
 
 interface RespostaPull {
   cursor: string;
+  habits: Habito[];
+  habit_checks: HabitoCheck[];
   areas: Area[];
   projects: Projeto[];
   tasks: Tarefa[];
@@ -17,6 +19,8 @@ interface RespostaPush {
   areas: number;
   projects: number;
   tasks: number;
+  habits: number;
+  habit_checks: number;
   criadas: number;
   erro?: string;
 }
@@ -134,7 +138,7 @@ describe("push", () => {
     const { status, corpo } = await push({ areas: [a], projects: [p], tasks: [t] });
 
     expect(status).toBe(200);
-    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, criadas: 0 });
+    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, habits: 0, habit_checks: 0, criadas: 0 });
     expect(await registro("areas", a.id)).toMatchObject({ name: "Casa" });
     expect(await registro("projects", p.id)).toMatchObject({ name: "Mudança", archived: 1 });
     expect(await registro("tasks", t.id)).toMatchObject({ title: "Pagar conta" });
@@ -169,7 +173,7 @@ describe("push", () => {
   });
 
   it("lote vazio responde 200 sem executar nada", async () => {
-    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, criadas: 0 } });
+    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, habits: 0, habit_checks: 0, criadas: 0 } });
   });
 
   it("rejeita parâmetro inválido e lista longa demais", async () => {
@@ -225,4 +229,43 @@ describe("push de recorrente concluída", () => {
     expect((await registro("tasks", idOcorrencia(semFuso.id, 1)))?.due_at).toBe("2026-12-21T18:30:00.000Z");
     expect((await registro("tasks", idOcorrencia(comFuso.id, 1)))?.due_at).toBe("2026-12-27T18:30:00.000Z");
   });
+});
+
+describe("hábitos no sync", () => {
+  beforeEach(limparBanco);
+
+  async function get(): Promise<{ corpo: RespostaPull }> {
+    const resposta = await app.request("/v1/sync", {}, env);
+    return { corpo: (await resposta.json()) as RespostaPull };
+  }
+  it("empurra hábito e check e os devolve no pull", async () => {
+    const h: Habito = { id: uuidv7(), title: "Lavar louça", notes: "", area_id: null, frequency: "weekly:MON,WED", archived: false, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    const check: HabitoCheck = { id: uuidv7(), habit_id: h.id, day: "2026-12-18", created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    const { corpo } = await push({ areas: [], projects: [], tasks: [], habits: [h], habit_checks: [check] });
+    expect(corpo).toMatchObject({ habits: 1, habit_checks: 1 });
+
+    const { corpo: pull } = await get();
+    expect(pull.habits).toEqual([h]);
+    expect(pull.habit_checks).toEqual([check]);
+
+    const apagado: HabitoCheck = { ...check, deleted_at: paraIso(T0 + 1), updated_at: paraIso(T0 + 1) };
+    await push({ areas: [], projects: [], tasks: [], habit_checks: [apagado] });
+    expect((await get()).corpo.habit_checks).toEqual([apagado]);
+  });
+
+  it("recusa dia que não é data real e frequência inválida", async () => {
+    const h = habito();
+    expect((await push({ areas: [], projects: [], tasks: [], habits: [{ ...h, frequency: "weekly:" }] })).status).toBe(400);
+    expect((await push({ areas: [], projects: [], tasks: [], habits: [{ ...h, frequency: "interval:0" }] })).status).toBe(400);
+    expect((await push({ areas: [], projects: [], tasks: [], habit_checks: [{ ...checkDe(h), day: "2026-02-30" }] })).status).toBe(400);
+    expect((await push({ areas: [], projects: [], tasks: [], habit_checks: [{ ...checkDe(h), day: "18/12/2026" }] })).status).toBe(400);
+  });
+
+  function habito(): Habito {
+    return { id: uuidv7(), title: "Lavar roupa", notes: "", area_id: null, frequency: "daily", archived: false, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+  }
+
+  function checkDe(h: Habito): HabitoCheck {
+    return { id: uuidv7(), habit_id: h.id, day: "2026-12-18", created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+  }
 });

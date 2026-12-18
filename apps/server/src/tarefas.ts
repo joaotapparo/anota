@@ -48,12 +48,12 @@ async function buscarTarefa(db: D1Database, id: string): Promise<LinhaTarefa | n
   return db.prepare(`SELECT ${COLUNAS_TAREFA} FROM tasks WHERE deleted_at IS NULL AND id = ?`).bind(id).first<LinhaTarefa>();
 }
 
-async function referenciaValida(db: D1Database, tabela: "areas" | "projects", id: string): Promise<boolean> {
+export async function referenciaValida(db: D1Database, tabela: "areas" | "projects", id: string): Promise<boolean> {
   const linha = await db.prepare(`SELECT id FROM ${tabela} WHERE id = ? AND deleted_at IS NULL`).bind(id).first();
   return linha !== null;
 }
 
-async function erroDeReferencia(db: D1Database, area_id: string | null, project_id: string | null): Promise<"area_id" | "project_id" | null> {
+export async function erroDeReferencia(db: D1Database, area_id: string | null, project_id: string | null): Promise<"area_id" | "project_id" | null> {
   if (area_id !== null && !(await referenciaValida(db, "areas", area_id))) return "area_id";
   if (project_id !== null && !(await referenciaValida(db, "projects", project_id))) return "project_id";
   return null;

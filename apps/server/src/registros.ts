@@ -1,4 +1,4 @@
-import type { Area, Projeto, Tarefa } from "@anota/shared";
+import type { Area, Habito, HabitoCheck, Projeto, Tarefa } from "@anota/shared";
 
 export interface LinhaArea {
   id: string;
@@ -117,4 +117,44 @@ export function linhaDeTarefa(t: Tarefa): LinhaTarefa {
     updated_at: t.updated_at,
     deleted_at: t.deleted_at,
   };
+}
+
+export interface LinhaGenerica {
+  [coluna: string]: string | number | null;
+}
+
+export const COLUNAS_HABITO = "id, title, notes, area_id, frequency, archived, created_at, updated_at, deleted_at";
+export const COLUNAS_HABITO_CHECK = "id, habit_id, day, created_at, updated_at, deleted_at";
+
+export function habitoDeLinha(l: LinhaGenerica): Habito {
+  return {
+    id: String(l.id),
+    title: String(l.title),
+    notes: String(l.notes),
+    area_id: (l.area_id ?? null) as string | null,
+    frequency: String(l.frequency) as Habito["frequency"],
+    archived: l.archived === 1,
+    created_at: String(l.created_at),
+    updated_at: String(l.updated_at),
+    deleted_at: (l.deleted_at ?? null) as string | null,
+  };
+}
+
+export function linhaDeHabito(h: Habito): LinhaGenerica {
+  return { id: h.id, title: h.title, notes: h.notes, area_id: h.area_id, frequency: h.frequency, archived: h.archived ? 1 : 0, created_at: h.created_at, updated_at: h.updated_at, deleted_at: h.deleted_at };
+}
+
+export function habitoCheckDeLinha(l: LinhaGenerica): HabitoCheck {
+  return {
+    id: String(l.id),
+    habit_id: String(l.habit_id),
+    day: String(l.day),
+    created_at: String(l.created_at),
+    updated_at: String(l.updated_at),
+    deleted_at: (l.deleted_at ?? null) as string | null,
+  };
+}
+
+export function linhaDeHabitoCheck(c: HabitoCheck): LinhaGenerica {
+  return { id: c.id, habit_id: c.habit_id, day: c.day, created_at: c.created_at, updated_at: c.updated_at, deleted_at: c.deleted_at };
 }

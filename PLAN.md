@@ -97,6 +97,61 @@ design/       → mockups estáticos aprovados antes do código
 - **Lembretes:** `Lembretes.planejar` (no `AnotaKit`, testado) gera o resumo das 9h para os próximos 7 dias e um aviso no horário de cada tarefa com hora, limitado aos 60 mais próximos. O app reagenda tudo a cada mudança no painel. Os dois tipos podem ser desligados nos Ajustes.
 - **Vitrine:** `-anota-vitrine` desenha os widgets dentro do app com os dados reais, para conferir o visual e testar a caixa de concluir no simulador.
 
+## Fase 7 — superapp por módulos (decisão de 18/12/2026)
+
+O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo por vez dentro deste repositório. O repositório pode ser renomeado quando o escopo mudar de fato; o histórico continua. O `finance-tracker` fica ativo até o módulo de finanças atingir o mesmo ponto, e aí é arquivado.
+
+### Fora desta fase
+
+- Humor e energia: não serão feitos.
+- Sono pelo Apple Watch (HealthKit): ideia guardada, sem prioridade.
+
+### Modelo
+
+- Um banco só (o D1 atual), uma tabela por assunto. Nada de tabela genérica com JSON: as colunas dão validação e consultas de graça, e o sync offline precisa de campos com tipo.
+- `areas` é o eixo comum: todo módulo pode apontar para uma área, e é isso que o painel semanal usa para juntar tudo.
+- Cada módulo lê só as próprias tabelas e não conhece os outros.
+- Toda tabela nova carrega `created_at`, `updated_at` e `deleted_at`, como as atuais.
+
+| Módulo | Tabelas | Estado |
+|---|---|---|
+| Tarefas | `tasks`, `areas`, `projects` | pronto |
+| Hábitos | `habits`, `habit_checks` | em construção |
+| Registros (água, medidas, médico) | `registros` | não começado |
+| Semana (painel) | só leitura | não começado |
+| Finanças | `accounts`, `categories`, `transactions` | não começado; exige reescrever o backend do `finance-tracker` |
+
+### Hábitos
+
+- `habits`: id, title, notes, area_id?, `frequency` (`daily`, `weekly:MON,WED,FRI`, `interval:3`), archived, timestamps.
+- `habit_checks`: id, habit_id, `day` (`YYYY-MM-DD` local), timestamps. Única por `(habit_id, day)`.
+- Marcar é criar o check; desmarcar é apagar em cascata (soft delete). O cliente offline cria e apaga a linha sozinho e o sync leva.
+- A lista do dia mostra o hábito se a frequência cai naquele dia da semana, ou se fazem N dias desde o último check.
+
+### Sync genérico
+
+- `sync.ts` passa a ter uma lista de tabelas sincronizáveis (tabela, colunas, conversões JSON ↔ linha). O pull e o push montam as consultas a partir dela.
+- Módulo novo entra adicionando suas tabelas na lista, aqui e no `AnotaKit`.
+- As tabelas novas são opcionais no push (`default([])`), para o app iOS já instalado continuar sincronizando até ser atualizado.
+- `SCHEMA_VERSAO` é o número de migrações e subiu para 2. O iOS recusa o sync se a versão for diferente da dele, então o passo 7a só vai para produção junto com o 7b (iOS atualizado). Até lá, o deploy é na mão a partir da versão publicada em 18/12, não de `main`.
+
+### Interface
+
+- A identidade do Console fica: linha de comando, ficha de foco, abas. O que muda é a navegação, que passa a escolher primeiro o módulo (tarefas, hábitos, semana, dinheiro) e depois as áreas dentro dele.
+- Cada tela nova nasce como mockup em `design/` e só vira código depois do OK do usuário.
+
+### Passos e verificação
+
+| Passo | Entrega | Verificação |
+|---|---|---|
+| 7a | Sync genérico + hábitos no servidor (migration, endpoints) | `pnpm test`; o pull devolve hábitos e checks |
+| 7b | `AnotaKit`: tabelas de hábitos e sync | `swift test`; hábito marcado offline chega ao servidor |
+| 7c | Mockup da tela de hábitos no web | OK do usuário |
+| 7d | Hábitos no web e no iOS, com widget | Playwright e `xcodebuild test` |
+| 7e | Semana: mockup, depois painel | OK do usuário |
+| 7f | Registros (água, medidas, médico) | idem hábitos |
+| 7g | Finanças: importação do Postgres e módulo | saldos conferidos contra o `finance-tracker` |
+
 ## Regras de sync
 
 - `updated_at` é monotônico: `max(cliente, anterior + 1 ms)`.
@@ -141,6 +196,7 @@ design/       → mockups estáticos aprovados antes do código
 | 4 | Widgets e Siri | Widget mostra e marca feito; "Ei Siri, anota comprar café" |
 | 5 | Deploy | `wrangler deploy`; repetir o fluxo fora de casa por LTE |
 | 6 | Alexa | Fora deste ciclo |
+| 7 | Superapp por módulos: hábitos, semana, registros, finanças | Um passo por vez, com a verificação da seção da Fase 7 |
 
 Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS só vira código após o OK do design de iOS e widgets.
 

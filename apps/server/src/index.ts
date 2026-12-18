@@ -1,5 +1,6 @@
 import { rotasAreas } from "./areas";
 import { autenticar } from "./auth";
+import { rotasHabitos } from "./habitos";
 import { falha, type Env } from "./http";
 import { rotasMeta } from "./meta";
 import { rotasProjetos } from "./projetos";
@@ -15,6 +16,7 @@ app.route("/v1/tasks", rotasTarefas);
 app.route("/v1/areas", rotasAreas);
 app.route("/v1/projects", rotasProjetos);
 app.route("/v1/sync", rotasSync);
+app.route("/v1/habits", rotasHabitos);
 app.notFound((c) => falha(c, 404, "nao_encontrado"));
 app.onError((erro, c) => {
   console.error(erro.message);
