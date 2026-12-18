@@ -1,0 +1,84 @@
+import Foundation
+import GRDB
+
+public let versaoSchema = 1
+
+public final class Banco: Sendable {
+    public let escritor: any DatabaseWriter
+
+    public init(caminho: URL?) throws {
+        if let caminho {
+            try FileManager.default.createDirectory(at: caminho.deletingLastPathComponent(), withIntermediateDirectories: true)
+            var config = Configuration()
+            config.foreignKeysEnabled = false
+            escritor = try DatabasePool(path: caminho.path, configuration: config)
+        } else {
+            escritor = try DatabaseQueue()
+        }
+        try Banco.migrador.migrate(escritor)
+    }
+
+    public static func emMemoria() throws -> Banco { try Banco(caminho: nil) }
+
+    static var migrador: DatabaseMigrator {
+        var m = DatabaseMigrator()
+        m.registerMigration("v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE areas (
+                  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE TABLE projects (
+                  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, area_id TEXT, notes TEXT NOT NULL DEFAULT '',
+                  archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE TABLE tasks (
+                  id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+                  area_id TEXT, project_id TEXT, inbox INTEGER NOT NULL DEFAULT 1, pinned INTEGER NOT NULL DEFAULT 0,
+                  due_at TEXT, recurrence TEXT, series_id TEXT, series_idx INTEGER,
+                  status TEXT NOT NULL DEFAULT 'open', completed_at TEXT,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE INDEX tasks_status_due ON tasks (status, due_at);
+                CREATE INDEX tasks_updated ON tasks (updated_at);
+                CREATE UNIQUE INDEX tasks_serie ON tasks (series_id, series_idx) WHERE series_id IS NOT NULL;
+                CREATE TABLE pendentes (
+                  tipo TEXT NOT NULL, id TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (tipo, id)
+                );
+                CREATE TABLE estado (chave TEXT PRIMARY KEY NOT NULL, valor TEXT NOT NULL);
+                """)
+        }
+        return m
+    }
+}
+
+enum Estado {
+    static func ler(_ db: Database, _ chave: String) throws -> String? {
+        try String.fetchOne(db, sql: "SELECT valor FROM estado WHERE chave = ?", arguments: [chave])
+    }
+
+    static func gravar(_ db: Database, _ chave: String, _ valor: String) throws {
+        try db.execute(sql: "INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor", arguments: [chave, valor])
+    }
+}
+
+enum Fila {
+    static func marcar(_ db: Database, _ tipo: Tipo, _ id: String, _ updatedAt: String) throws {
+        try db.execute(
+            sql: "INSERT INTO pendentes (tipo, id, updated_at) VALUES (?, ?, ?) ON CONFLICT (tipo, id) DO UPDATE SET updated_at = excluded.updated_at",
+            arguments: [tipo.rawValue, id, updatedAt]
+        )
+    }
+
+    static func ids(_ db: Database, _ tipo: Tipo) throws -> [String] {
+        try String.fetchAll(db, sql: "SELECT id FROM pendentes WHERE tipo = ? ORDER BY updated_at", arguments: [tipo.rawValue])
+    }
+
+    static func tirar(_ db: Database, _ tipo: Tipo, _ id: String, seAinda updatedAt: String) throws {
+        try db.execute(sql: "DELETE FROM pendentes WHERE tipo = ? AND id = ? AND updated_at = ?", arguments: [tipo.rawValue, id, updatedAt])
+    }
+
+    static func tamanho(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM pendentes") ?? 0
+    }
+}

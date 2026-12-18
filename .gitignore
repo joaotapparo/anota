@@ -27,3 +27,10 @@ DerivedData/
 # sistema
 .DS_Store
 *.log
+
+# iOS: o projeto Xcode é gerado pelo xcodegen a partir de apps/ios/project.yml
+apps/ios/Anota.xcodeproj/
+apps/ios/AnotaKit/.build/
+apps/ios/AnotaKit/.swiftpm/
+*.xcresult
+DerivedData/

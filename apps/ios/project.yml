@@ -1,0 +1,77 @@
+name: Anota
+options:
+  bundleIdPrefix: com.joaotapparo
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  AnotaKit:
+    path: AnotaKit
+targets:
+  Anota:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["Fontes/*.txt"]
+    dependencies:
+      - package: AnotaKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joaotapparo.anota
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Anota
+        UILaunchScreen:
+          UIColorName: Fundo
+        UIAppFonts:
+          - JetBrainsMono-Regular.ttf
+          - JetBrainsMono-Medium.ttf
+          - JetBrainsMono-Bold.ttf
+          - SpaceGrotesk-Light.ttf
+          - SpaceGrotesk-Regular.ttf
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+  AnotaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AppTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.joaotapparo.anota.testes
+    dependencies:
+      - target: Anota
+  AnotaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.joaotapparo.anota.testes-ui
+        TEST_TARGET_NAME: Anota
+    dependencies:
+      - target: Anota
+schemes:
+  Anota:
+    build:
+      targets:
+        Anota: all
+        AnotaTests: [test]
+        AnotaUITests: [test]
+    test:
+      targets: [AnotaTests, AnotaUITests]

@@ -1,0 +1,104 @@
+import XCTest
+
+final class FluxoUITests: XCTestCase {
+    private var servidor: String { ProcessInfo.processInfo.environment["ANOTA_URL"] ?? "http://127.0.0.1:8795" }
+    private var token: String { ProcessInfo.processInfo.environment["ANOTA_TOKEN"] ?? "token-ios" }
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func abrir(_ argumentos: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-anota-limpar"] + argumentos
+        app.launch()
+        return app
+    }
+
+    private func capturar(_ app: XCUIApplication, _ texto: String) {
+        let campo = app.textFields["captura"]
+        XCTAssertTrue(campo.waitForExistence(timeout: 10))
+        campo.tap()
+        campo.typeText(texto + "\n")
+    }
+
+    private func substituir(_ campo: XCUIElement, _ texto: String) {
+        campo.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        let atual = (campo.value as? String) ?? ""
+        campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: atual.count + 2) + texto)
+    }
+
+    private func esperar(_ elemento: XCUIElement, _ predicado: String, _ segundos: TimeInterval = 15) {
+        let e = expectation(for: NSPredicate(format: predicado), evaluatedWith: elemento)
+        wait(for: [e], timeout: segundos)
+    }
+
+    func testTokenErradoNaoEntra() {
+        let app = abrir([])
+        XCTAssertTrue(app.textFields["acesso-url"].waitForExistence(timeout: 10))
+        substituir(app.textFields["acesso-url"], servidor)
+        app.secureTextFields["acesso-token"].tap()
+        app.secureTextFields["acesso-token"].typeText("errado")
+        app.buttons["acesso-entrar"].tap()
+        esperar(app.staticTexts["acesso-erro"], "label == 'token recusado pelo servidor'")
+    }
+
+    func testOfflineCapturaConcluiEReconecta() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token])
+
+        capturar(app, "pagar conta hoje 15h")
+        capturar(app, "ligar para o banco amanhã 9h")
+        let conta = app.buttons["Concluir pagar conta"]
+        XCTAssertTrue(conta.waitForExistence(timeout: 5))
+        conta.tap()
+        XCTAssertTrue(app.buttons["Reabrir pagar conta"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["andamento"].label, "1/1")
+        XCTAssertEqual(app.staticTexts["bolha-inbox"].label, "01")
+        esperar(app.descendants(matching: .any)["sync"].firstMatch, "label CONTAINS[c] 'offline'")
+
+        app.buttons["aba-ajustes"].tap()
+        XCTAssertEqual(app.staticTexts["fila"].label, "02")
+        let sair = app.buttons["sair"]
+        while !sair.isHittable { app.swipeUp() }
+        sair.tap()
+
+        let url = app.textFields["acesso-url"]
+        XCTAssertTrue(url.waitForExistence(timeout: 5))
+        XCTAssertEqual(url.value as? String, "http://127.0.0.1:9")
+        substituir(url, servidor)
+        app.secureTextFields["acesso-token"].tap()
+        app.secureTextFields["acesso-token"].typeText(token)
+        app.buttons["acesso-entrar"].tap()
+
+        let fila = app.staticTexts["fila"]
+        XCTAssertTrue(fila.waitForExistence(timeout: 10))
+        esperar(fila, "label == '00'")
+
+        let pedido = URLRequest(url: URL(string: "\(servidor)/v1/sync")!).comToken(token)
+        let (dados, _) = try XCTUnwrap(sincrono(pedido))
+        let corpo = try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+        let tarefas = try XCTUnwrap(corpo["tasks"] as? [[String: Any]])
+        let conta2 = try XCTUnwrap(tarefas.first { $0["title"] as? String == "pagar conta" })
+        XCTAssertEqual(conta2["status"] as? String, "done")
+        XCTAssertNotNil(tarefas.first { $0["title"] as? String == "ligar para o banco" && $0["inbox"] as? Bool == true })
+    }
+
+    private func sincrono(_ pedido: URLRequest) -> (Data, URLResponse)? {
+        var resultado: (Data, URLResponse)?
+        let feito = expectation(description: "servidor")
+        URLSession.shared.dataTask(with: pedido) { d, r, _ in
+            if let d, let r { resultado = (d, r) }
+            feito.fulfill()
+        }.resume()
+        wait(for: [feito], timeout: 10)
+        return resultado
+    }
+}
+
+private extension URLRequest {
+    func comToken(_ token: String) -> URLRequest {
+        var r = self
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return r
+    }
+}

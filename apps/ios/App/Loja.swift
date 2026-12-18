@@ -1,0 +1,286 @@
+import AnotaKit
+import Foundation
+import GRDB
+import Network
+import Observation
+import SwiftUI
+
+enum EstadoSync: Equatable {
+    case nunca
+    case sincronizando
+    case ok(Date)
+    case offline
+    case recusado
+    case erro(String)
+}
+
+struct Aviso: Identifiable {
+    let id = UUID()
+    let sinal: String
+    let texto: String
+    let desfazer: (() -> Void)?
+}
+
+enum Aba: String, CaseIterable {
+    case hoje, inbox, areas, ajustes
+}
+
+@MainActor
+@Observable
+final class Loja {
+    private(set) var painel = Painel()
+    private(set) var sync: EstadoSync = .nunca
+    private(set) var conexao: Conexao?
+    var aba: Aba = .hoje
+    var foco: Tarefa.ID?
+    var aviso: Aviso?
+    var paleta: Paleta
+    var ilha: String?
+
+    let repo: Repositorio
+    private let banco: Banco
+    private let motor: SyncEngine
+    private var observacao: Task<Void, Never>?
+    private var laco: Task<Void, Never>?
+    private var adiado: Task<Void, Never>?
+    private var diaObservado: Int64 = 0
+    private let rede = NWPathMonitor()
+    private let caixaConexao: CaixaConexao
+
+    init() {
+        let argumentos = ProcessInfo.processInfo.arguments
+        let pasta = URL.applicationSupportDirectory
+        let caminho = pasta.appending(path: "anota.sqlite")
+        if argumentos.contains("-anota-limpar") {
+            try? FileManager.default.removeItem(at: pasta)
+            Keychain.gravar("token", nil)
+            UserDefaults.standard.removeObject(forKey: "anota.url")
+        }
+        if let i = argumentos.firstIndex(of: "-anota-url"), i + 1 < argumentos.count { UserDefaults.standard.set(argumentos[i + 1], forKey: "anota.url") }
+        if let i = argumentos.firstIndex(of: "-anota-token"), i + 1 < argumentos.count { Keychain.gravar("token", argumentos[i + 1]) }
+
+        if let i = argumentos.firstIndex(of: "-anota-aba"), i + 1 < argumentos.count, let a = Aba(rawValue: argumentos[i + 1]) { aba = a }
+        banco = (try? Banco(caminho: caminho)) ?? (try! Banco.emMemoria())
+        repo = Repositorio(banco: banco)
+        paleta = Paleta.com(id: UserDefaults.standard.string(forKey: "anota.paleta") ?? Paleta.padrao.id)
+        let lida = Loja.lerConexao()
+        conexao = lida
+        caixaConexao = CaixaConexao(lida)
+        let caixa = caixaConexao
+        motor = SyncEngine(banco: banco) { caixa.valor }
+        observar()
+        iniciar()
+    }
+
+    private static func lerConexao() -> Conexao? {
+        guard let texto = UserDefaults.standard.string(forKey: "anota.url"), let url = URL(string: texto), let token = Keychain.ler("token"), !token.isEmpty else { return nil }
+        return Conexao(url: url, token: token)
+    }
+
+    func conectar(url: URL, token: String) async -> String? {
+        let anterior = conexao
+        caixaConexao.valor = Conexao(url: url, token: token)
+        do {
+            try await motor.verificar()
+        } catch {
+            caixaConexao.valor = anterior
+            return switch error as? ErroSync {
+            case .naoAutorizado: "token recusado pelo servidor"
+            case .schemaIncompativel(let v): "servidor com schema \(v); atualize o app"
+            default: "o servidor não respondeu"
+            }
+        }
+        UserDefaults.standard.set(url.absoluteString, forKey: "anota.url")
+        Keychain.gravar("token", token)
+        conexao = Conexao(url: url, token: token)
+        sincronizarAgora()
+        return nil
+    }
+
+    func sair() {
+        Keychain.gravar("token", nil)
+        caixaConexao.valor = nil
+        conexao = nil
+        sync = .nunca
+    }
+
+    func trocarPaleta(_ p: Paleta) {
+        withAnimation(.easeInOut(duration: 0.35)) { paleta = p }
+        UserDefaults.standard.set(p.id, forKey: "anota.paleta")
+    }
+
+    private func observar() {
+        observacao?.cancel()
+        let agora = agoraMs(), offset = offsetLocal()
+        diaObservado = inicioDoDiaLocal(agora, offset)
+        let obs = ValueObservation.tracking { db in try Vistas.painel(db, agora: agora, offset: offset) }
+        let escritor = banco.escritor
+        observacao = Task { [weak self] in
+            do {
+                for try await p in obs.values(in: escritor) {
+                    guard let self else { return }
+                    withAnimation(.smooth(duration: 0.45)) { self.painel = p }
+                }
+            } catch {}
+        }
+    }
+
+    private func iniciar() {
+        rede.pathUpdateHandler = { [weak self] caminho in
+            guard caminho.status == .satisfied else { return }
+            Task { @MainActor in self?.sincronizarAgora() }
+        }
+        rede.start(queue: .global(qos: .utility))
+        laco = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if inicioDoDiaLocal(agoraMs(), offsetLocal()) != self.diaObservado { self.observar() }
+                self.sincronizarAgora()
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+    }
+
+    func voltouAoApp() {
+        observar()
+        sincronizarAgora()
+    }
+
+    func sincronizarAgora() {
+        guard conexao != nil, sync != .sincronizando else { return }
+        adiado?.cancel()
+        Task {
+            sync = .sincronizando
+            do {
+                try await motor.sincronizar()
+                sync = .ok(Date())
+            } catch let e as ErroSync {
+                sync = switch e {
+                case .semRede: .offline
+                case .naoAutorizado: .recusado
+                case .schemaIncompativel(let v): .erro("schema \(v)")
+                case .servidor(_, let codigo): .erro(codigo)
+                case .semConexao: .nunca
+                }
+            } catch {
+                sync = .erro("resposta inválida")
+            }
+        }
+    }
+
+    private func sincronizarEmBreve() {
+        adiado?.cancel()
+        adiado = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            sincronizarAgora()
+        }
+    }
+
+    private func acenderIlha(_ texto: String) {
+        ilha = texto
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            if ilha == texto { ilha = nil }
+        }
+    }
+
+    func avisar(_ sinal: String, _ texto: String, desfazer: (() -> Void)? = nil) {
+        withAnimation(.spring(duration: 0.4)) { aviso = Aviso(sinal: sinal, texto: texto, desfazer: desfazer) }
+    }
+
+    private func agir(_ acao: @escaping () async throws -> Void) {
+        Task {
+            do {
+                try await acao()
+                sincronizarEmBreve()
+            } catch {
+                avisar("×", "não deu certo")
+            }
+        }
+    }
+
+    func capturar(_ texto: String) async -> Tarefa? {
+        guard let t = try? await repo.capturar(texto) else { return nil }
+        acenderIlha(t.inbox ? "✓ na inbox" : "✓ no seu hoje")
+        sincronizarEmBreve()
+        return t
+    }
+
+    func alternar(_ t: Tarefa) {
+        let anterior = t
+        agir { [self] in
+            if t.feita {
+                try await repo.reabrir(t.id)
+                return
+            }
+            try await repo.concluir(t.id)
+            if foco == t.id { foco = nil }
+            acenderIlha("✓ concluída")
+            avisar("✓", "tarefa concluída") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func adiar(_ t: Tarefa) {
+        let anterior = t
+        agir { [self] in
+            try await repo.adiar(t.id)
+            if foco == t.id { foco = nil }
+            avisar("→", "adiada para amanhã") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func mover(_ t: Tarefa, para area: Area) {
+        let anterior = t
+        agir { [self] in
+            try await repo.mover(t.id, area: area.id)
+            acenderIlha("→ \(area.name.lowercased())")
+            avisar("→", "movida para \(area.name.lowercased())") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func fixar(_ t: Tarefa) {
+        agir { [self] in try await repo.fixar(t.id, !t.pinned) }
+    }
+
+    func excluir(_ t: Tarefa) {
+        let anterior = t
+        agir { [self] in
+            try await repo.excluir(t.id)
+            if foco == t.id { foco = nil }
+            avisar("×", "tarefa apagada") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func salvarNotas(_ t: Tarefa, titulo: String, notas: String) {
+        guard titulo != t.title || notas != t.notes else { return }
+        agir { [self] in try await repo.editar(t.id, titulo: titulo, notas: notas) }
+    }
+
+    func tarefa(_ id: Tarefa.ID?) -> Tarefa? {
+        guard let id else { return nil }
+        return (painel.hoje.abertas + painel.hoje.feitas + painel.inbox).first { $0.id == id }
+            ?? (try? banco.escritor.read { try Tarefa.fetchOne($0, key: id) })
+    }
+
+    func daArea(_ area: Area) -> [Tarefa] {
+        (try? banco.escritor.read { try Vistas.daArea($0, area.id) }) ?? []
+    }
+
+    func nomeDaArea(_ id: String?) -> String? {
+        guard let id else { return nil }
+        return painel.areas.first { $0.id == id }?.name
+    }
+}
+
+final class CaixaConexao: @unchecked Sendable {
+    private let trava = NSLock()
+    private var atual: Conexao?
+
+    init(_ valor: Conexao?) { atual = valor }
+
+    var valor: Conexao? {
+        get { trava.lock(); defer { trava.unlock() }; return atual }
+        set { trava.lock(); atual = newValue; trava.unlock() }
+    }
+}
