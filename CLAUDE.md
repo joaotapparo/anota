@@ -12,6 +12,23 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Fase 5 (deploy) feita em 18/12/2026: https://anota.joaotapparo.workers.dev. Detalhes em "Decisões da Fase 5" no `PLAN.md`.
 - Fase 4 (widgets, Siri, lembretes) implementada e aprovada pelo usuário no iPhone (18/12/2026). Detalhes em "Decisões da Fase 4" no `PLAN.md`.
 
+## Onde paramos (18/12/2026)
+
+Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) ficou fora deste ciclo. O que aconteceu depois das fases:
+- Web: capturar com uma área ou projeto aberto deixa a tarefa nele, sem passar pela inbox. O painel console.log foi removido. O desfazer da captura foi para o aviso embaixo do campo e apaga também no servidor.
+- Produção: https://anota.joaotapparo.workers.dev, que serve a API e o web. O token fica no Keychain do Mac (`security find-generic-password -s anota-producao -a AUTH_TOKEN -w`) e como `wrangler secret`. O `wrangler` está logado só com `account:read`, `user:read`, `workers_scripts:write` e `d1:write`, com a credencial no Keychain. Se uma operação pedir outra permissão, explique ao usuário qual é e para quê antes de pedir.
+- iPhone: o app foi instalado por Wi-Fi, sem cabo, com conta Apple gratuita. O perfil vence em 25/12/2026 e então é preciso compilar e reinstalar (veja Comandos). O App Group já está registrado.
+
+Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de começar:
+1. O usuário ativar o 2FA na conta Cloudflare (está no plano, em Segurança).
+2. Backup mensal: script com `wrangler d1 export anota --remote` para o Mac.
+3. Script de reinstalação no iPhone com um comando só, por causa da validade de 7 dias.
+4. CI do iOS: rodar `swift test` do `AnotaKit` no GitHub Actions (runner macOS).
+5. Verificação da Fase 5: o usuário usar o app fora de casa, no 4G.
+6. Depois disso, novas ideias do usuário ou a Alexa.
+
+Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a porta 8790. Ele não foi iniciado por este agente e não deve ser encerrado sem perguntar.
+
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
 - `pnpm dev` sobe a API local com `wrangler dev`. Antes da primeira vez: crie `apps/server/.dev.vars` com `AUTH_TOKEN=<token>` e rode `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`.
