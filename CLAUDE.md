@@ -5,11 +5,14 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 ## Estado atual
 - Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Falta o OK do usuário sobre a API em uso.
 - Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
-- Ainda não existem o app web nem o app iOS.
+- Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje. Falta o OK do usuário no uso real.
+- Ainda não existe o app iOS.
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
 - `pnpm dev` sobe a API local com `wrangler dev`. Antes da primeira vez: crie `apps/server/.dev.vars` com `AUTH_TOKEN=<token>` e rode `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`.
+- `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
+- `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
 
 ## Convenções de código
@@ -34,4 +37,4 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Antes de delegar, escreva no pedido: as pastas que podem ser tocadas, os contratos de entrada e saída, os testes obrigatórios e os comandos de verificação.
 
 ## Layout
-`apps/server` (Hono + D1; testes dentro do runtime do Workers com `@cloudflare/vitest-plugin`), `packages/shared` (Zod + parser pt-BR), `design/` (mockups).
+`apps/web` (React; testes de unidade em `src/*.test.ts` e ponta a ponta em `e2e/`), `apps/server` (Hono + D1; testes dentro do runtime do Workers com `@cloudflare/vitest-plugin`), `packages/shared` (Zod + parser pt-BR), `design/` (mockups).

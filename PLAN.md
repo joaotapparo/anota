@@ -68,6 +68,14 @@ design/       → mockups estáticos aprovados antes do código
 - **Rate limit:** em memória por isolate, 20 falhas em 60 segundos por IP; é melhor esforço, não é garantia. A comparação do token é em tempo constante. Um teste percorre todas as rotas montadas e exige 401 sem token.
 - **Schema:** `/v1/meta` devolve uma constante; um teste confere que ela é igual ao número de linhas de `d1_migrations`.
 
+## Decisões da Fase 2 (implementação, 17/12/2026)
+
+- O Worker serve os estáticos do web (`assets` com `not_found_handling: single-page-application`); só `/v1/*` passa pelo código. A rota `GET /` de teste saiu.
+- O token fica no `localStorage` do navegador; um 401 devolve para a tela de acesso.
+- O estado vem de `GET /v1/sync` com o cursor guardado no cache do TanStack Query, refeito a cada 30 s e depois de cada escrita.
+- O parser devolve também `com_hora` e `expressao` (início e fim do trecho de data), usados para destacar a data enquanto se digita.
+- Atalho `n` foca a captura só quando o foco não está num campo; com o campo focado, `n` é texto.
+
 ## Regras de sync
 
 - `updated_at` é monotônico: `max(cliente, anterior + 1 ms)`.
