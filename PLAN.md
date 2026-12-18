@@ -76,6 +76,17 @@ design/       → mockups estáticos aprovados antes do código
 - O parser devolve também `com_hora` e `expressao` (início e fim do trecho de data), usados para destacar a data enquanto se digita.
 - Atalho `n` foca a captura só quando o foco não está num campo; com o campo focado, `n` é texto.
 
+## Decisões da Fase 3 (implementação, 17/12/2026)
+
+- **Estrutura:** `apps/ios/AnotaKit` é um pacote Swift (iOS 26 e macOS 26) com tempo, parser, UUIDv7, recorrência, modelos, banco GRDB, repositório e `SyncEngine`; roda com `swift test` no Mac. O app SwiftUI fica em `apps/ios/App` e o projeto Xcode é gerado pelo xcodegen.
+- **Paridade:** os testes Swift leem as mesmas fixtures do TypeScript (`captura.json` e `ocorrencias.json`).
+- **Fila local:** a tabela `pendentes` guarda tipo, id e o `updated_at` enviado; a linha só sai da fila se não mudou durante o envio.
+- **Ciclo do sync:** `meta` (recusa schema diferente) → push do que está na fila → pull desde o cursor com LWW. Roda depois de cada ação (com 0,7 s de espera), a cada 30 s, ao voltar para o app e quando a rede volta (`NWPathMonitor`).
+- **Recorrência offline:** concluir gera a próxima ocorrência localmente com `idOcorrencia`, o mesmo id que o servidor geraria.
+- **Gestos:** `swipeActions` nativo do `List` (→ conclui, ← adia; na inbox, ← mostra as áreas), mais acessível que um arrasto próprio.
+- **Paleta:** maré por padrão, com as seis do design nos Ajustes.
+- **Fora desta fase:** widgets, App Intent da Siri e notificações locais ficam para a Fase 4.
+
 ## Regras de sync
 
 - `updated_at` é monotônico: `max(cliente, anterior + 1 ms)`.

@@ -60,4 +60,16 @@ pnpm dev         # sobe a API local com wrangler dev
 
 Na primeira vez, antes do `pnpm dev`: crie `apps/server/.dev.vars` com uma linha `AUTH_TOKEN=<token>` (o arquivo fica fora do git) e aplique as migrações no banco local com `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`. A API sobe em `http://localhost:8787` e todas as rotas `/v1` pedem o cabeçalho `Authorization: Bearer <token>`.
 
+### iOS
+
+Precisa do Xcode 27 e do [xcodegen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+cd apps/ios/AnotaKit && swift test    # lógica, banco e sync, no Mac
+cd apps/ios && xcodegen generate      # gera Anota.xcodeproj
+apps/ios/e2e.sh                       # servidor limpo + testes no simulador, incluindo o fluxo offline
+```
+
+Para abrir no simulador já conectado ao servidor local: rode o app com os argumentos `-anota-url http://127.0.0.1:8787 -anota-token <token>`.
+
 O código vive em `apps/` e `packages/`. A integração contínua roda tudo isso, mais a regressão do design, a cada push.

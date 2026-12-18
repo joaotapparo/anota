@@ -7,13 +7,15 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
 - Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
 - Fase 2 aprovada pelo usuário no uso real (17/12/2026).
-- Design do iOS em avaliação: `design/ios/` (rodada 4). O código iOS só começa depois do OK dele.
+- Design do iOS aprovado (`design/ios/`, com GIFs no README e versão interativa no GitHub Pages).
+- Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Falta o OK do usuário no iPhone e as Fases 4 (widgets, Siri, notificações) e 5 (deploy).
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
 - `pnpm dev` sobe a API local com `wrangler dev`. Antes da primeira vez: crie `apps/server/.dev.vars` com `AUTH_TOKEN=<token>` e rode `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`.
 - `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
 - `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
+- iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
 
 ## Convenções de código
@@ -21,6 +23,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Timestamps em ISO canônico UTC com milissegundos (`paraIso` e `doIso` de `@anota/shared`). Ids são UUIDv7 gerados pelo cliente (`uuidv7`).
 - Fuso: offset em minutos no estilo ISO (-180 em São Paulo), sempre por parâmetro. Nenhum código depende do fuso da máquina.
 - Erros da API: `{ erro, detalhes? }`, com os códigos `corpo_invalido`, `consulta_invalida`, `parametro_invalido`, `referencia_invalida`, `nao_encontrado`, `conflito`, `nao_autorizado`, `limite_excedido` e `erro_interno`.
+- iOS: a lógica pura e o banco ficam no `AnotaKit`, com paridade conferida contra as fixtures de `packages/shared/fixtures`. Toda mudança local passa pelo `Repositorio`, que carimba `updated_at` monotônico e marca a linha na tabela `pendentes`. O JSON enviado ao servidor leva `null` explícito (o esquema do servidor é estrito).
 - Servidor: cada domínio tem um arquivo com seu roteador Hono (`tarefas.ts`, `areas.ts`, `projetos.ts`, `sync.ts`, `meta.ts`). Só `index.ts` monta as rotas e aplica `autenticar`.
 - Testes da API: cada arquivo de teste ganha um D1 próprio com as migrações aplicadas pelo `src/testes/setup.ts`, mas os dados persistem entre testes do mesmo arquivo; comece com `beforeEach(limparBanco)`. Um roteador ainda não montado é testado com `app.request(caminho, init, env)`.
 - As decisões tomadas na implementação da Fase 1 estão na seção "Decisões da Fase 1" do `PLAN.md`.
@@ -38,4 +41,4 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Antes de delegar, escreva no pedido: as pastas que podem ser tocadas, os contratos de entrada e saída, os testes obrigatórios e os comandos de verificação.
 
 ## Layout
-`apps/web` (React; testes de unidade em `src/*.test.ts` e ponta a ponta em `e2e/`), `apps/server` (Hono + D1; testes dentro do runtime do Workers com `@cloudflare/vitest-plugin`), `packages/shared` (Zod + parser pt-BR), `design/` (mockups).
+`apps/ios` (`AnotaKit`: pacote Swift com a lógica e o GRDB; `App`: SwiftUI; `project.yml` do xcodegen), `apps/web` (React; testes de unidade em `src/*.test.ts` e ponta a ponta em `e2e/`), `apps/server` (Hono + D1; testes dentro do runtime do Workers com `@cloudflare/vitest-plugin`), `packages/shared` (Zod + parser pt-BR), `design/` (mockups).
