@@ -186,6 +186,13 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
       const hora = vencimento !== null && temHora(vencimento, offset) ? hhmm(vencimento, offset) : null;
       const destino = typeof vista === "object" ? (abas.find((a) => idVista(a.vista) === idVista(vista))?.rotulo ?? "área") : alvo.inbox ? "inbox" : "hoje";
       feita = { tarefa, destino, hora };
+      avisar("+", `capturada · ${destino}${hora !== null ? ` · ${hora}` : ""}`, () => {
+        void executar(async () => {
+          antesFlip.current = fotografar();
+          await api.excluir(token, tarefa.id);
+          aplicar({ ...tarefa, deleted_at: new Date().toISOString() });
+        });
+      });
     });
     return deuCerto ? feita : null;
   };

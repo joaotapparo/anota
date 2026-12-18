@@ -119,3 +119,14 @@ test("capturar dentro de uma área deixa a tarefa na área, sem passar pela inbo
   await irPara(page, `area:${PESSOAL}`);
   await expect(tarefa(page, "comprar pilhas")).toBeVisible();
 });
+
+test("o aviso da captura desfaz a captura, também no servidor", async ({ page }) => {
+  await capturar(page, "tarefa capturada por engano hoje 15h");
+  await expect(tarefa(page, "tarefa capturada por engano")).toBeVisible();
+  await page.getByRole("status").getByRole("button", { name: "desfazer" }).click();
+  await expect(tarefa(page, "tarefa capturada por engano")).toHaveCount(0);
+
+  await page.reload();
+  await esperarConsole(page);
+  await expect(tarefa(page, "tarefa capturada por engano")).toHaveCount(0);
+});
