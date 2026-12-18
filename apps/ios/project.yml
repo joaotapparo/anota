@@ -42,6 +42,7 @@ targets:
           - SpaceGrotesk-Light.ttf
           - SpaceGrotesk-Regular.ttf
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: O Anota sincroniza com o servidor na sua rede local durante o desenvolvimento.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
