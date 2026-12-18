@@ -147,3 +147,126 @@ public func proximaOcorrencia(_ t: Tarefa, agora: Int64, offset: Int) -> Tarefa?
         seriesId: serie, seriesIdx: idx + 1, status: "open", completedAt: nil, createdAt: instante, updatedAt: instante, deletedAt: nil
     )
 }
+
+public extension Repositorio {
+    func habitos() async throws -> [Habito] {
+        try await banco.escritor.read { db in
+            try Habito.fetchAll(db, sql: "SELECT * FROM habits WHERE deleted_at IS NULL ORDER BY rowid")
+        }
+    }
+
+    func habitosDoDia(_ dia: String, offsetMin: Int) async throws -> [HabitoDoDia] {
+        guard let numero = DiaLocal.numero(dia) else { return [] }
+        let diaSemana = (numero + 4) % 7
+        return try await banco.escritor.read { db in
+            let vivos = try Habito.fetchAll(db, sql: "SELECT * FROM habits WHERE deleted_at IS NULL AND archived = 0 ORDER BY rowid")
+            var saida: [HabitoDoDia] = []
+            for habito in vivos {
+                guard let regra = Frequencia(habito.frequency) else { continue }
+                let checks = try HabitoCheck.fetchAll(db, sql: "SELECT * FROM habit_checks WHERE habit_id = ? AND deleted_at IS NULL ORDER BY day", arguments: [habito.id])
+                let dias = Set(checks.map(\.day))
+                guard regra.cabe(noDia: diaSemana, dia: dia, ultimoCheck: checks.last?.day) else { continue }
+                let feito = dias.contains(dia)
+                saida.append(HabitoDoDia(habito: habito, feito: feito, serie: regra == .diaria ? serie(dias, aPartirDe: dia, feito: feito) : nil))
+            }
+            return saida
+        }
+    }
+
+    private func serie(_ dias: Set<String>, aPartirDe dia: String, feito: Bool) -> Int {
+        guard var atual = DiaLocal.numero(dia) else { return 0 }
+        if !feito {
+            while let texto = textoDoDia(atual), !dias.contains(texto) {
+                atual -= 1
+                if DiaLocal.numero(dia)! - atual > 4_000 { return 0 }
+            }
+            guard dias.contains(textoDoDia(atual) ?? "") else { return 0 }
+        }
+        var total = 0
+        while let texto = textoDoDia(atual), dias.contains(texto) {
+            total += 1
+            atual -= 1
+        }
+        return total
+    }
+
+    private func textoDoDia(_ numero: Int) -> String? {
+        let c = civilDeDias(Int64(numero))
+        guard dataValida(c.ano, c.mes, c.dia) else { return nil }
+        return String(format: "%04d-%02d-%02d", c.ano, c.mes, c.dia)
+    }
+
+    @discardableResult
+    func criarHabito(titulo: String, frequencia: Frequencia = .diaria, areaId: String? = nil, notas: String = "") async throws -> Habito {
+        let limpo = titulo.trimmingCharacters(in: .whitespaces)
+        guard !limpo.isEmpty else { throw ErroRepositorio.tituloVazio }
+        let instante = paraIso(relogio.agora())
+        let h = Habito(id: uuidv7(relogio.agora()), title: limpo, notes: notas, areaId: areaId, frequency: frequencia.texto, archived: false, createdAt: instante, updatedAt: instante, deletedAt: nil)
+        try await banco.escritor.write { db in try salvar(db, h) }
+        return h
+    }
+
+    @discardableResult
+    func editarHabito(_ id: String, titulo: String? = nil, notas: String? = nil, frequencia: Frequencia? = nil, areaId: String?? = nil, arquivar: Bool? = nil) async throws -> Habito {
+        try await banco.escritor.write { db in
+            guard var h = try Habito.fetchOne(db, key: id), h.deletedAt == nil else { throw ErroRepositorio.naoEncontrada }
+            if let titulo, !titulo.trimmingCharacters(in: .whitespaces).isEmpty { h.title = titulo }
+            if let notas { h.notes = notas }
+            if let frequencia { h.frequency = frequencia.texto }
+            if let areaId { h.areaId = areaId }
+            if let arquivar { h.archived = arquivar }
+            h.updatedAt = carimbo(depoisDe: h.updatedAt)
+            try salvar(db, h)
+            return h
+        }
+    }
+
+    @discardableResult
+    func excluirHabito(_ id: String) async throws -> Habito {
+        try await banco.escritor.write { db in
+            guard let h = try Habito.fetchOne(db, key: id), h.deletedAt == nil else { throw ErroRepositorio.naoEncontrada }
+            let instante = paraIso(relogio.agora())
+            var apagado = h
+            apagado.deletedAt = instante
+            apagado.updatedAt = carimbo(depoisDe: h.updatedAt)
+            try salvar(db, apagado)
+            for var c in try HabitoCheck.fetchAll(db, sql: "SELECT * FROM habit_checks WHERE habit_id = ? AND deleted_at IS NULL", arguments: [id]) {
+                c.deletedAt = instante
+                c.updatedAt = carimbo(depoisDe: c.updatedAt)
+                try salvar(db, c)
+            }
+            return apagado
+        }
+    }
+
+    @discardableResult
+    func marcar(_ id: String, dia: String) async throws -> HabitoCheck {
+        try await banco.escritor.write { db in try alternarCheck(db, habito: id, dia: dia, feito: true) }
+    }
+
+    @discardableResult
+    func desmarcar(_ id: String, dia: String) async throws -> HabitoCheck {
+        try await banco.escritor.write { db in try alternarCheck(db, habito: id, dia: dia, feito: false) }
+    }
+
+    private func alternarCheck(_ db: Database, habito: String, dia: String, feito: Bool) throws -> HabitoCheck {
+        guard DiaLocal.partes(dia) != nil else { throw ErroRepositorio.naoEncontrada }
+        guard let alvo = try Habito.fetchOne(db, key: habito), alvo.deletedAt == nil else { throw ErroRepositorio.naoEncontrada }
+        let id = idCheck(habito, dia)
+        var c = try HabitoCheck.fetchOne(db, key: id) ?? HabitoCheck(id: id, habitId: habito, day: dia, createdAt: paraIso(relogio.agora()), updatedAt: "", deletedAt: nil)
+        c.updatedAt = carimbo(depoisDe: c.updatedAt.isEmpty ? nil : c.updatedAt)
+        c.deletedAt = feito ? nil : c.updatedAt
+        try salvar(db, c)
+        return c
+    }
+
+    private func salvar(_ db: Database, _ h: Habito) throws {
+        try h.save(db)
+        try Fila.marcar(db, .habito, h.id, h.updatedAt)
+    }
+
+    private func salvar(_ db: Database, _ c: HabitoCheck) throws {
+        try c.save(db)
+        try Fila.marcar(db, .habitoCheck, c.id, c.updatedAt)
+    }
+}

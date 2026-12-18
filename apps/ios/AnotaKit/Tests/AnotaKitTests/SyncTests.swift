@@ -6,7 +6,9 @@ import Testing
 final class ServidorFalso: Transporte, @unchecked Sendable {
     private let trava = NSLock()
     var online = true
-    var schema = 1
+    var schema = 2
+    var habitos: [String: Habito] = [:]
+    var checks: [String: HabitoCheck] = [:]
     var token = "segredo"
     var agora: Int64 = doIso("2026-12-17T15:00:00.000Z")!
     var tarefas: [String: Tarefa] = [:]
@@ -34,15 +36,21 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                     "areas": try areas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "projects": [],
                     "tasks": try tarefas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "habits": try habitos.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "habit_checks": try checks.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                 ]
                 return resposta(200, try JSONSerialization.data(withJSONObject: corpo))
             case ("POST", "/v1/sync"):
                 pushes += 1
                 let bruto = try JSONSerialization.jsonObject(with: pedido.httpBody!) as! [String: Any]
                 for t in bruto["tasks"] as? [[String: Any]] ?? [] where t.count != 16 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
+                for h in bruto["habits"] as? [[String: Any]] ?? [] where h.count != 9 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
+                for c in bruto["habit_checks"] as? [[String: Any]] ?? [] where c.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 let tz = Int(consulta.first { $0.name == "tz" }?.value ?? "-180")!
                 let lote = try JSONDecoder().decode(PushRecebido.self, from: pedido.httpBody!)
                 for t in lote.tasks where tarefas[t.id].map({ t.updatedAt > $0.updatedAt }) ?? true { tarefas[t.id] = t }
+                for h in lote.habits where habitos[h.id].map({ h.updatedAt > $0.updatedAt }) ?? true { habitos[h.id] = h }
+                for c in lote.habit_checks where checks[c.id].map({ c.updatedAt > $0.updatedAt }) ?? true { checks[c.id] = c }
                 for t in lote.tasks {
                     if let p = proximaOcorrencia(t, agora: agora, offset: tz), tarefas[p.id] == nil { tarefas[p.id] = p }
                 }
@@ -54,7 +62,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
     }
 
     private func json<T: Encodable>(_ v: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) }
-    struct PushRecebido: Decodable { let tasks: [Tarefa] }
+    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck] }
 
     func criarNoServidor(_ t: Tarefa) { com { tarefas[t.id] = t } }
 }
@@ -256,9 +264,9 @@ struct SyncTests {
     @Test("schema diferente recusa o sync antes de enviar qualquer coisa")
     func schema() async throws {
         let a = try Ambiente()
-        a.servidor.schema = 2
+        a.servidor.schema = 3
         try await a.repo.capturar("algo")
-        await #expect(throws: ErroSync.schemaIncompativel(2)) { try await a.sync.sincronizar() }
+        await #expect(throws: ErroSync.schemaIncompativel(3)) { try await a.sync.sincronizar() }
         #expect(a.servidor.com { a.servidor.pushes } == 0)
     }
 

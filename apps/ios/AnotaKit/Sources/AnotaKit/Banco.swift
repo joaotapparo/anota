@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-public let versaoSchema = 1
+public let versaoSchema = 2
 
 public final class Banco: Sendable {
     public let escritor: any DatabaseWriter
@@ -48,6 +48,21 @@ public final class Banco: Sendable {
                   tipo TEXT NOT NULL, id TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (tipo, id)
                 );
                 CREATE TABLE estado (chave TEXT PRIMARY KEY NOT NULL, valor TEXT NOT NULL);
+                """)
+        }
+        m.registerMigration("v2") { db in
+            try db.execute(sql: """
+                CREATE TABLE habits (
+                  id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', area_id TEXT,
+                  frequency TEXT NOT NULL DEFAULT 'daily', archived INTEGER NOT NULL DEFAULT 0,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE TABLE habit_checks (
+                  id TEXT PRIMARY KEY NOT NULL, habit_id TEXT NOT NULL, day TEXT NOT NULL,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE UNIQUE INDEX habit_checks_dia ON habit_checks (habit_id, day);
+                CREATE INDEX habit_checks_updated ON habit_checks (updated_at);
                 """)
         }
         return m

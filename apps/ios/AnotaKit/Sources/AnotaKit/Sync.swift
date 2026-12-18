@@ -41,8 +41,8 @@ public struct ResultadoSync: Equatable, Sendable {
 }
 
 struct Meta: Decodable { let schema: Int }
-struct Pull: Decodable { let cursor: String; let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa] }
-struct Push: Encodable { let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa] }
+struct Pull: Decodable { let cursor: String; let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck] }
+struct Push: Encodable { let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck] }
 struct Falha: Decodable { let erro: String }
 
 public actor SyncEngine {
@@ -101,16 +101,20 @@ public actor SyncEngine {
             Push(
                 areas: try Area.fetchAll(db, keys: try Fila.ids(db, .area)),
                 projects: try Projeto.fetchAll(db, keys: try Fila.ids(db, .projeto)),
-                tasks: try Tarefa.fetchAll(db, keys: try Fila.ids(db, .tarefa))
+                tasks: try Tarefa.fetchAll(db, keys: try Fila.ids(db, .tarefa)),
+                habits: try Habito.fetchAll(db, keys: try Fila.ids(db, .habito)),
+                habit_checks: try HabitoCheck.fetchAll(db, keys: try Fila.ids(db, .habitoCheck))
             )
         }
-        let total = lote.areas.count + lote.projects.count + lote.tasks.count
+        let total = lote.areas.count + lote.projects.count + lote.tasks.count + lote.habits.count + lote.habit_checks.count
         if total == 0 { return 0 }
         _ = try await pedir("v1/sync", metodo: "POST", corpo: try JSONEncoder().encode(lote), consulta: [URLQueryItem(name: "tz", value: String(relogio.offset()))])
         try await banco.escritor.write { db in
             for a in lote.areas { try Fila.tirar(db, .area, a.id, seAinda: a.updatedAt) }
             for p in lote.projects { try Fila.tirar(db, .projeto, p.id, seAinda: p.updatedAt) }
             for t in lote.tasks { try Fila.tirar(db, .tarefa, t.id, seAinda: t.updatedAt) }
+            for h in lote.habits { try Fila.tirar(db, .habito, h.id, seAinda: h.updatedAt) }
+            for c in lote.habit_checks { try Fila.tirar(db, .habitoCheck, c.id, seAinda: c.updatedAt) }
         }
         return total
     }
@@ -129,6 +133,12 @@ public actor SyncEngine {
             }
             for t in pull.tasks where try Tarefa.fetchOne(db, key: t.id).map({ t.updatedAt > $0.updatedAt }) ?? true {
                 try t.save(db); aplicadas += 1
+            }
+            for h in pull.habits where try Habito.fetchOne(db, key: h.id).map({ h.updatedAt > $0.updatedAt }) ?? true {
+                try h.save(db); aplicadas += 1
+            }
+            for c in pull.habit_checks where try HabitoCheck.fetchOne(db, key: c.id).map({ c.updatedAt > $0.updatedAt }) ?? true {
+                try c.save(db); aplicadas += 1
             }
             try Estado.gravar(db, "cursor", pull.cursor)
             return aplicadas

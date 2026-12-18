@@ -126,5 +126,5 @@ public struct Tarefa: Codable, Hashable, Sendable, Identifiable, FetchableRecord
 }
 
 public enum Tipo: String, Codable, Sendable {
-    case area, projeto, tarefa
+    case area, projeto, tarefa, habito, habitoCheck = "check"
 }
