@@ -5,8 +5,9 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 ## Estado atual
 - Fase 1 (API) implementada e coberta por testes: schemas e parser em `packages/shared`; migração, endpoints, autenticação e motor de sync em `apps/server`. Falta o OK do usuário sobre a API em uso.
 - Design aprovado: `design/r5/` (Console com palco de foco). As outras versões ficam em `design/` como referência.
-- Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje. Falta o OK do usuário no uso real.
-- Ainda não existe o app iOS.
+- Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
+- Fase 2 aprovada pelo usuário no uso real (17/12/2026).
+- Design do iOS em avaliação: `design/ios/` (rodada 4). O código iOS só começa depois do OK dele.
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.

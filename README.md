@@ -8,6 +8,7 @@ Todas as versões de design continuam guardadas em [`design/`](design) como refe
 
 | Pasta | Nome | O que é | Situação |
 |---|---|---|---|
+| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | Em avaliação |
 | [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | **Escolhida para o produto** |
 | [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
 | [`design/r3`](design/r3) | Palco | Tela dividida: relógio gigante e tarefa em foco à esquerda, lista à direita. | Referência |
@@ -23,6 +24,7 @@ O que os mockups compartilham (dados, vistas, parser pt-BR e captura) fica em [`
 ```sh
 node design/verificar.mjs            # todos os mockups
 node design/verificar.mjs console    # só os cujo nome começa com "console"
+node design/verificar.mjs ios        # só o mockup do iOS
 ```
 
 Precisa do Google Chrome instalado. Não tem dependências.

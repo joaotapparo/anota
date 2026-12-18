@@ -132,7 +132,7 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - **Direção escolhida: Console com palco de foco** (`design/r5`). Reúne o Console inteiro com duas peças do Palco: o painel de registro virou um bloco de foco em tipo grande (com prévia ao passar o mouse) e o relógio passou a ter dígitos que rolam. O Painel foi deixado de lado.
 - Seis paletas em teste no r5, trocadas pelas teclas `1` a `6`: carbono (preto e laranja), sinal (preto e vermelho `#E4002B`), navy (azul-marinho e azul-claro), maré (azul-marinho e vermelho `#E4002B`), terminal (verde neon) e papel (claro e laranja).
 - Rodada 3: demais telas do web na direção aprovada e variações do quick-add.
-- Rodada 4: iOS em moldura de iPhone e variantes dos widgets.
+- Rodada 4: iOS em moldura de iPhone e variantes dos widgets (`design/ios`, em avaliação). Dez telas: Hoje com gestos (→ conclui, ← adia), folha de captura sobre o teclado, inbox com triagem por gesto, foco, áreas e metas, ajustes com modo avião e fila, início com widgets pequeno (variantes número e palco), médio e grande interativos, tela bloqueada monocromática e Siri.
 - Antes de banco e sync no iOS, telas SwiftUI estáticas no Simulator para um segundo OK de fidelidade.
 
 ## Testes e regressão
