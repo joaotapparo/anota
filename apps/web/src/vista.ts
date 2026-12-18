@@ -130,7 +130,7 @@ export function paraVista(tarefa: Tarefa, dia: Dia, areaDoProjeto: (idProjeto: s
       else semHora = true;
     } else {
       classe = "agendada";
-      quando = rotuloFuturo(due, dia);
+      quando = temHora(due, dia.offset) ? `${rotuloFuturo(due, dia)} · ${hhmm(due, dia.offset)}` : rotuloFuturo(due, dia);
     }
   }
   const areaPropria = tarefa.area_id !== null;

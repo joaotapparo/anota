@@ -120,6 +120,21 @@ test("capturar dentro de uma área deixa a tarefa na área, sem passar pela inbo
   await expect(tarefa(page, "comprar pilhas")).toBeVisible();
 });
 
+test.describe("com animações", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("o foco acompanha o mouse entre tarefas (regressão)", async ({ page }) => {
+    await capturar(page, "primeira do foco hoje 9h");
+    await capturar(page, "segunda do foco hoje 10h");
+
+    await tarefa(page, "primeira do foco").hover();
+    await expect(page.locator(".foco-titulo")).toHaveText(/primeira do foco/);
+
+    await tarefa(page, "segunda do foco").hover();
+    await expect(page.locator(".foco-titulo")).toHaveText(/segunda do foco/);
+  });
+});
+
 test("o aviso da captura desfaz a captura, também no servidor", async ({ page }) => {
   await capturar(page, "tarefa capturada por engano hoje 15h");
   await expect(tarefa(page, "tarefa capturada por engano")).toBeVisible();
@@ -129,4 +144,121 @@ test("o aviso da captura desfaz a captura, também no servidor", async ({ page }
   await page.reload();
   await esperarConsole(page);
   await expect(tarefa(page, "tarefa capturada por engano")).toHaveCount(0);
+});
+
+const desfazer = (pagina: Page) => pagina.getByRole("status").getByRole("button", { name: "desfazer" });
+
+async function abrirFicha(pagina: Page, titulo: string) {
+  await tarefa(pagina, titulo).locator(".titulo-tarefa").click();
+  await expect(pagina.locator(".ficha-foco")).toBeVisible();
+  await expect(pagina.locator(".foco-titulo")).toHaveText(titulo);
+}
+
+test("a ficha edita título e nota, e salva no servidor", async ({ page }) => {
+  await capturar(page, "titulo antigo hoje 9h");
+  await abrirFicha(page, "titulo antigo");
+
+  await page.locator(".foco-titulo").click();
+  await page.getByLabel("Título da tarefa").fill("titulo novo");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".foco-titulo")).toHaveText("titulo novo");
+  await expect(tarefa(page, "titulo novo")).toBeVisible();
+  await expect(page.locator(".rotulo-painel .salvo")).toBeVisible();
+
+  await page.locator(".nota-caixa").click();
+  await page.getByLabel("Nota da tarefa").fill("nota com #tag");
+  await page.locator(".foco-olho").click();
+  await expect(page.locator(".nota-caixa .tag")).toHaveText("#tag");
+  await expect(tarefa(page, "titulo novo").locator('[title="Tem nota"]')).toBeVisible();
+
+  await page.locator(".foco-titulo").click();
+  await page.getByLabel("Título da tarefa").fill("  ");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".foco-titulo")).toHaveText("titulo novo");
+
+  await page.reload();
+  await esperarConsole(page);
+  await expect(tarefa(page, "titulo novo").locator('[title="Tem nota"]')).toBeVisible();
+  await abrirFicha(page, "titulo novo");
+  await expect(page.locator(".nota-caixa")).toHaveText("nota com #tag");
+});
+
+test("a ficha muda a data, o destino, a repetição e o hoje, com desfazer", async ({ page }) => {
+  await capturar(page, "tarefa da data hoje 9h");
+  await abrirFicha(page, "tarefa da data");
+  await expect(page.locator('.chip[data-dias="0"]')).toHaveClass(/is-on/);
+
+  await page.locator('.chip[data-dias="1"]').click();
+  await expect(tarefa(page, "tarefa da data")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("amanhã");
+  await desfazer(page).click();
+  await expect(tarefa(page, "tarefa da data")).toBeVisible();
+
+  await page.getByLabel("Quando").fill("banana");
+  await expect(page.locator(".leitura")).toHaveText("não entendi");
+  await page.getByLabel("Quando").fill("15h");
+  await expect(page.locator(".leitura")).toHaveText("hoje · 15:00");
+  await page.keyboard.press("Enter");
+  await expect(tarefa(page, "tarefa da data")).toContainText("15:00");
+
+  await page.locator('.chip[data-destino="inbox"]').click();
+  await expect(page.locator('.chip[data-destino="inbox"]')).toHaveClass(/is-on/);
+  await expect(page.getByRole("status")).toContainText("movida para inbox");
+  await desfazer(page).click();
+  await expect(page.locator('.chip[data-destino="inbox"]')).not.toHaveClass(/is-on/);
+
+  await page.locator('.chip[data-valor="semanal"]').click();
+  await expect(tarefa(page, "tarefa da data").locator('[title="Repete semanal"]')).toBeVisible();
+  await page.locator("[data-fixar]").click();
+  await expect(page.locator("[data-fixar]")).toHaveClass(/is-on/);
+
+  await page.reload();
+  await esperarConsole(page);
+  await expect(tarefa(page, "tarefa da data").locator('[title="Repete semanal"]')).toBeVisible();
+  await abrirFicha(page, "tarefa da data");
+  await expect(page.locator("[data-fixar]")).toHaveClass(/is-on/);
+});
+
+test("a ficha duplica e exclui, com desfazer", async ({ page }) => {
+  await capturar(page, "original para copiar hoje 9h");
+  await abrirFicha(page, "original para copiar");
+  const linhas = page.locator(".tarefa", { hasText: "original para copiar" });
+
+  await page.locator("[data-duplicar]").click();
+  await expect(linhas).toHaveCount(2);
+  await desfazer(page).click();
+  await expect(linhas).toHaveCount(1);
+
+  await page.locator("[data-excluir]").click();
+  await expect(linhas).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("excluída");
+  await desfazer(page).click();
+  await expect(linhas).toHaveCount(1);
+
+  await page.reload();
+  await esperarConsole(page);
+  await expect(linhas).toHaveCount(1);
+});
+
+test("os atalhos da ficha: t, e, d, p e backspace", async ({ page }) => {
+  await capturar(page, "tarefa dos atalhos hoje 9h");
+  await abrirFicha(page, "tarefa dos atalhos");
+
+  await page.locator(".foco-olho").click();
+  await page.keyboard.press("t");
+  await expect(page.getByLabel("Título da tarefa")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("e");
+  await expect(page.getByLabel("Nota da tarefa")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("d");
+  await expect(page.getByLabel("Quando")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.locator(".foco-olho").click();
+  await page.keyboard.press("p");
+  await expect(page.locator("[data-fixar]")).toHaveClass(/is-on/);
+  await page.keyboard.press("Backspace");
+  await expect(tarefa(page, "tarefa dos atalhos")).toHaveCount(0);
+  await desfazer(page).click();
+  await expect(tarefa(page, "tarefa dos atalhos")).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { doIso, inicioDoDiaLocal, MS_DIA, paraIso, somaDias, uuidv7, type Area, type Captura, type Projeto, type Tarefa } from "@anota/shared";
+import { doIso, inicioDoDiaLocal, MS_DIA, paraIso, somaDias, uuidv7, type Area, type Captura, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, ErroApi, tzLocal } from "./api";
 import { Boot, Camadas, pixels, type Cortina } from "./camadas";
@@ -11,17 +11,24 @@ import { aplicarFlip, embaralhar, esperar, fotografar, REDUZ, useAgora, useConta
 
 interface Atalhos {
   alternar: (id: string) => void;
+  alterar: (id: string, patch: TarefaPatch, rotulo: string) => void;
+  excluir: (id: string) => void;
   selecionar: (id: string) => void;
   trocarPele: (pele: Pele) => void;
   sel: string | null;
+  foco: string | null;
+  visiveis: TarefaVista[];
 }
 import { Grupos } from "./Grupos";
 import { Painel } from "./Painel";
 import { Status } from "./Status";
 import { Topo, rotuloFuso, type Aba } from "./Topo";
-import { conjunto, concluidaHoje, destinoDaCaptura, dataCurta, grupos, hhmm, idVista, infoVista, paraVista, saudacao, temHora, type Vista } from "./vista";
+import { conjunto, concluidaHoje, destinoDaCaptura, dataCurta, grupos, hhmm, idVista, infoVista, paraVista, saudacao, temHora, type TarefaVista, type Vista } from "./vista";
 
 const CHAVE_PELE = "anota.pele";
+const EVENTO_ATALHO = "anota-editar";
+
+const editandoNoPainel = (): boolean => document.querySelector(".painel")?.contains(document.activeElement) ?? false;
 const SEM_TAREFAS: Tarefa[] = [];
 const SEM_AREAS: Area[] = [];
 const SEM_PROJETOS: Projeto[] = [];
@@ -35,6 +42,10 @@ const projetoVista = (id: string): Vista => ({ tipo: "project", id });
 function lerPele(): Pele {
   const salva = localStorage.getItem(CHAVE_PELE);
   return PELES.find((p) => p.nome === salva)?.nome ?? "carbono";
+}
+
+function reverso(patch: TarefaPatch, anterior: Tarefa): TarefaPatch {
+  return Object.fromEntries(Object.keys(patch).map((chave) => [chave, anterior[chave as keyof Tarefa]]));
 }
 
 function semEntrada(estagios: Record<string, Estagio>, id: string): Record<string, Estagio> {
@@ -63,6 +74,7 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const [tudoFeito, setTudoFeito] = useState(false);
   const [fase, setFase] = useState<Fase>("conta");
   const [pendentes, setPendentes] = useState(0);
+  const [salvo, setSalvo] = useState<number | null>(null);
 
   const antesFlip = useRef<Map<string, DOMRect> | null>(null);
   const previa = useRef<number | undefined>(undefined);
@@ -289,6 +301,92 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     );
   };
 
+  const alterar = async (id: string, patch: TarefaPatch, rotulo: string): Promise<void> => {
+    const anterior = vivas.find((x) => x.tarefa.id === id)?.tarefa;
+    if (anterior === undefined) return;
+    const otimista: Tarefa = { ...anterior, ...patch };
+    antesFlip.current = fotografar();
+    aplicarTarefa(client, token, otimista);
+    const ficou = conjunto(vista, [paraVista(otimista, dia, areaDoProjeto)]).length === 1;
+    const deuCerto = await executar(async () => {
+      aplicar(await api.editar(token, id, patch));
+      if (!ficou || rotulo.startsWith("movida")) passarAVez(id);
+    });
+    if (!deuCerto) {
+      aplicar(anterior);
+      return;
+    }
+    if (ficou && !rotulo.startsWith("movida")) {
+      setSalvo(Date.now());
+      return;
+    }
+    avisar("→", rotulo, () => {
+      void executar(async () => {
+        aplicar(await api.editar(token, id, reverso(patch, anterior)));
+        setSel(id);
+        setFoco(id);
+      });
+    });
+  };
+
+  const duplicar = async (id: string): Promise<void> => {
+    const original = vivas.find((x) => x.tarefa.id === id)?.tarefa;
+    if (original === undefined) return;
+    await executar(async () => {
+      const copia = await api.criar(token, {
+        id: uuidv7(),
+        title: original.title,
+        notes: original.notes,
+        area_id: original.area_id,
+        project_id: original.project_id,
+        inbox: original.inbox,
+        pinned: original.pinned,
+        due_at: original.due_at,
+        recurrence: original.recurrence,
+      });
+      aplicar(copia);
+      setNovas((ids) => [...ids, copia.id]);
+      window.setTimeout(() => setNovas((ids) => ids.filter((x) => x !== copia.id)), 1000);
+      avisar("+", "tarefa duplicada", () => {
+        void executar(async () => {
+          antesFlip.current = fotografar();
+          await api.excluir(token, copia.id);
+          aplicar({ ...copia, deleted_at: new Date().toISOString() });
+        });
+      });
+    });
+  };
+
+  const excluir = async (id: string): Promise<void> => {
+    const anterior = vivas.find((x) => x.tarefa.id === id)?.tarefa;
+    if (anterior === undefined || estagios[id] !== undefined || saindo.includes(id)) return;
+    const deuCerto = await executar(async () => {
+      antesFlip.current = fotografar();
+      await api.excluir(token, id);
+      aplicar({ ...anterior, deleted_at: new Date().toISOString() });
+      passarAVez(id);
+    });
+    if (!deuCerto) return;
+    avisar("×", "tarefa excluída", () => {
+      void executar(async () => {
+        const nova = await api.criar(token, {
+          id: uuidv7(),
+          title: anterior.title,
+          notes: anterior.notes,
+          area_id: anterior.area_id,
+          project_id: anterior.project_id,
+          inbox: anterior.inbox,
+          pinned: anterior.pinned,
+          due_at: anterior.due_at,
+          recurrence: anterior.recurrence,
+        });
+        aplicar(nova);
+        setSel(nova.id);
+        setFoco(nova.id);
+      });
+    });
+  };
+
   const selecionar = useCallback((id: string, rolar: boolean) => {
     setSel(id);
     setFoco(id);
@@ -342,7 +440,11 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     alternar: (id) => void alternar(id),
     selecionar: (id) => selecionar(id, true),
     trocarPele,
+    alterar,
+    excluir,
     sel,
+    foco,
+    visiveis,
   };
 
   useEffect(() => {
@@ -361,6 +463,24 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
         const i = linhas.findIndex((l) => l.dataset.id === atual?.sel);
         const proxima = linhas[Math.max(0, Math.min(linhas.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
         if (proxima?.dataset.id !== undefined) atual?.selecionar(proxima.dataset.id);
+      } else if (atual !== null && atual.sel !== null && atual.foco === atual.sel && atual.visiveis.some((t) => t.tarefa.id === atual.sel)) {
+        const chave = e.key.toLowerCase();
+        if (chave === "e") {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "nota" }));
+        } else if (chave === "d") {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "quando" }));
+        } else if (chave === "t") {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "titulo" }));
+        } else if (chave === "p") {
+          e.preventDefault();
+          atual.alterar(atual.sel, { pinned: !atual.visiveis.find((t) => t.tarefa.id === atual.sel)?.tarefa.pinned }, "");
+        } else if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault();
+          atual.excluir(atual.sel);
+        }
       } else if (e.key === "Enter") {
         if (!noBotao && atual !== null && atual.sel !== null) atual.alternar(atual.sel);
       } else if (/^[1-6]$/.test(e.key)) {
@@ -373,7 +493,7 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   }, []);
 
   const aoPassar = (id: string) => {
-    if (id === foco) return;
+    if (id === foco || editandoNoPainel()) return;
     window.clearTimeout(previa.current);
     previa.current = window.setTimeout(() => setFoco(id), 70);
   };
@@ -446,13 +566,22 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
         </main>
         <Painel
           foco={focoVista}
+          ficha={foco === sel}
           indice={focoVista === null ? null : visiveis.indexOf(focoVista) + 1}
           nomeDaArea={nomeDaArea}
           nomeDoProjeto={nomeDoProjeto}
           ocupado={pendentes > 0}
+          areas={areas}
+          projetos={projetos}
+          dia={dia}
+          offset={offset}
+          salvo={salvo}
           aoConcluir={(id) => void alternar(id)}
           aoReabrir={(id) => void reabrir(id)}
           aoAdiar={(id) => void adiar(id)}
+          aoAlterar={(id, patch, rotulo) => void alterar(id, patch, rotulo)}
+          aoDuplicar={(id) => void duplicar(id)}
+          aoExcluir={(id) => void excluir(id)}
         />
         <Status sincronizadoEm={consulta.dataUpdatedAt} semConexao={consulta.isError && !recusado} visiveis={visiveis} vista={vista} />
       </div>

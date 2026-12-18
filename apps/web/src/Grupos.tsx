@@ -77,7 +77,7 @@ function Linha({ t, numero, p, ctx }: { t: TarefaVista; numero: number; p: Grupo
         {t.hora}
       </span>,
     );
-  if (t.tarefa.recurrence !== null) fichas.push(<Ficha key="repete" icone="i-repete" titulo="Repete" />);
+  if (t.tarefa.recurrence !== null) fichas.push(<Ficha key="repete" icone="i-repete" titulo={`Repete ${t.tarefa.recurrence === "daily" ? "diária" : t.tarefa.recurrence?.startsWith("weekly:") ? "semanal" : "mensal"}`} />);
   if (t.tarefa.pinned && vista !== "hoje") fichas.push(<Ficha key="pin">hoje</Ficha>);
   if (t.quando !== null) fichas.push(<Ficha key="quando">{t.quando}</Ficha>);
   if (t.projeto !== null && !noProjeto) fichas.push(<Ficha key="projeto">{ctx.nomeDoProjeto(t.projeto)}</Ficha>);
