@@ -38,6 +38,8 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 return resposta(200, try JSONSerialization.data(withJSONObject: corpo))
             case ("POST", "/v1/sync"):
                 pushes += 1
+                let bruto = try JSONSerialization.jsonObject(with: pedido.httpBody!) as! [String: Any]
+                for t in bruto["tasks"] as? [[String: Any]] ?? [] where t.count != 16 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 let tz = Int(consulta.first { $0.name == "tz" }?.value ?? "-180")!
                 let lote = try JSONDecoder().decode(PushRecebido.self, from: pedido.httpBody!)
                 for t in lote.tasks where tarefas[t.id].map({ t.updatedAt > $0.updatedAt }) ?? true { tarefas[t.id] = t }

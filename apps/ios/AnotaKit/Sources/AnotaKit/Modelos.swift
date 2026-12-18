@@ -15,6 +15,16 @@ public struct Area: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     }
 
     public var codigo: String { String(name.uppercased().prefix(2)) }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(sort, forKey: .sort)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
+    }
 }
 
 public struct Projeto: Codable, Hashable, Sendable, Identifiable, FetchableRecord, PersistableRecord {
@@ -32,6 +42,18 @@ public struct Projeto: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         case id, name, notes, archived
         case areaId = "area_id"
         case createdAt = "created_at", updatedAt = "updated_at", deletedAt = "deleted_at"
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(areaId, forKey: .areaId)
+        try c.encode(notes, forKey: .notes)
+        try c.encode(archived, forKey: .archived)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
     }
 }
 
@@ -62,6 +84,26 @@ public struct Tarefa: Codable, Hashable, Sendable, Identifiable, FetchableRecord
     }
 
     public var feita: Bool { status == "done" }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(title, forKey: .title)
+        try c.encode(notes, forKey: .notes)
+        try c.encode(areaId, forKey: .areaId)
+        try c.encode(projectId, forKey: .projectId)
+        try c.encode(inbox, forKey: .inbox)
+        try c.encode(pinned, forKey: .pinned)
+        try c.encode(dueAt, forKey: .dueAt)
+        try c.encode(recurrence, forKey: .recurrence)
+        try c.encode(seriesId, forKey: .seriesId)
+        try c.encode(seriesIdx, forKey: .seriesIdx)
+        try c.encode(status, forKey: .status)
+        try c.encode(completedAt, forKey: .completedAt)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
+    }
 }
 
 public enum Tipo: String, Codable, Sendable {
