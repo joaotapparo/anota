@@ -8,7 +8,8 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Fase 2 (web) implementada em `apps/web` (Vite + React + TanStack Query) na direção r5, com Playwright cobrindo captura → triagem → Hoje.
 - Fase 2 aprovada pelo usuário no uso real (17/12/2026).
 - Design do iOS aprovado (`design/ios/`, com GIFs no README e versão interativa no GitHub Pages).
-- Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Aprovada pelo usuário no iPhone real (17/12/2026). Faltam as Fases 4 (widgets, Siri, notificações) e 5 (deploy).
+- Fase 3 (iOS core) implementada em `apps/ios`: SwiftUI + GRDB offline-first, fila de push e pull por cursor. O teste de ponta a ponta no simulador cobre offline → captura → conclusão → reconexão → servidor. Aprovada pelo usuário no iPhone real (17/12/2026).
+- Fase 5 (deploy) feita em 18/12/2026: https://anota.joaotapparo.workers.dev. Detalhes em "Decisões da Fase 5" no `PLAN.md`. Falta a Fase 4 (widgets, Siri, notificações).
 
 ## Comandos
 - Na raiz: `pnpm lint`, `pnpm typecheck` e `pnpm test`, que valem para todos os pacotes.
@@ -16,6 +17,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
 - `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
 - iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`.
+- Deploy: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
 
 ## Convenções de código

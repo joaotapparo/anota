@@ -168,6 +168,14 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 5. `wrangler deploy`; URL final em `https://anota.<usuário>.workers.dev`.
 6. Export mensal com `wrangler d1 export` para o Mac. O plano gratuito guarda 7 dias de recuperação point-in-time.
 
+### Decisões da Fase 5 (18/12/2026)
+
+- **Endereço:** https://anota.joaotapparo.workers.dev, que serve a API e o web. Preview URLs desligadas (`preview_urls: false`).
+- **Banco:** D1 `anota` na região ENAM, com o id fixado em `wrangler.jsonc`. O id não é segredo: sem login na conta ele não dá acesso a nada.
+- **Login do wrangler:** restrito às permissões `account:read`, `user:read`, `workers_scripts:write` e `d1:write`, guardado no Keychain (`wrangler login --scopes … --use-keyring`). O login padrão pede todas as permissões da conta, inclusive faturamento.
+- **Token:** gerado aleatório (32 caracteres), guardado como `wrangler secret` e no Keychain do Mac (serviço `anota-producao`). Para ler: `security find-generic-password -s anota-producao -a AUTH_TOKEN -w`.
+- **Deploy:** `pnpm --filter @anota/web build` e depois `wrangler deploy` em `apps/server`. Migrações novas: `wrangler d1 migrations apply anota --remote` antes do deploy.
+
 ## Limites do plano gratuito (conferidos em dez/2026)
 
 | Recurso | Limite |

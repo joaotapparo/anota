@@ -3,12 +3,13 @@
   "name": "anota",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "anota",
-      // Local development accepts a placeholder; replace it with the real id on deploy (Fase 5).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "5fd8d65a-e897-4367-8e7d-5500c4759908",
       "migrations_dir": "migrations"
     }
   ],
