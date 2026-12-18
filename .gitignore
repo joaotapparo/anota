@@ -34,3 +34,5 @@ apps/ios/AnotaKit/.build/
 apps/ios/AnotaKit/.swiftpm/
 *.xcresult
 DerivedData/
+
+apps/ios/Config/Local.xcconfig

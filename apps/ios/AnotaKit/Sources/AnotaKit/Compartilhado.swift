@@ -1,0 +1,66 @@
+import Foundation
+import GRDB
+
+public enum Compartilhado {
+    public static let grupo = "group.com.joaotapparo.anota"
+
+    public static var pasta: URL {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: grupo) ?? .applicationSupportDirectory
+    }
+
+    public static var caminhoBanco: URL { pasta.appending(path: "anota.sqlite") }
+
+    public static var preferencias: UserDefaults { UserDefaults(suiteName: grupo) ?? .standard }
+
+    public static func migrarBancoAntigo(de antiga: URL, para nova: URL) throws {
+        let fm = FileManager.default
+        guard antiga != nova, fm.fileExists(atPath: antiga.path), !fm.fileExists(atPath: nova.path) else { return }
+        try fm.createDirectory(at: nova.deletingLastPathComponent(), withIntermediateDirectories: true)
+        for sufixo in ["-wal", "-shm"] {
+            let de = URL(filePath: antiga.path + sufixo), para = URL(filePath: nova.path + sufixo)
+            if fm.fileExists(atPath: de.path) { try fm.moveItem(at: de, to: para) }
+        }
+        try fm.moveItem(at: antiga, to: nova)
+    }
+
+    nonisolated(unsafe) private static var aberto: Banco?
+    private static let trava = NSLock()
+
+    public static func banco() throws -> Banco {
+        trava.lock()
+        defer { trava.unlock() }
+        if let aberto { return aberto }
+        let b = try Banco(caminho: caminhoBanco)
+        aberto = b
+        return b
+    }
+
+    public static func suspender() { NotificationCenter.default.post(name: Database.suspendNotification, object: nil) }
+    public static func retomar() { NotificationCenter.default.post(name: Database.resumeNotification, object: nil) }
+}
+
+public struct Resumo: Equatable, Sendable {
+    public var abertas: [Tarefa] = []
+    public var feitas = 0
+    public var total = 0
+    public var inbox = 0
+    public var cursor: String?
+    public init() {}
+}
+
+extension Vistas {
+    public static func resumo(_ db: Database, agora: Int64, offset: Int) throws -> Resumo {
+        let h = try hoje(db, agora: agora, offset: offset)
+        var r = Resumo()
+        r.abertas = h.abertas
+        r.feitas = h.feitas.count
+        r.total = h.total
+        r.inbox = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status = 'open' AND inbox = 1") ?? 0
+        r.cursor = try Estado.ler(db, "cursor")
+        return r
+    }
+
+    public static func comData(_ db: Database) throws -> [Tarefa] {
+        try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE deleted_at IS NULL AND status = 'open' AND (due_at IS NOT NULL OR pinned = 1)")
+    }
+}

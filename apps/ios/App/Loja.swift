@@ -4,6 +4,8 @@ import GRDB
 import Network
 import Observation
 import SwiftUI
+import UserNotifications
+import WidgetKit
 
 enum EstadoSync: Equatable {
     case nunca
@@ -36,6 +38,9 @@ final class Loja {
     var aviso: Aviso?
     var paleta: Paleta
     var ilha: String?
+    let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
+    var resumoDiario: Bool { didSet { UserDefaults.standard.set(resumoDiario, forKey: "anota.resumo"); aoMudarLembretes() } }
+    var noHorario: Bool { didSet { UserDefaults.standard.set(noHorario, forKey: "anota.no-horario"); aoMudarLembretes() } }
 
     let repo: Repositorio
     private let banco: Banco
@@ -46,13 +51,15 @@ final class Loja {
     private var diaObservado: Int64 = 0
     private let rede = NWPathMonitor()
     private let caixaConexao: CaixaConexao
+    private var refletir: Task<Void, Never>?
+    private let apresentador = Apresentador()
 
     init() {
         let argumentos = ProcessInfo.processInfo.arguments
         let pasta = URL.applicationSupportDirectory
-        let caminho = pasta.appending(path: "anota.sqlite")
         if argumentos.contains("-anota-limpar") {
             try? FileManager.default.removeItem(at: pasta)
+            for sufixo in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: Compartilhado.caminhoBanco.path + sufixo) }
             Keychain.gravar("token", nil)
             UserDefaults.standard.removeObject(forKey: "anota.url")
         }
@@ -60,14 +67,19 @@ final class Loja {
         if let i = argumentos.firstIndex(of: "-anota-token"), i + 1 < argumentos.count { Keychain.gravar("token", argumentos[i + 1]) }
 
         if let i = argumentos.firstIndex(of: "-anota-aba"), i + 1 < argumentos.count, let a = Aba(rawValue: argumentos[i + 1]) { aba = a }
-        banco = (try? Banco(caminho: caminho)) ?? (try! Banco.emMemoria())
+        try? Compartilhado.migrarBancoAntigo(de: pasta.appending(path: "anota.sqlite"), para: Compartilhado.caminhoBanco)
+        banco = (try? Compartilhado.banco()) ?? (try! Banco.emMemoria())
         repo = Repositorio(banco: banco)
         paleta = Paleta.com(id: UserDefaults.standard.string(forKey: "anota.paleta") ?? Paleta.padrao.id)
+        resumoDiario = UserDefaults.standard.object(forKey: "anota.resumo") as? Bool ?? true
+        noHorario = UserDefaults.standard.object(forKey: "anota.no-horario") as? Bool ?? true
         let lida = Loja.lerConexao()
         conexao = lida
         caixaConexao = CaixaConexao(lida)
         let caixa = caixaConexao
         motor = SyncEngine(banco: banco) { caixa.valor }
+        UNUserNotificationCenter.current().delegate = apresentador
+        Compartilhado.preferencias.set(paleta.id, forKey: "anota.paleta")
         observar()
         iniciar()
     }
@@ -94,6 +106,7 @@ final class Loja {
         Keychain.gravar("token", token)
         conexao = Conexao(url: url, token: token)
         sincronizarAgora()
+        Task { if await Notificacoes.pedirPermissao() { aoMudarLembretes() } }
         return nil
     }
 
@@ -107,6 +120,27 @@ final class Loja {
     func trocarPaleta(_ p: Paleta) {
         withAnimation(.easeInOut(duration: 0.35)) { paleta = p }
         UserDefaults.standard.set(p.id, forKey: "anota.paleta")
+        Compartilhado.preferencias.set(p.id, forKey: "anota.paleta")
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func abrir(_ url: URL) {
+        if let a = Aba(rawValue: url.host() ?? "") { foco = nil; aba = a }
+    }
+
+    private func aoMudarLembretes() {
+        let banco = banco, resumo = resumoDiario, hora = noHorario
+        Task { await Notificacoes.reagendar(banco, resumoDiario: resumo, noHorario: hora) }
+    }
+
+    private func refletirFora() {
+        refletir?.cancel()
+        refletir = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            WidgetCenter.shared.reloadAllTimelines()
+            aoMudarLembretes()
+        }
     }
 
     private func observar() {
@@ -119,7 +153,9 @@ final class Loja {
             do {
                 for try await p in obs.values(in: escritor) {
                     guard let self else { return }
+                    let mudou = p != self.painel
                     withAnimation(.smooth(duration: 0.45)) { self.painel = p }
+                    if mudou { self.refletirFora() }
                 }
             } catch {}
         }

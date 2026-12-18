@@ -1,3 +1,4 @@
+import AnotaKit
 import SwiftUI
 
 @main
@@ -7,10 +8,15 @@ struct AnotaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Raiz().environment(loja)
+            Raiz().environment(loja).onOpenURL { loja.abrir($0) }
         }
         .onChange(of: fase) { _, nova in
-            if nova == .active { loja.voltouAoApp() }
+            if nova == .active {
+                Compartilhado.retomar()
+                loja.voltouAoApp()
+            } else if nova == .background {
+                Compartilhado.suspender()
+            }
         }
     }
 }

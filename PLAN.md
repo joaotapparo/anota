@@ -87,6 +87,16 @@ design/       → mockups estáticos aprovados antes do código
 - **Paleta:** maré por padrão, com as seis do design nos Ajustes.
 - **Fora desta fase:** widgets, App Intent da Siri e notificações locais ficam para a Fase 4.
 
+## Decisões da Fase 4 (implementação, 18/12/2026)
+
+- **App Group:** `group.com.joaotapparo.anota`. O banco saiu de Application Support para o contêiner do grupo (movido uma vez na abertura, com o WAL), e o app, o widget e a Siri abrem o mesmo `DatabasePool` (`Compartilhado.banco()`). O pool suspende o banco quando o app vai para segundo plano, para o iOS não matar o processo por causa da trava.
+- **Conta gratuita:** o `xcodebuild` não registra o App Group na Apple; isso foi feito uma vez no Xcode (Signing & Capabilities). O id do time fica em `apps/ios/Config/Local.xcconfig`, fora do git.
+- **Widgets:** "Hoje" (pequeno na variante A, número; médio e grande com caixa que conclui via `ConcluirTarefa`), "Próxima tarefa" (tela bloqueada: circular, retangular e em linha, monocromáticos) e "Inbox" (circular). A paleta vem das preferências do grupo. A linha do tempo renova à meia-noite, na próxima hora marcada ou a cada 30 min, e o app pede recarga sempre que o painel muda.
+- **Conclusão pelo widget:** grava local e entra na fila; o push acontece quando o app roda.
+- **Siri:** App Intent `AnotarTarefa` com as frases "Anotar no Anota", "Anota no Anota", "Nova tarefa no Anota" e "Anota, anota". Uma frase de atalho não pode carregar texto livre, então a Siri pergunta "O que anotar?". O texto passa pelo parser, e a intent tenta um sync de até 4 s.
+- **Lembretes:** `Lembretes.planejar` (no `AnotaKit`, testado) gera o resumo das 9h para os próximos 7 dias e um aviso no horário de cada tarefa com hora, limitado aos 60 mais próximos. O app reagenda tudo a cada mudança no painel. Os dois tipos podem ser desligados nos Ajustes.
+- **Vitrine:** `-anota-vitrine` desenha os widgets dentro do app com os dados reais, para conferir o visual e testar a caixa de concluir no simulador.
+
 ## Regras de sync
 
 - `updated_at` é monotônico: `max(cliente, anterior + 1 ms)`.

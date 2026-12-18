@@ -25,11 +25,15 @@ struct Console: View {
         @Bindable var loja = loja
         ZStack(alignment: .bottom) {
             Group {
-                switch loja.aba {
-                case .hoje: HojeTela()
-                case .inbox: InboxTela()
-                case .areas: AreasTela()
-                case .ajustes: AjustesTela()
+                if loja.vitrine {
+                    Vitrine()
+                } else {
+                    switch loja.aba {
+                    case .hoje: HojeTela()
+                    case .inbox: InboxTela()
+                    case .areas: AreasTela()
+                    case .ajustes: AjustesTela()
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

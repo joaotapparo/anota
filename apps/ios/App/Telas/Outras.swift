@@ -221,6 +221,14 @@ struct AjustesTela: View {
                     .padding(.horizontal, 14).frame(minHeight: 52).foregroundStyle(p.acento)
                     .accessibilityIdentifier("sincronizar")
                 }
+                grupo("lembretes") {
+                    @Bindable var l = loja
+                    Toggle("resumo do dia · 09:00", isOn: $l.resumoDiario).accessibilityIdentifier("lembrete-resumo")
+                        .font(Fonte.mono(12.5)).foregroundStyle(p.texto).tint(p.acento).padding(.horizontal, 14).frame(minHeight: 52)
+                        .overlay(alignment: .bottom) { Rectangle().fill(p.linha).frame(height: 1) }
+                    Toggle("no horário da tarefa", isOn: $l.noHorario).accessibilityIdentifier("lembrete-horario")
+                        .font(Fonte.mono(12.5)).foregroundStyle(p.texto).tint(p.acento).padding(.horizontal, 14).frame(minHeight: 52)
+                }
                 grupo("paleta") {
                     HStack(spacing: 10) {
                         ForEach(Paleta.todas) { pl in

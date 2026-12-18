@@ -4,10 +4,13 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+  developmentLanguage: pt-BR
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -21,8 +24,15 @@ targets:
     sources:
       - path: App
         excludes: ["Fontes/*.txt"]
+      - path: Compartilhado
+      - path: Widgets/Vistas.swift
     dependencies:
       - package: AnotaKit
+      - target: AnotaWidgets
+    entitlements:
+      path: App/Anota.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.joaotapparo.anota]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.joaotapparo.anota
@@ -42,10 +52,44 @@ targets:
           - SpaceGrotesk-Light.ttf
           - SpaceGrotesk-Regular.ttf
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [anota]
         NSLocalNetworkUsageDescription: O Anota sincroniza com o servidor na sua rede local durante o desenvolvimento.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
+  AnotaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Compartilhado
+      - path: App/Fontes
+        excludes: ["*.txt"]
+        buildPhase: resources
+    dependencies:
+      - package: AnotaKit
+    entitlements:
+      path: Widgets/AnotaWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.joaotapparo.anota]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joaotapparo.anota.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Anota
+        UIAppFonts:
+          - JetBrainsMono-Regular.ttf
+          - JetBrainsMono-Medium.ttf
+          - JetBrainsMono-Bold.ttf
+          - SpaceGrotesk-Light.ttf
+          - SpaceGrotesk-Regular.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   AnotaTests:
     type: bundle.unit-test
     platform: iOS

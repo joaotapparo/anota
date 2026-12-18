@@ -85,6 +85,25 @@ public struct Tarefa: Codable, Hashable, Sendable, Identifiable, FetchableRecord
 
     public var feita: Bool { status == "done" }
 
+    public init(id: String, title: String, notes: String, areaId: String?, projectId: String?, inbox: Bool, pinned: Bool, dueAt: String?, recurrence: String?, seriesId: String?, seriesIdx: Int?, status: String, completedAt: String?, createdAt: String, updatedAt: String, deletedAt: String?) {
+        self.id = id
+        self.title = title
+        self.notes = notes
+        self.areaId = areaId
+        self.projectId = projectId
+        self.inbox = inbox
+        self.pinned = pinned
+        self.dueAt = dueAt
+        self.recurrence = recurrence
+        self.seriesId = seriesId
+        self.seriesIdx = seriesIdx
+        self.status = status
+        self.completedAt = completedAt
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+    }
+
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)

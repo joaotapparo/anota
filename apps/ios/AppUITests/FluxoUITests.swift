@@ -59,7 +59,8 @@ final class FluxoUITests: XCTestCase {
         app.buttons["aba-ajustes"].tap()
         XCTAssertEqual(app.staticTexts["fila"].label, "02")
         let sair = app.buttons["sair"]
-        while !sair.isHittable { app.swipeUp() }
+        let abas = app.buttons["aba-ajustes"]
+        for _ in 0..<6 where !(sair.isHittable && sair.frame.maxY < abas.frame.minY - 8) { app.swipeUp() }
         sair.tap()
 
         let url = app.textFields["acesso-url"]
@@ -81,6 +82,17 @@ final class FluxoUITests: XCTestCase {
         let conta2 = try XCTUnwrap(tarefas.first { $0["title"] as? String == "pagar conta" })
         XCTAssertEqual(conta2["status"] as? String, "done")
         XCTAssertNotNil(tarefas.first { $0["title"] as? String == "ligar para o banco" && $0["inbox"] as? Bool == true })
+    }
+
+    func testCaixaDoWidgetConcluiSemAbrirOApp() {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-vitrine"])
+        capturar(app, "pagar conta hoje 15h")
+        capturar(app, "ligar para o banco hoje 16h")
+        let caixa = app.buttons["Concluir pagar conta"].firstMatch
+        XCTAssertTrue(caixa.waitForExistence(timeout: 5))
+        caixa.tap()
+        esperar(app.buttons["Concluir pagar conta"], "exists == false", 5)
+        XCTAssertTrue(app.buttons["Concluir ligar para o banco"].firstMatch.exists)
     }
 
     private func sincrono(_ pedido: URLRequest) -> (Data, URLResponse)? {

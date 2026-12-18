@@ -11,6 +11,8 @@ public final class Banco: Sendable {
             try FileManager.default.createDirectory(at: caminho.deletingLastPathComponent(), withIntermediateDirectories: true)
             var config = Configuration()
             config.foreignKeysEnabled = false
+            config.observesSuspensionNotifications = true
+            config.busyMode = .timeout(5)
             escritor = try DatabasePool(path: caminho.path, configuration: config)
         } else {
             escritor = try DatabaseQueue()
