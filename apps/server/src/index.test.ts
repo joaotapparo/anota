@@ -14,15 +14,8 @@ async function json<T>(resposta: Response): Promise<T> {
 describe("API montada", () => {
   beforeEach(limparBanco);
 
-  it("responde na raiz", async () => {
-    const resposta = await SELF.fetch("http://anota.local/");
-
-    expect(resposta.status).toBe(200);
-    expect(await resposta.text()).toBe("anota");
-  });
-
   it("expõe exatamente as rotas previstas e todas, fora a raiz, exigem token", async () => {
-    const rotas = app.routes.filter((rota) => rota.method !== "ALL" && rota.path !== "/");
+    const rotas = app.routes.filter((rota) => rota.method !== "ALL");
 
     expect(rotas.map((rota) => `${rota.method} ${rota.path}`).sort()).toEqual([
       "DELETE /v1/areas/:id",
