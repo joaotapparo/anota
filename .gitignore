@@ -9,9 +9,11 @@
 node_modules/
 dist/
 build/
+apps/server/public/
 coverage/
 playwright-report/
 test-results/
+apps/web/.e2e/
 .vite/
 
 # estado local do wrangler (banco D1 local e cache)

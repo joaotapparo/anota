@@ -1,0 +1,58 @@
+import type { Area, Projeto, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+
+export interface EstadoServidor {
+  cursor: string;
+  areas: Area[];
+  projects: Projeto[];
+  tasks: Tarefa[];
+}
+
+export interface Estado {
+  cursor: string;
+  areas: Area[];
+  projects: Projeto[];
+  tasks: Tarefa[];
+}
+
+export class ErroApi extends Error {
+  constructor(
+    readonly status: number,
+    readonly codigo: string,
+    readonly detalhes?: unknown,
+  ) {
+    super(codigo);
+    this.name = "ErroApi";
+  }
+}
+
+type Pedido = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
+
+async function chamada<T>(token: string, caminho: string, pedido: Pedido = {}): Promise<T> {
+  const resposta = await fetch(caminho, {
+    ...pedido,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(pedido.body === undefined ? {} : { "content-type": "application/json" }),
+      ...pedido.headers,
+    },
+  });
+  if (!resposta.ok) {
+    const corpo = (await resposta.json().catch(() => null)) as { erro?: string; detalhes?: unknown } | null;
+    throw new ErroApi(resposta.status, corpo?.erro ?? "erro_interno", corpo?.detalhes);
+  }
+  return (resposta.status === 204 ? undefined : await resposta.json()) as T;
+}
+
+export const tzLocal = (): number => -new Date().getTimezoneOffset();
+
+export const api = {
+  meta: (token: string) => chamada<{ schema: number; agora: string }>(token, "/v1/meta"),
+  sincronizar: (token: string, since?: string) =>
+    chamada<EstadoServidor>(token, `/v1/sync${since === undefined ? "" : `?since=${encodeURIComponent(since)}`}`),
+  criar: (token: string, corpo: TarefaCriacao) => chamada<Tarefa>(token, "/v1/tasks", { method: "POST", body: JSON.stringify(corpo) }),
+  editar: (token: string, id: string, corpo: TarefaPatch) =>
+    chamada<Tarefa>(token, `/v1/tasks/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  concluir: (token: string, id: string, tz: number) => chamada<Tarefa>(token, `/v1/tasks/${id}/complete?tz=${tz}`, { method: "POST" }),
+  reabrir: (token: string, id: string) => chamada<Tarefa>(token, `/v1/tasks/${id}/reopen`, { method: "POST" }),
+  excluir: (token: string, id: string) => chamada<void>(token, `/v1/tasks/${id}`, { method: "DELETE" }),
+};
