@@ -156,44 +156,7 @@ public extension Repositorio {
     }
 
     func habitosDoDia(_ dia: String, offsetMin: Int) async throws -> [HabitoDoDia] {
-        guard let numero = DiaLocal.numero(dia) else { return [] }
-        let diaSemana = (numero + 4) % 7
-        return try await banco.escritor.read { db in
-            let vivos = try Habito.fetchAll(db, sql: "SELECT * FROM habits WHERE deleted_at IS NULL AND archived = 0 ORDER BY rowid")
-            var saida: [HabitoDoDia] = []
-            for habito in vivos {
-                guard let regra = Frequencia(habito.frequency) else { continue }
-                let checks = try HabitoCheck.fetchAll(db, sql: "SELECT * FROM habit_checks WHERE habit_id = ? AND deleted_at IS NULL ORDER BY day", arguments: [habito.id])
-                let dias = Set(checks.map(\.day))
-                guard regra.cabe(noDia: diaSemana, dia: dia, ultimoCheck: checks.last?.day) else { continue }
-                let feito = dias.contains(dia)
-                saida.append(HabitoDoDia(habito: habito, feito: feito, serie: regra == .diaria ? serie(dias, aPartirDe: dia, feito: feito) : nil))
-            }
-            return saida
-        }
-    }
-
-    private func serie(_ dias: Set<String>, aPartirDe dia: String, feito: Bool) -> Int {
-        guard var atual = DiaLocal.numero(dia) else { return 0 }
-        if !feito {
-            while let texto = textoDoDia(atual), !dias.contains(texto) {
-                atual -= 1
-                if DiaLocal.numero(dia)! - atual > 4_000 { return 0 }
-            }
-            guard dias.contains(textoDoDia(atual) ?? "") else { return 0 }
-        }
-        var total = 0
-        while let texto = textoDoDia(atual), dias.contains(texto) {
-            total += 1
-            atual -= 1
-        }
-        return total
-    }
-
-    private func textoDoDia(_ numero: Int) -> String? {
-        let c = civilDeDias(Int64(numero))
-        guard dataValida(c.ano, c.mes, c.dia) else { return nil }
-        return String(format: "%04d-%02d-%02d", c.ano, c.mes, c.dia)
+        try await banco.escritor.read { db in try Vistas.habitosDoDia(db, dia: dia).filter(\.cabe) }
     }
 
     @discardableResult

@@ -30,6 +30,7 @@ struct Console: View {
                 } else {
                     switch loja.aba {
                     case .hoje: HojeTela()
+                    case .habitos: HabitosTela()
                     case .inbox: InboxTela()
                     case .areas: AreasTela()
                     case .ajustes: AjustesTela()
@@ -42,12 +43,15 @@ struct Console: View {
 
             VStack(spacing: 10) {
                 if let aviso = loja.aviso { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                if loja.aba == .hoje || loja.aba == .inbox { CapturaBarra() }
+                if loja.aba == .hoje || loja.aba == .habitos || loja.aba == .inbox { CapturaBarra(habitos: loja.aba == .habitos) }
                 BarraAbas()
             }
             .background(alignment: .bottom) {
                 LinearGradient(colors: [p.fundo.opacity(0), p.fundo], startPoint: .top, endPoint: .init(x: 0.5, y: 0.25)).ignoresSafeArea()
             }
+        }
+        .sheet(item: Binding(get: { loja.habito(loja.focoHabito) }, set: { loja.focoHabito = $0?.id })) { h in
+            FocoHabito(h: h).environment(loja).environment(\.paleta, p).presentationBackground(p.fundo).presentationDragIndicator(.visible)
         }
         .animation(.smooth(duration: 0.3), value: loja.aba)
         .sheet(item: Binding(get: { loja.tarefa(loja.foco) }, set: { loja.foco = $0?.id })) { t in
@@ -64,6 +68,7 @@ struct BarraAbas: View {
     var body: some View {
         HStack(spacing: 0) {
             item(.hoje, "hoje", "calendar")
+            item(.habitos, "hábitos", "repeat", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
             item(.inbox, "inbox", "tray", bolha: loja.painel.inbox.count)
             item(.areas, "áreas", "square.grid.2x2")
             item(.ajustes, "ajustes", "slider.horizontal.3")
@@ -73,7 +78,7 @@ struct BarraAbas: View {
         .background(p.fundo)
     }
 
-    private func item(_ aba: Aba, _ rotulo: String, _ icone: String, bolha: Int = 0) -> some View {
+    private func item(_ aba: Aba, _ rotulo: String, _ icone: String, bolha: Int = 0, bolhaId: String = "bolha-inbox") -> some View {
         let ativa = loja.aba == aba
         return Button { loja.aba = aba } label: {
             VStack(spacing: 5) {
@@ -82,7 +87,7 @@ struct BarraAbas: View {
                         if bolha > 0 {
                             Text(String(format: "%02d", bolha)).font(Fonte.mono(8.5, .bold)).foregroundStyle(p.noAcento)
                                 .padding(.horizontal, 3).frame(minWidth: 16, minHeight: 14).background(p.acento).offset(x: 14, y: -7)
-                                .contentTransition(.numericText()).accessibilityIdentifier("bolha-inbox")
+                                .contentTransition(.numericText()).accessibilityIdentifier(bolhaId)
                         }
                     }
                 Text(rotulo).rotulo(p, cor: ativa ? p.texto : p.dim, tamanho: 9.5)
@@ -132,24 +137,25 @@ struct AvisoBarra: View {
 struct CapturaBarra: View {
     @Environment(Loja.self) private var loja
     @Environment(\.paleta) private var p
+    var habitos = false
     @State private var texto = ""
     @State private var confirmacao: String?
     @State private var ok = false
     @FocusState private var focado: Bool
 
     var body: some View {
-        let c = texto.isEmpty ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
+        let c = texto.isEmpty || habitos ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
         HStack(spacing: 10) {
             Text(">").font(Fonte.mono(14, .bold)).foregroundStyle(p.acento)
             ZStack(alignment: .leading) {
                 Text(espelho(c)).font(Fonte.mono(14, .medium)).lineLimit(1).allowsHitTesting(false)
-                TextField("", text: $texto, prompt: Text("anota \"…\"").foregroundStyle(p.dim))
+                TextField("", text: $texto, prompt: Text(habitos ? "novo hábito" : "anota \"…\"").foregroundStyle(p.dim))
                     .font(Fonte.mono(14, .medium)).foregroundStyle(.clear).tint(p.acento)
                     .focused($focado).submitLabel(.done).autocorrectionDisabled()
                     .onSubmit { enviar() }
                     .onChange(of: texto) { confirmacao = nil }
                     .accessibilityIdentifier("captura")
-                    .accessibilityLabel("Capturar tarefa")
+                    .accessibilityLabel(habitos ? "Criar hábito" : "Capturar tarefa")
             }
             if let rotulo = confirmacao ?? c.flatMap(rotuloData) {
                 Text(rotulo).font(Fonte.mono(9.5, .bold)).tracking(1.1).textCase(.uppercase)
@@ -188,9 +194,15 @@ struct CapturaBarra: View {
         let bruto = texto.trimmingCharacters(in: .whitespaces)
         guard !bruto.isEmpty else { focado = false; return }
         Task {
-            guard let t = await loja.capturar(bruto) else { return }
-            texto = ""
-            confirmacao = t.inbox ? "✓ inbox" : "✓ hoje\(horaLocal(t.dueAt).map { " · \($0)" } ?? "")"
+            if habitos {
+                guard await loja.criarHabito(bruto) else { return }
+                texto = ""
+                confirmacao = "✓ hábito"
+            } else {
+                guard let t = await loja.capturar(bruto) else { return }
+                texto = ""
+                confirmacao = t.inbox ? "✓ inbox" : "✓ hoje\(horaLocal(t.dueAt).map { " · \($0)" } ?? "")"
+            }
             ok = true
             focado = true
             try? await Task.sleep(for: .milliseconds(700))

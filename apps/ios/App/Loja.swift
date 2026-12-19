@@ -24,7 +24,7 @@ struct Aviso: Identifiable {
 }
 
 enum Aba: String, CaseIterable {
-    case hoje, inbox, areas, ajustes
+    case hoje, habitos, inbox, areas, ajustes
 }
 
 @MainActor
@@ -35,6 +35,7 @@ final class Loja {
     private(set) var conexao: Conexao?
     var aba: Aba = .hoje
     var foco: Tarefa.ID?
+    var focoHabito: Habito.ID?
     var aviso: Aviso?
     var paleta: Paleta
     var ilha: String?
@@ -255,6 +256,73 @@ final class Loja {
             acenderIlha("✓ concluída")
             avisar("✓", "tarefa concluída") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
         }
+    }
+
+    private func diaAtual() -> String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
+
+    private func avisarCheck(_ h: Habito, feito: Bool, serie: Int) {
+        let posterior = { [weak self] (marcar: Bool) in
+            self?.agir { [weak self] in
+                guard let self else { return }
+                if marcar { try await self.repo.marcar(h.id, dia: self.diaAtual()) } else { try await self.repo.desmarcar(h.id, dia: self.diaAtual()) }
+            }
+        }
+        avisar("✓", feito ? "feito · série de \(serie)" : "desmarcado") { posterior(!feito) }
+    }
+
+    func alternarHabito(_ linha: HabitoDoDia) {
+        let h = linha.habito, dia = diaAtual()
+        agir { [self] in
+            if linha.feito {
+                try await repo.desmarcar(h.id, dia: dia)
+                avisarCheck(h, feito: false, serie: linha.serie)
+                return
+            }
+            try await repo.marcar(h.id, dia: dia)
+            let serie = (try? await banco.escritor.read { db in try Vistas.habitosDoDia(db, dia: dia).first { $0.id == h.id }?.serie }) ?? 1
+            acenderIlha("✓ feito")
+            avisarCheck(h, feito: true, serie: serie)
+        }
+    }
+
+    func criarHabito(_ texto: String) async -> Bool {
+        let limpo = texto.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: #"^(anota|>)\s+"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'"))
+            .trimmingCharacters(in: .whitespaces)
+        guard (try? await repo.criarHabito(titulo: limpo)) != nil else { return false }
+        acenderIlha("✓ hábito criado")
+        sincronizarEmBreve()
+        return true
+    }
+
+    func salvarHabito(_ h: Habito, titulo: String, notas: String, frequencia: Frequencia, areaId: String?) {
+        let titulo = titulo.trimmingCharacters(in: .whitespaces)
+        guard !titulo.isEmpty, titulo != h.title || notas != h.notes || frequencia.texto != h.frequency || areaId != h.areaId else { return }
+        agir { [self] in try await repo.editarHabito(h.id, titulo: titulo, notas: notas, frequencia: frequencia, areaId: .some(areaId)) }
+    }
+
+    func arquivarHabito(_ h: Habito) {
+        agir { [self] in
+            let novo = try await repo.editarHabito(h.id, arquivar: !h.archived)
+            avisar(novo.archived ? "×" : "↩", novo.archived ? "hábito arquivado" : "hábito reaberto") { [weak self] in
+                self?.agir { try await self?.repo.editarHabito(h.id, arquivar: h.archived) }
+            }
+        }
+    }
+
+    func excluirHabito(_ h: Habito) {
+        agir { [self] in
+            try await repo.excluirHabito(h.id)
+            if focoHabito == h.id { focoHabito = nil }
+            avisar("×", "hábito apagado")
+        }
+    }
+
+    func habito(_ id: Habito.ID?) -> Habito? {
+        guard let id else { return nil }
+        return (painel.habitos.first { $0.id == id })?.habito
+            ?? (try? banco.escritor.read { try Habito.fetchOne($0, key: id) })
     }
 
     func adiar(_ t: Tarefa) {

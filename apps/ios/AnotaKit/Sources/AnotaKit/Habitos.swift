@@ -110,22 +110,64 @@ public enum Frequencia: Hashable, Sendable {
         }
     }
 
-    public func cabe(noDia diaSemana: Int, dia: String, ultimoCheck: String?) -> Bool {
+    public var rotulo: String {
+        switch self {
+        case .diaria: "diária"
+        case let .semanal(dias): dias.sorted().map { ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][$0] }.joined(separator: " ")
+        case let .intervalo(n): "a cada \(n) dias"
+        }
+    }
+
+    public var passo: Int {
+        switch self {
+        case .diaria: 1
+        case .semanal: 7
+        case let .intervalo(n): n
+        }
+    }
+
+    public func cabe(noDia diaSemana: Int, dia: String, checks: [String]) -> Bool {
         switch self {
         case .diaria: return true
         case let .semanal(dias): return dias.contains(diaSemana)
         case let .intervalo(n):
-            guard let ultimoCheck, let decorridos = diasEntre(ultimoCheck, dia) else { return true }
+            if checks.contains(dia) { return true }
+            guard let ultimoCheck = checks.filter({ $0 < dia }).max(), let decorridos = diasEntre(ultimoCheck, dia) else { return true }
             return decorridos >= n
         }
+    }
+
+    public func serie(dia: String, checks: [String]) -> Int {
+        let dias = Set(checks)
+        var atual = dia
+        if !dias.contains(atual) {
+            guard let anterior = DiaLocal.somar(atual, -passo) else { return 0 }
+            atual = anterior
+            guard dias.contains(atual) else { return 0 }
+        }
+        var total = 0
+        while dias.contains(atual) {
+            total += 1
+            guard let anterior = DiaLocal.somar(atual, -passo) else { break }
+            atual = anterior
+        }
+        return total
     }
 }
 
 public struct HabitoDoDia: Equatable, Sendable, Identifiable {
     public var habito: Habito
     public var feito: Bool
-    public var serie: Int?
+    public var serie: Int
+    public var cabe: Bool
     public var id: String { habito.id }
+
+    public init(habito: Habito, feito: Bool, serie: Int, cabe: Bool) {
+        self.habito = habito
+        self.feito = feito
+        self.serie = serie
+        self.cabe = cabe
+    }
 }
 
 public enum DiaLocal {
@@ -139,6 +181,12 @@ public enum DiaLocal {
         guard t.count == 10, t[4] == 45, t[7] == 45 else { return nil }
         guard let ano = Int(dia.prefix(4)), let mes = Int(dia.dropFirst(5).prefix(2)), let dia = Int(dia.suffix(2)), dataValida(ano, mes, dia) else { return nil }
         return (ano, mes, dia)
+    }
+
+    public static func somar(_ dia: String, _ dias: Int) -> String? {
+        guard let numero = numero(dia) else { return nil }
+        let c = civilDeDias(Int64(numero + dias))
+        return String(format: "%04d-%02d-%02d", c.ano, c.mes, c.dia)
     }
 
     public static func numero(_ dia: String) -> Int? {

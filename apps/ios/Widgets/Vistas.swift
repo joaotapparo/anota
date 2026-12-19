@@ -251,3 +251,81 @@ struct InboxWidget: Widget {
             .supportedFamilies([.accessoryCircular])
     }
 }
+
+struct HabitosVista: View {
+    @Environment(\.widgetFamily) private var familiaDoSistema
+    let e: Entrada
+    var familiaFixa: WidgetFamily? = nil
+    private var familia: WidgetFamily { familiaFixa ?? familiaDoSistema }
+
+    var body: some View {
+        let p = e.paleta, hs = e.resumo.habitos, feitas = hs.filter(\.feito).count
+        Group {
+            switch familia {
+            case .systemMedium: medio(p, hs, feitas)
+            default: pequeno(p, hs, feitas)
+            }
+        }
+        .containerBackground(p.fundo, for: .widget)
+        .widgetURL(URL(string: "anota://habitos"))
+    }
+
+    private func pequeno(_ p: Paleta, _ hs: [HabitoDoDia], _ feitas: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            RotuloWidget(texto: "hábitos", direita: "\(feitas)/\(hs.count)", p: p)
+            if hs.isEmpty { Spacer(minLength: 0); vazio(p); Spacer(minLength: 0) }
+            ForEach(hs.prefix(3)) { LinhaHabitoWidget(h: $0, p: p) }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func medio(_ p: Paleta, _ hs: [HabitoDoDia], _ feitas: Int) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            RotuloWidget(texto: "anota · hábitos", direita: "\(feitas)/\(hs.count)", p: p)
+            SegmentosWidget(feitas: feitas, total: hs.count, p: p)
+            if hs.isEmpty { vazio(p) }
+            ForEach(hs.prefix(6)) { LinhaHabitoWidget(h: $0, p: p) }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func vazio(_ p: Paleta) -> some View {
+        Text("nenhum hábito hoje.").font(Fonte.mono(11)).foregroundStyle(p.dim)
+    }
+}
+
+struct LinhaHabitoWidget: View {
+    let h: HabitoDoDia
+    let p: Paleta
+    private var dia: String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(intent: AlternarHabito(id: h.id, dia: dia)) {
+                ZStack {
+                    Rectangle().fill(h.feito ? p.ok : .clear).frame(width: 16, height: 16)
+                        .overlay(Rectangle().stroke(h.feito ? p.ok : p.linha2, lineWidth: 1.5))
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(p.fundo).opacity(h.feito ? 1 : 0)
+                }
+                .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(h.feito ? "Desmarcar" : "Marcar") \(h.habito.title)")
+            .accessibilityIdentifier("widget-habito-caixa-\(h.id)")
+            Text(h.habito.title).font(Fonte.mono(12)).foregroundStyle(h.feito ? p.dim : p.texto).lineLimit(1)
+            Spacer(minLength: 4)
+            if h.serie > 0 {
+                Text("↑ \(h.serie)").font(Fonte.mono(10, .medium)).foregroundStyle(p.acento).monospacedDigit()
+            }
+        }
+    }
+}
+
+struct HabitosWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "habitos", provider: Provedor()) { HabitosVista(e: $0) }
+            .configurationDisplayName("Hábitos")
+            .description("Os hábitos de hoje. Toque na caixa para marcar.")
+            .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}

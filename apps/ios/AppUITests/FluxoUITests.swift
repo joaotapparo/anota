@@ -95,6 +95,29 @@ final class FluxoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Concluir ligar para o banco"].firstMatch.exists)
     }
 
+    func testHabitoCriarMarcarEDesmarcar() {
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "habitos"])
+        XCTAssertTrue(app.buttons["aba-habitos"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["aba-habitos"].isSelected)
+        XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/0")
+
+        capturar(app, "meditar")
+        let linha = app.descendants(matching: .any)["habito"].firstMatch
+        XCTAssertTrue(linha.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["meditar"].exists)
+        XCTAssertEqual(linha.value as? String, "aberto")
+        XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/1")
+        XCTAssertEqual(app.staticTexts["bolha-habitos"].label, "01")
+
+        linha.buttons["habito-caixa"].tap()
+        esperar(linha, "value == 'feito'")
+        XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "1/1")
+
+        linha.buttons["habito-caixa"].tap()
+        esperar(linha, "value == 'aberto'")
+        XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/1")
+    }
+
     private func sincrono(_ pedido: URLRequest) -> (Data, URLResponse)? {
         var resultado: (Data, URLResponse)?
         let feito = expectation(description: "servidor")

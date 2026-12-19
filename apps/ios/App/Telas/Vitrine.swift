@@ -22,6 +22,8 @@ struct Vitrine: View {
                 moldura(338, 158) { HojeVista(e: e, familiaFixa: .systemMedium) }
                 moldura(338, 72, claro: true) { BloqueioVista(e: e, familiaFixa: .accessoryRectangular) }
                 moldura(338, 354) { HojeVista(e: e, familiaFixa: .systemLarge) }
+                moldura(158, 158) { HabitosVista(e: e, familiaFixa: .systemSmall) }
+                moldura(338, 158) { HabitosVista(e: e, familiaFixa: .systemMedium) }
             }
             .padding(20)
         }
@@ -34,6 +36,7 @@ struct Vitrine: View {
         r.feitas = loja.painel.hoje.feitas.count
         r.total = loja.painel.hoje.total
         r.inbox = loja.painel.inbox.count
+        r.habitos = loja.painel.habitos
         return r
     }
 

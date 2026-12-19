@@ -61,6 +61,49 @@ struct ParidadeTests {
     }
 }
 
+private struct CasosHabitos: Decodable {
+    struct Frequencia: Decodable { let texto: String; let rotulo: String }
+    struct Dia: Decodable { let ms: Int64; let offsetMin: Int; let dia: String }
+    struct Caso: Decodable {
+        let frequencia: String
+        let dia: String
+        let checks: [String]
+        let cabe: Bool
+        let serie: Int
+    }
+    let frequencias: [Frequencia]
+    let dias: [Dia]
+    let casos: [Caso]
+}
+
+@Suite("Paridade dos hábitos com packages/shared")
+struct ParidadeHabitosTests {
+    @Test("cabe e a série são os mesmos do servidor para cada caso")
+    func casos() throws {
+        let casos: CasosHabitos = try ler("habitos.json")
+        #expect(casos.casos.count >= 20)
+        for caso in casos.casos {
+            let regra = try #require(Frequencia(caso.frequencia), "\(caso.frequencia)")
+            let diaSemana = (DiaLocal.numero(caso.dia)! + 4) % 7
+            #expect(regra.cabe(noDia: diaSemana, dia: caso.dia, checks: caso.checks.sorted()) == caso.cabe, "\(caso.frequencia) \(caso.dia) \(caso.checks)")
+            #expect(regra.serie(dia: caso.dia, checks: caso.checks) == caso.serie, "\(caso.frequencia) \(caso.dia) \(caso.checks)")
+            #expect(regra.serie(dia: caso.dia, checks: caso.checks.sorted()) == caso.serie, "ordem \(caso.frequencia) \(caso.dia)")
+        }
+    }
+
+    @Test("o rótulo curto da frequência é o mesmo do web")
+    func rotulos() throws {
+        let casos: CasosHabitos = try ler("habitos.json")
+        for f in casos.frequencias { #expect(Frequencia(f.texto)?.rotulo == f.rotulo, "\(f.texto)") }
+    }
+
+    @Test("o dia local segue o offset como no servidor")
+    func dias() throws {
+        let casos: CasosHabitos = try ler("habitos.json")
+        for d in casos.dias { #expect(DiaLocal.de(d.ms, offsetMin: d.offsetMin) == d.dia) }
+    }
+}
+
 @Suite("Tempo")
 struct TempoTests {
     let agora = doIso("2026-12-17T15:30:45.678Z")!

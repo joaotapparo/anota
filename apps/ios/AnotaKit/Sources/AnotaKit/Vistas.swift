@@ -13,6 +13,7 @@ public struct Hoje: Equatable, Sendable {
 public struct Painel: Equatable, Sendable {
     public var hoje = Hoje()
     public var inbox: [Tarefa] = []
+    public var habitos: [HabitoDoDia] = []
     public var areas: [Area] = []
     public var projetos: [Projeto] = []
     public var abertasPorArea: [String: Int] = [:]
@@ -46,6 +47,19 @@ public enum Vistas {
         try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE \(vivas) AND status = 'open' AND inbox = 1 ORDER BY created_at DESC, id DESC")
     }
 
+    public static func habitosDoDia(_ db: Database, dia: String) throws -> [HabitoDoDia] {
+        guard let numero = DiaLocal.numero(dia), let desde = DiaLocal.somar(dia, -370) else { return [] }
+        let diaSemana = (numero + 4) % 7
+        let vivos = try Habito.fetchAll(db, sql: "SELECT * FROM habits WHERE \(vivas) AND archived = 0 ORDER BY rowid")
+        var saida: [HabitoDoDia] = []
+        for habito in vivos {
+            guard let regra = Frequencia(habito.frequency) else { continue }
+            let checks = try String.fetchAll(db, sql: "SELECT day FROM habit_checks WHERE habit_id = ? AND deleted_at IS NULL AND day >= ? ORDER BY day", arguments: [habito.id, desde])
+            saida.append(HabitoDoDia(habito: habito, feito: checks.contains(dia), serie: regra.serie(dia: dia, checks: checks), cabe: regra.cabe(noDia: diaSemana, dia: dia, checks: checks)))
+        }
+        return saida.filter(\.cabe) + saida.filter { !$0.cabe }
+    }
+
     public static func daArea(_ db: Database, _ area: String) throws -> [Tarefa] {
         try Tarefa.fetchAll(db, sql: """
             SELECT t.* FROM tasks t LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
@@ -58,6 +72,7 @@ public enum Vistas {
         var p = Painel()
         p.hoje = try hoje(db, agora: agora, offset: offset)
         p.inbox = try inbox(db)
+        p.habitos = try habitosDoDia(db, dia: DiaLocal.de(agora, offsetMin: offset))
         p.areas = try Area.fetchAll(db, sql: "SELECT * FROM areas WHERE \(vivas) ORDER BY sort, name")
         p.projetos = try Projeto.fetchAll(db, sql: "SELECT * FROM projects WHERE \(vivas) AND archived = 0 ORDER BY name")
         for linha in try Row.fetchAll(db, sql: """

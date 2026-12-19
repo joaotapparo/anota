@@ -17,3 +17,29 @@ struct ConcluirTarefa: AppIntent {
         return .result()
     }
 }
+
+struct AlternarHabito: AppIntent {
+    static let title: LocalizedStringResource = "Marcar hábito"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Hábito") var id: String
+    @Parameter(title: "Dia") var dia: String
+
+    init() {}
+    init(id: String, dia: String) {
+        self.id = id
+        self.dia = dia
+    }
+
+    func perform() async throws -> some IntentResult {
+        let repo = Repositorio(banco: try Compartilhado.banco())
+        let feito = try await repo.habitosDoDia(dia, offsetMin: offsetLocal()).first { $0.id == id }?.feito == true
+        if feito {
+            try await repo.desmarcar(id, dia: dia)
+        } else {
+            try await repo.marcar(id, dia: dia)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}

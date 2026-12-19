@@ -45,11 +45,11 @@ struct HabitosTests {
         #expect(Frequencia("daily") == .diaria)
         #expect(Frequencia("weekly:") == nil && Frequencia("weekly:XYZ") == nil && Frequencia("interval:0") == nil)
         #expect(Frequencia.semanal([1, 3, 5]).texto == "weekly:MON,WED,FRI")
-        #expect(Frequencia.semanal([1, 3, 5]).cabe(noDia: 3, dia: dia, ultimoCheck: nil))
-        #expect(!Frequencia.semanal([1, 3, 5]).cabe(noDia: 4, dia: dia, ultimoCheck: nil))
-        #expect(Frequencia.intervalo(3).cabe(noDia: 4, dia: "2026-12-20", ultimoCheck: "2026-12-17"))
-        #expect(!Frequencia.intervalo(3).cabe(noDia: 4, dia: "2026-12-19", ultimoCheck: "2026-12-17"))
-        #expect(Frequencia.intervalo(3).cabe(noDia: 4, dia: dia, ultimoCheck: nil))
+        #expect(Frequencia.semanal([1, 3, 5]).cabe(noDia: 3, dia: dia, checks: []))
+        #expect(!Frequencia.semanal([1, 3, 5]).cabe(noDia: 4, dia: dia, checks: []))
+        #expect(Frequencia.intervalo(3).cabe(noDia: 4, dia: "2026-12-20", checks: ["2026-12-17"]))
+        #expect(!Frequencia.intervalo(3).cabe(noDia: 4, dia: "2026-12-19", checks: ["2026-12-17"]))
+        #expect(Frequencia.intervalo(3).cabe(noDia: 4, dia: dia, checks: []))
     }
 
     @Test("a lista do dia só traz o que cabe na frequência e conta a série dos diários")
@@ -67,7 +67,7 @@ struct HabitosTests {
         let lista = try await a.repo.habitosDoDia("2026-12-17", offsetMin: -180)
         #expect(lista.map(\.habito.title) == ["lavar louça", "lavar roupa"])
         #expect(lista.map(\.feito) == [true, true])
-        #expect(lista.map(\.serie) == [3, nil])
+        #expect(lista.map(\.serie) == [3, 1])
 
         let segunda = try await a.repo.habitosDoDia("2026-12-14", offsetMin: -180)
         #expect(segunda.map(\.habito.title) == ["lavar louça"])
@@ -76,11 +76,83 @@ struct HabitosTests {
         #expect(domingo.map(\.habito.title) == ["lavar louça", "café da manhã"])
         #expect(domingo.map(\.feito) == [false, false])
         let sabado = try await a.repo.habitosDoDia("2026-12-19", offsetMin: -180)
-        #expect(sabado.map(\.serie) == [3])
+        #expect(sabado.map(\.serie) == [0])
 
         let todos = try await a.repo.habitos()
         #expect(todos.count == 4)
         #expect(try await a.repo.habitosDoDia("2026-13-01", offsetMin: -180).isEmpty)
+    }
+
+    @Test("marcar um hábito por intervalo no próprio dia não o tira do dia")
+    func intervaloNoDia() async throws {
+        let a = try Ambiente()
+        let h = try await a.repo.criarHabito(titulo: "mudar lençol", frequencia: .intervalo(3))
+        try await a.repo.marcar(h.id, dia: "2026-12-15")
+        #expect(try await a.repo.habitosDoDia(dia, offsetMin: -180).isEmpty)
+        try await a.repo.marcar(h.id, dia: dia)
+        let lista = try await a.repo.habitosDoDia(dia, offsetMin: -180)
+        #expect(lista.map(\.feito) == [true] && lista.map(\.serie) == [1])
+        #expect(Frequencia.intervalo(3).cabe(noDia: 4, dia: "2026-12-20", checks: ["2026-12-15", "2026-12-18"]) == false)
+    }
+
+    @Test("a vista do dia traz os que cabem primeiro, com cabe e a série de todo tipo")
+    func vistaDoDia() async throws {
+        let a = try Ambiente()
+        let diaria = try await a.repo.criarHabito(titulo: "lavar louça")
+        let semanal = try await a.repo.criarHabito(titulo: "lavar roupa", frequencia: .semanal([4, 5]))
+        let fora = try await a.repo.criarHabito(titulo: "café da manhã", frequencia: .semanal([0]))
+        let intervalo = try await a.repo.criarHabito(titulo: "mudar lençol", frequencia: .intervalo(2))
+        for d in ["2026-12-15", "2026-12-16", "2026-12-17"] { try await a.repo.marcar(diaria.id, dia: d) }
+        try await a.repo.marcar(semanal.id, dia: "2026-12-11")
+        try await a.repo.marcar(semanal.id, dia: dia)
+        try await a.repo.marcar(intervalo.id, dia: "2026-12-13")
+        try await a.repo.marcar(intervalo.id, dia: "2026-12-15")
+        try await a.repo.excluirHabito(fora.id)
+
+        let lista = try await a.banco.escritor.read { try Vistas.habitosDoDia($0, dia: dia) }
+        #expect(lista.map(\.habito.title) == ["lavar louça", "lavar roupa", "mudar lençol"])
+        #expect(lista.map(\.cabe) == [true, true, true])
+        #expect(lista.map(\.feito) == [true, true, false])
+        #expect(lista.map(\.serie) == [3, 1, 2])
+
+        let sabado = try await a.banco.escritor.read { try Vistas.habitosDoDia($0, dia: "2026-12-19") }
+        #expect(sabado.map(\.habito.title) == ["lavar louça", "mudar lençol", "lavar roupa"])
+        #expect(sabado.map(\.cabe) == [true, true, false])
+        #expect(sabado.map(\.serie) == [0, 0, 0])
+        #expect(try await a.repo.habitosDoDia("2026-12-19", offsetMin: -180).map(\.habito.title) == ["lavar louça", "mudar lençol"])
+        #expect(try await a.banco.escritor.read { try Vistas.habitosDoDia($0, dia: "2026-13-01") }.isEmpty)
+    }
+
+    @Test("a vista só lê os checks dos últimos 370 dias e ignora os desmarcados")
+    func limiteDeChecks() async throws {
+        let a = try Ambiente()
+        let h = try await a.repo.criarHabito(titulo: "diário")
+        for d in 1...370 { try await a.repo.marcar(h.id, dia: DiaLocal.somar(dia, -d)!) }
+        try await a.repo.marcar(h.id, dia: dia)
+        let tudo = (1...370).map { DiaLocal.somar(dia, -$0)! } + [dia]
+        #expect(Frequencia.diaria.serie(dia: dia, checks: tudo) == 371)
+
+        try await a.repo.marcar(h.id, dia: DiaLocal.somar(dia, -371)!)
+        #expect(Frequencia.diaria.serie(dia: dia, checks: tudo + [DiaLocal.somar(dia, -371)!]) == 372)
+        #expect(try await a.banco.escritor.read { try Vistas.habitosDoDia($0, dia: dia).map(\.serie) } == [371])
+
+        try await a.repo.desmarcar(h.id, dia: DiaLocal.somar(dia, -1)!)
+        #expect(try await a.banco.escritor.read { try Vistas.habitosDoDia($0, dia: dia).map(\.serie) } == [1])
+    }
+
+    @Test("o painel traz os hábitos do dia de hoje")
+    func painel() async throws {
+        let a = try Ambiente()
+        a.tempo.ms = doIso("2026-12-17T11:00:00.000Z")!
+        let h = try await a.repo.criarHabito(titulo: "lavar louça")
+        try await a.repo.criarHabito(titulo: "domingo", frequencia: .semanal([0]))
+        let painel = try await a.banco.escritor.read { try Vistas.painel($0, agora: a.tempo.ms, offset: -180) }
+        #expect(painel.habitos.map(\.habito.title) == ["lavar louça", "domingo"])
+        #expect(painel.habitos.map(\.feito) == [false, false] && painel.habitos.map(\.cabe) == [true, false])
+        #expect(painel.habitos[0].habito == h)
+        try await a.repo.marcar(h.id, dia: dia)
+        let depois = try await a.banco.escritor.read { try Vistas.painel($0, agora: a.tempo.ms, offset: -180) }
+        #expect(depois.habitos != painel.habitos && depois.habitos.map(\.serie) == [1, 0])
     }
 
     @Test("editar e excluir em cascata, tudo marcado na fila")
