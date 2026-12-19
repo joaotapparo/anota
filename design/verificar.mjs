@@ -88,6 +88,8 @@ const MOCKUPS = {
     tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
     foco: FOCO,
     aposCapturar: { nome: "o aviso da captura oferece desfazer", condicao: `!document.querySelector("#aviso").hidden && /capturada/.test(document.querySelector("#aviso").textContent) && !!document.querySelector("#aviso button")` },
+    entrarEm: "tarefas",
+    aposVista: { nome: "trocar de vista mantém o módulo tarefas aceso", condicao: `document.querySelector('#modulos .aba.is-ativa')?.dataset.modulo === "tarefas"` },
   },
   Palco: {
     pasta: "r3", linha: ".tarefa",
@@ -124,6 +126,11 @@ async function bateria(nome, m) {
   };
   const assentar = () => esperar("window.Anota && Anota.pendentes === 0", 8000);
   try {
+    if (m.entrarEm) {
+      await esperar(`window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden`, 10000);
+      await aba.clicar(`#modulos [data-modulo="${m.entrarEm}"]`);
+      await esperar(`document.querySelector("#tituloTexto").textContent === "hoje" && document.querySelector("#modulos .aba.is-ativa")?.dataset.modulo === ${JSON.stringify(m.entrarEm)}`, 4000);
+    }
     ok("abertura concluída", (await esperar(`window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1"`, 10000)) && (await assentar()));
     // Regressão 17/12/2026: a linha de destaque do bloco de foco voltava a largura zero depois da animação.
     if (m.foco) ok("o bloco de foco mostra uma tarefa ao abrir", (await esperar(`!!${m.foco} && getComputedStyle(document.querySelector("#focoCorpo")).opacity === "1"`, 4000)) && (await esperar(`(() => { const l = document.querySelector("#focoCorpo .foco-linha"); return !l || getComputedStyle(l).transform !== "matrix(0, 0, 0, 1, 0, 0)"; })()`, 4000)));
@@ -150,6 +157,7 @@ async function bateria(nome, m) {
 
     await aba.clicar(m.vista("inbox"));
     ok("vista inbox com 5 tarefas", (await esperar(`document.querySelectorAll(${sel(m.linha)}).length === 5 && document.querySelector(${sel(m.titulo)}).textContent === "inbox"`, 4000)) && (await assentar()), String(await conta()));
+    if (m.aposVista) ok(m.aposVista.nome, await js(m.aposVista.condicao), String(await js(m.aposVista.condicao)));
     ok("aba mostra a contagem da inbox", await texto('[data-conta="inbox"]') === "05", await texto('[data-conta="inbox"]'));
 
     await aba.clicar('[data-mover="i1"][data-destino="trabalho"]');
@@ -501,7 +509,9 @@ async function bateriaHabitos(pasta = "r7") {
   const noFoco = async seletor => { await esperar(`!document.querySelector("#focoCorpo").inert && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity) && !!document.querySelector(${JSON.stringify("#focoCorpo " + seletor)})`, 6000); await aba.clicar(`#focoCorpo ${seletor}`); };
   const naLista = async id => { await esperar(`document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity) && !!document.querySelector('.tarefa[data-id="${id}"] .titulo-tarefa')`, 6000); await aba.clicar(`.tarefa[data-id="${id}"] .titulo-tarefa`); await esperar(`!document.querySelector("#focoCorpo").inert && !!document.querySelector('#focoCorpo [data-concluir="${id}"], #focoCorpo [data-reabrir="${id}"]')`, 5000); };
   try {
-    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000) && (await js('estado.modulo === "tarefas" && document.querySelector("#semana").hidden && !document.querySelector("#trilho").hidden')));
+    const pronta = await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000);
+    if (pasta === "r9") await confere("abertura concluída no início", pronta && (await js('estado.modulo === "inicio" && !document.querySelector("#semana").hidden && document.querySelector("#trilho").hidden && document.querySelector("#abas").hidden')));
+    else await confere("abertura concluída no módulo de tarefas", pronta && (await js('estado.modulo === "tarefas" && document.querySelector("#semana").hidden && !document.querySelector("#trilho").hidden')));
 
     await aba.clicar('#modulos [data-modulo="habitos"]');
     await confere("hábitos troca o módulo, esconde as áreas e mostra a semana", await esperar('document.querySelectorAll("#grupos .tarefa.habito").length > 0 && !document.querySelector("#semana").hidden', 4000) && (await js('document.querySelector("#trilho").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && document.querySelector(".app").classList.contains("m-habitos") && document.querySelector("#modulos .aba.is-ativa").dataset.modulo === "habitos"')));
@@ -628,7 +638,9 @@ async function bateriaAgua(pasta = "r8") {
   const escrever = valor => js(`(() => { const c = document.activeElement; c.value = ${JSON.stringify(valor)}; return true; })()`);
   const ativo = () => js("document.activeElement.getAttribute('aria-label')");
   try {
-    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000) && (await js('estado.modulo === "tarefas" && document.querySelector("#faixaAgua").hidden && document.querySelector("#atalhosAgua").hidden')));
+    const pronta = await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000);
+    if (pasta === "r9") await confere("abertura concluída no início", pronta && (await js('estado.modulo === "inicio" && !document.querySelector("#semana").hidden && document.querySelector("#trilho").hidden && document.querySelector("#abas").hidden')));
+    else await confere("abertura concluída no módulo de tarefas", pronta && (await js('estado.modulo === "tarefas" && document.querySelector("#faixaAgua").hidden && document.querySelector("#atalhosAgua").hidden')));
 
     await aba.clicar('#modulos [data-modulo="agua"]');
     await confere("água troca o módulo, esconde as vistas e mostra a semana", await esperar('!document.querySelector("#semana").hidden && !document.querySelector("#faixaAgua").hidden && !document.querySelector("#atalhosAgua").hidden', 4000) && (await js('estado.modulo === "agua" && document.querySelector("#trilho").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && document.querySelector("#modulos .aba.is-ativa").dataset.modulo === "agua" && document.querySelectorAll("#atalhosAgua [data-ml]").length === 3')));
@@ -719,7 +731,9 @@ async function bateriaDinheiro(pasta = "r8") {
   const escrever = valor => js(`(() => { const c = document.activeElement; c.value = ${JSON.stringify(valor)}; return true; })()`);
   const enter = () => aba.tecla("Enter", "Enter", 13, "\r");
   try {
-    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000));
+    const pronta = await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000);
+    if (pasta === "r9") await confere("abertura concluída no início", pronta && (await js('estado.modulo === "inicio" && !document.querySelector("#semana").hidden && document.querySelector("#trilho").hidden && document.querySelector("#abas").hidden')));
+    else await confere("abertura concluída no módulo de tarefas", pronta);
 
     await aba.clicar('#modulos [data-modulo="dinheiro"]');
     await confere("dinheiro troca o módulo e mostra as sub-abas no lugar das vistas", await esperar('!document.querySelector("#resumo").hidden && !document.querySelector("#subAbas").hidden', 4000) && (await js('estado.modulo === "dinheiro" && estado.sub === "mes" && document.querySelector("#trilho").hidden && document.querySelector("#semana").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && [...document.querySelectorAll("#subAbas .aba-t")].map(b => b.textContent).join(" ") === "mês metas recorrentes" && !document.querySelector("#barraDinheiro").hidden')));
@@ -821,6 +835,104 @@ async function bateriaDinheiro(pasta = "r8") {
   }
 }
 
+// Rodada 9: o Início. Contas calculadas à mão sobre a amostra, com o relógio em sexta 18/12/2026 às 10:00.
+async function bateriaInicio() {
+  console.log("\n— Início —");
+  const aba = await abrir("file://" + path.join(aqui, "r9", "index.html"), { data: "2026-12-18T10:00:00" });
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const texto = seletor => js(`document.querySelector(${JSON.stringify(seletor)})?.textContent ?? null`);
+  const conta = seletor => js(`document.querySelectorAll(${JSON.stringify(seletor)}).length`);
+  const ns = () => js(`JSON.stringify([...document.querySelectorAll(".painel-topo .n")].map(n => n.textContent))`);
+  const calmo = () => esperar('document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity)', 6000);
+  const confere = async (nome, passou, detalhe) => ok(nome, passou, passou ? "" : (detalhe ?? String(await estado())));
+  const estado = () => js(`JSON.stringify({ modulo: estado.modulo, sel: estado.sel, titulo: document.querySelector("#tituloTexto").textContent, sobre: document.querySelector("#sobrelinha").textContent, andamento: document.querySelector("#andamento").textContent, ns: [...document.querySelectorAll(".painel-topo .n")].map(n => n.textContent), foco: document.querySelector("#focoCorpo .foco-titulo")?.textContent, aviso: document.querySelector("#aviso").hidden ? null : document.querySelector("#aviso").textContent })`);
+  const desfazer = async () => { await dormir(650); await aba.clicar("#aviso button"); await esperar('document.querySelector("#aviso").hidden', 2000); };
+  const irInicio = async () => { await aba.clicar('#modulos [data-modulo="inicio"]'); await esperar('estado.modulo === "inicio"', 4000); };
+  const capturar = async comando => { await aba.clicar("#entrada"); await aba.digitar(comando); await aba.tecla("Enter", "Enter", 13, "\r"); };
+  try {
+    await confere("abertura concluída no início", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000) && (await esperar('estado.modulo === "inicio" && !document.querySelector("#semana").hidden && document.querySelector("#trilho").hidden && document.querySelector("#abas").hidden && document.querySelector("#subabas").hidden && document.querySelector("#grupos").hidden && !document.querySelector("#inicio").hidden', 4000)));
+    await confere("a barra tem cinco módulos com o início aceso", (await conta("#modulos .aba")) === 5 && (await js('document.querySelector("#modulos .aba.is-ativa")?.dataset.modulo === "inicio"')));
+    await confere("a grade do início tem sete dias e quatro painéis", (await conta(".semana-celula")) === 7 && (await conta(".painel-mod")) === 4);
+    await confere("o título é início e a sobrelinha fecha com as contas do dia", (await esperar('document.querySelector("#tituloTexto").textContent === "início"', 4000)) && (await esperar(`document.querySelector("#sobrelinha").textContent === "bom dia · sexta-feira · 18.12 · 06 tarefas · 03 hábitos"`, 4000)), await texto("#sobrelinha"));
+    await confere("o painel direito abre com o resumo do dia e nada selecionado", await js(`document.querySelector("#focoCorpo .foco-olho")?.textContent === "resumo do dia" && document.querySelector("#focoCorpo .foco-titulo")?.textContent === "9 para hoje" && document.querySelector("#focoCorpo .foco-nota")?.textContent === "06 tarefas abertas · 03 hábitos abertos" && estado.sel === null`));
+    await confere("o rodapé mostra 2/11 com dois segmentos acesos e a semana conta 00/03", (await texto("#andamento")) === "2/11" && (await conta("#segmentos i")) === 11 && (await conta("#segmentos i.on")) === 2 && (await texto(".semana-celula.is-hoje .q")) === "00/03");
+    await confere("os quatro painéis mostram as contas da amostra", (await ns()) === JSON.stringify(["abertas 06", "00/03", "1,25 de 2,00", "metas 84%"]), await ns());
+    await confere("o painel de dinheiro traz saldo, entradas, saídas e os três últimos lançamentos", (await js(`JSON.stringify([...document.querySelectorAll(".painel-valores dd")].map(d => d.textContent))`)) === JSON.stringify(["R$ 2.817,90", "R$ 7.500,00", "R$ 4.682,10"]) && (await js(`JSON.stringify([...document.querySelectorAll('.painel-mod[data-abrir="dinheiro"] .painel-item')].map(i => i.querySelector(".titulo-tarefa").textContent + " " + i.querySelector(".valor").textContent))`)) === JSON.stringify(["feira da manhã −R$ 95,35", "condomínio −R$ 450,00", "consulta −R$ 300,00"]));
+    await confere("o painel de hoje lista as três primeiras tarefas abertas", (await js(`JSON.stringify([...document.querySelectorAll('.painel-mod[data-abrir="tarefas"] .painel-item')].map(i => i.dataset.id))`)) === JSON.stringify(["t1", "t2", "t3"]) && (await texto('.painel-item[data-id="t3"] .dim')) === "14:00");
+    await confere("o painel de água enche cinco copos de oito", (await conta('.painel-mod[data-abrir="agua"] .copo')) === 8 && (await conta('.painel-mod[data-abrir="agua"] .copo.cheio')) === 5);
+
+    await aba.clicar('#inicio .painel-mod[data-abrir="habitos"] [data-alternar="h1"]');
+    await confere("marcar um hábito no painel muda a conta, o rodapé e avisa com desfazer", (await esperar(`[...document.querySelectorAll(".painel-topo .n")][1]?.textContent === "01/03" && (document.querySelector("#andamento")?.textContent ?? null) === "3/11"`, 4000)) && (await texto(".semana-celula.is-hoje .q")) === "01/03" && /feito · série de 7/.test(await texto("#aviso")), await texto("#aviso"));
+    await desfazer();
+    await confere("desfazer a marcação restaura o painel e o rodapé", (await esperar(`[...document.querySelectorAll(".painel-topo .n")][1]?.textContent === "00/03" && (document.querySelector("#andamento")?.textContent ?? null) === "2/11"`, 4000)) && (await texto(".semana-celula.is-hoje .q")) === "00/03");
+
+    await aba.clicar('#inicio .painel-mod[data-abrir="agua"] [data-ml="500"]');
+    await confere("+ 500 ml no painel enche o medidor e muda a conta", (await esperar(`document.querySelectorAll('.painel-mod[data-abrir="agua"] .copo.cheio').length === 7`, 4000)) && (await esperar(`[...document.querySelectorAll(".painel-topo .n")][2]?.textContent === "1,75 de 2,00"`, 4000)) && /\+ 500 ml/.test(await texto("#aviso")), await texto("#aviso"));
+    await aba.clicar('#modulos [data-modulo="agua"]');
+    await confere("o lançamento aparece na semana do módulo de água", await esperar(`estado.modulo === "agua" && document.querySelector(".semana-celula.is-hoje .q")?.textContent === "1,75/2,00" && document.querySelector("#andamento").textContent === "88%"`, 4000));
+    await irInicio();
+    await desfazer();
+    await confere("desfazer o lançamento restaura o medidor", (await esperar(`document.querySelectorAll('.painel-mod[data-abrir="agua"] .copo.cheio').length === 5`, 4000)) && (await esperar(`[...document.querySelectorAll(".painel-topo .n")][2]?.textContent === "1,25 de 2,00"`, 4000)));
+
+    await calmo();
+    await aba.clicar('#inicio .painel-mod[data-abrir="tarefas"] .painel-topo');
+    await confere("clicar no fundo do painel de tarefas abre o módulo com as vistas", await esperar(`estado.modulo === "tarefas" && !document.querySelector("#subabas").hidden && !document.querySelector("#abas").hidden`, 4000));
+    await irInicio();
+    await calmo();
+    await aba.clicar('#inicio .painel-mod[data-abrir="habitos"] .painel-topo');
+    await confere("clicar no fundo do painel de hábitos abre hábitos", await esperar(`estado.modulo === "habitos" && document.querySelector("#subabas").hidden`, 4000));
+    await irInicio();
+    await calmo();
+    await aba.clicar('#inicio .painel-mod[data-abrir="agua"] .painel-topo');
+    await confere("clicar no fundo do painel de água abre água", await esperar(`estado.modulo === "agua" && document.querySelector("#subabas").hidden`, 4000));
+    await irInicio();
+    await calmo();
+    await aba.clicar('#inicio .painel-mod[data-abrir="dinheiro"] .painel-topo');
+    await confere("clicar no fundo do painel de dinheiro abre dinheiro com as sub-abas", await esperar(`estado.modulo === "dinheiro" && !document.querySelector("#subabas").hidden && !document.querySelector("#subAbas").hidden`, 4000));
+    await irInicio();
+
+    await calmo();
+    await aba.clicar('#inicio .painel-mod[data-abrir="tarefas"] .painel-item[data-id="t3"]');
+    await esperar(`estado.modulo === "tarefas" && estado.sel === "t3"`, 4000);
+    // A lista renderiza sob o cursor parado e a prévia pega a linha de cima; tirar o mouse devolve o foco à seleção.
+    await aba.mover(5, 5);
+    await confere("clicar num item do painel hoje abre a ficha da tarefa em tarefas", await esperar(`document.querySelector("#focoCorpo .foco-titulo")?.textContent === "Fechar proposta da consultoria" && !!document.querySelector("#focoCorpo .ficha-foco") && estado.sel === "t3"`, 4000));
+    await irInicio();
+
+    await capturar('anota "tarefa pelo início"');
+    await confere("capturar sem data no início manda para a inbox", (await esperar(`document.querySelector('[data-conta="inbox"]')?.textContent === "06"`, 4000)) && /capturada · inbox/.test(await texto("#aviso")), await texto("#aviso"));
+    await desfazer();
+    await confere("desfazer a captura devolve a contagem da inbox", await esperar(`document.querySelector('[data-conta="inbox"]')?.textContent === "05"`, 4000));
+    await capturar('anota "tarefa pelo início hoje 15h"');
+    await confere("capturar com hoje 15h coloca a tarefa no painel de hoje", (await esperar(`document.querySelector('.painel-item .titulo-tarefa')?.textContent === "tarefa pelo início" && document.querySelector('.painel-item .dim')?.textContent === "15:00"`, 4000)) && (await esperar(`[...document.querySelectorAll(".painel-topo .n")][0]?.textContent === "abertas 07" && (document.querySelector("#andamento")?.textContent ?? null) === "2/12"`, 4000)) && /capturada · hoje · 15:00/.test(await texto("#aviso")), await texto("#aviso"));
+    await desfazer();
+    await confere("desfazer a captura restaura o painel de hoje", (await esperar(`[...document.querySelectorAll(".painel-topo .n")][0]?.textContent === "abertas 06" && (document.querySelector("#andamento")?.textContent ?? null) === "2/11"`, 4000)) && (await js(`document.querySelector('.painel-item .titulo-tarefa')?.textContent !== "tarefa pelo início"`)));
+
+    await js("document.activeElement.blur()");
+    await aba.tecla("g", "KeyG", 71);
+    await confere("g acende o indicador de módulo", await esperar(`!document.querySelector("#aguardando").hidden`, 2000));
+    await aba.tecla("h", "KeyH", 72);
+    await confere("g h abre os hábitos", await esperar(`estado.modulo === "habitos" && document.querySelector("#aguardando").hidden`, 2000));
+    await aba.tecla("g", "KeyG", 71);
+    await aba.tecla("i", "KeyI", 73);
+    await confere("g i volta ao início", await esperar(`estado.modulo === "inicio" && document.querySelector("#aguardando").hidden`, 2000));
+    await aba.tecla("g", "KeyG", 71);
+    await aba.tecla("x", "KeyX", 88);
+    await confere("g x não sai do início e apaga o indicador", await esperar(`estado.modulo === "inicio" && document.querySelector("#aguardando").hidden`, 2000));
+
+    await aba.clicar('#modulos [data-modulo="tarefas"]');
+    await confere("voltar a tarefas traz as vistas e o trilho", (await esperar(`estado.modulo === "tarefas" && !document.querySelector("#abas").hidden && !document.querySelector("#trilho").hidden`, 4000)) && (await esperar(`document.querySelector("#tituloTexto").textContent === "hoje"`, 4000)));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
 const pedidos = process.argv.slice(2);
 const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
 if (!nomes.length && !pedidos.some(p => "ios".startsWith(p.toLowerCase()))) { console.log("nenhum mockup com esse nome"); process.exit(2); }
@@ -828,7 +940,7 @@ for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
 if (nomes.includes("Ficha")) await bateriaFicha();
 if (nomes.includes("Modulos")) { await bateria("Modulos · tarefas", MOCKUPS.Modulos); await bateriaHabitos(); }
 if (nomes.includes("Modulos8")) { await bateriaAgua(); await bateriaDinheiro(); }
-if (nomes.includes("Modulos9")) { await bateriaHabitos("r9"); await bateriaAgua("r9"); await bateriaDinheiro("r9"); }
+if (nomes.includes("Modulos9")) { await bateriaInicio(); await bateriaHabitos("r9"); await bateriaAgua("r9"); await bateriaDinheiro("r9"); }
 if (!pedidos.length || pedidos.some(p => "ios".startsWith(p.toLowerCase()))) await bateriaIos();
 
 console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);

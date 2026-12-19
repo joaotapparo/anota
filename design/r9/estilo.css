@@ -96,11 +96,11 @@ svg { display: block; }
 /* ---------- grade do app ---------- */
 .app {
   position: relative; z-index: 1; height: 100vh;
-  display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 46px minmax(0, 1fr) 38px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 46px auto minmax(0, 1fr) 38px;
 }
 
 /* ---------- barra superior ---------- */
-.topo { grid-column: 1 / -1; display: flex; align-items: stretch; border-bottom: 1px solid var(--linha); background: var(--fundo); }
+.topo { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: stretch; border-bottom: 1px solid var(--linha); background: var(--fundo); }
 .brand {
   display: flex; align-items: center; gap: 10px; padding: 0 20px; border-right: 1px solid var(--linha);
   color: var(--texto); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .16em;
@@ -130,8 +130,12 @@ svg { display: block; }
 .dois.pequeno { font-size: 30px; margin: 0 .1em; }
 .fuso { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
 
+/* ---------- segunda barra: vistas do módulo ---------- */
+.subabas { grid-row: 2; grid-column: 1 / -1; display: flex; align-items: stretch; height: 34px; border-bottom: 1px solid var(--linha); background: var(--fundo); }
+.subabas .abas { flex: none; }
+
 /* ---------- coluna principal ---------- */
-.principal { grid-row: 2; grid-column: 1; overflow: auto; padding: 0 48px 90px; scrollbar-width: thin; scrollbar-color: var(--linha-2) transparent; }
+.principal { grid-row: 3; grid-column: 1; overflow: auto; padding: 0 48px 90px; scrollbar-width: thin; scrollbar-color: var(--linha-2) transparent; }
 .coluna { position: relative; max-width: 940px; margin: 0 auto; padding-top: 34px; }
 .sobrelinha { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 .sobrelinha::before { content: ''; width: 28px; height: 1px; background: var(--acento); }
@@ -240,7 +244,7 @@ kbd { padding: 2px 5px; border: 1px solid var(--linha-2); color: var(--dim); fon
 .lista-vazia .cursor-bloco { width: 8px; height: 13px; margin-right: 10px; }
 
 /* ---------- painel direito ---------- */
-.painel { grid-row: 2; grid-column: 2; display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; border-left: 1px solid var(--linha); background: var(--painel); }
+.painel { grid-row: 3; grid-column: 2; display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; border-left: 1px solid var(--linha); background: var(--painel); }
 /* bloco de foco: a tarefa em tipo grande, com um número gigante ao fundo */
 .foco-painel { position: relative; display: flex; flex-direction: column; min-height: 350px; padding: 20px 22px 18px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha-2) transparent; }
 .foco-corpo { position: relative; flex: 1; display: flex; flex-direction: column; }
@@ -308,7 +312,7 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 .led::after { content: ''; position: absolute; inset: -1px; border: 1px solid var(--ok); animation: ping 2s var(--sair) infinite; }
 
 /* ---------- barra de status ---------- */
-.status { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: stretch; gap: 18px; padding: 0 20px; border-top: 1px solid var(--linha); background: var(--fundo); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.status { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: stretch; gap: 18px; padding: 0 20px; border-top: 1px solid var(--linha); background: var(--fundo); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 .status-esq, .status-dir { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--dim); }
 .status-dir { gap: 14px; }
 .status-dir .fim { color: var(--texto); font-variant-numeric: tabular-nums; }
@@ -376,7 +380,8 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 /* módulos: a primeira escolha é o módulo, depois as vistas dele */
 .abas.modulos { margin-right: 18px; padding-right: 18px; border-right: 1px solid var(--linha); }
 .abas.modulos .aba-t { font-weight: 500; }
-.app.m-habitos #abas, .app.m-agua #abas, .app.m-dinheiro #abas { display: none; }
+
+.inicio { }
 
 /* semana do módulo de hábitos: no lugar do trilho do dia */
 .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 18px; }
@@ -433,7 +438,7 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 .resumo-celula.saldo .v { font-size: 42px; }
 .resumo-celula.perigo .v { color: var(--perigo); }
 .resumo-celula .q { font-size: 10.5px; letter-spacing: .1em; color: var(--dim); font-variant-numeric: tabular-nums; }
-.barra-dinheiro { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; }
+.barra-dinheiro { display: flex; align-items: center; gap: 18px; margin-left: auto; padding: 0 16px 0 20px; }
 .seletor-mes { display: inline-flex; align-items: center; border: 1px solid var(--linha); }
 .seletor-mes button { width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--dim); transition: color .12s linear, background-color .12s linear; }
 .seletor-mes button:hover { color: var(--no-acento); background: var(--texto); }
@@ -458,3 +463,26 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 .tarefa.sem-meta .meta-texto { color: var(--apagado); }
 .ficha.inativa { opacity: .6; }
 .campo-linha .campo-solo { grid-column: 2; }
+
+.painels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.painel-mod { padding: 14px 16px; border: 1px solid var(--linha); background: none; cursor: pointer; transition: border-color .12s linear; }
+.painel-mod:hover { border-color: var(--acento); }
+.painel-topo { display: flex; align-items: baseline; gap: 10px; height: 28px; font-size: 12px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+.painel-topo .cerq { color: var(--acento); font-weight: 700; }
+.painel-topo .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.painel-lista { list-style: none; padding: 0; border-top: 1px solid var(--linha); }
+.painel-item { display: flex; align-items: center; gap: 10px; height: 34px; }
+.painel-item + .painel-item { border-top: 1px solid var(--linha); }
+.painel-item .dim { flex: none; color: var(--dim); font-size: 11px; font-weight: 500; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.painel-item .titulo-tarefa { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.painel-item .valor { flex: none; margin-left: auto; font-size: 13px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.painel-item .valor.receita { color: var(--ok); }
+.painel-pe { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10.5px; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
+.painel-copos { display: flex; gap: 6px; margin: 10px 0; }
+.painel-valores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.painel-valores dt { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.painel-valores dd { font: 300 22px/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.painel-valores dd.perigo { color: var(--perigo); }
+@media (max-width: 1100px) {
+  .painels { grid-template-columns: minmax(0, 1fr); }
+}

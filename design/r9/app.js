@@ -25,7 +25,8 @@ const diasDesde = rotulo => (meiaNoite().getDay() - DIAS[rotulo] + 7) % 7 || 7;
 const diaSemana = rotulo => SEMANA.format(rotulo).replace('.', '');
 
 const tarefas = A.dados();
-const estado = { vista: 'hoje', sel: 't3', editando: null, modulo: 'tarefas', dia: 0, sub: 'mes', mes: 0, conta: 'normal' };
+const estado = { vista: 'hoje', sel: null, editando: null, modulo: 'inicio', dia: 0, sub: 'mes', mes: 0, conta: 'normal' };
+const emInicio = () => estado.modulo === 'inicio';
 const emHabitos = () => estado.modulo === 'habitos';
 const emAgua = () => estado.modulo === 'agua';
 const emDinheiro = () => estado.modulo === 'dinheiro';
@@ -33,7 +34,7 @@ const emRegistro = () => emAgua() || emDinheiro();
 const porId = id => (emHabitos() ? vistasHabitos : emAgua() ? aguas : emDinheiro() ? [...vistasDin, ...vistasMetas, ...vistasRec] : tarefas).find(t => t.id === id);
 const visiveis = () => (emHabitos() ? vistasHabitos : emAgua() ? aguas : emDinheiro() ? (estado.sub === 'metas' ? vistasMetas : estado.sub === 'recorrentes' ? vistasRec : vistasDin) : conjunto(tarefas, estado.vista));
 const abertosDe = v => abertos(tarefas, v);
-let tudoFeito = false, ultimaSync = Date.now(), focoId = 't3', chaveFoco = '', previaTimer = 0, salvoTimer = 0, novoId = 100;
+let tudoFeito = false, ultimaSync = Date.now(), focoId = null, chaveFoco = '', previaTimer = 0, salvoTimer = 0, novoId = 100;
 
 function dataInicial(t) {
   if (t.hora) return noDia(0, t.hora.split(':').map(Number));
@@ -91,6 +92,15 @@ function linhaHTML(t, i, entrada) {
 }
 
 function renderizar(op = {}) {
+  $('#grupos').hidden = emInicio();
+  $('#inicio').hidden = !emInicio();
+  if (emInicio()) {
+    $('#grupos').innerHTML = '';
+    $('#inicio').innerHTML = gradeInicioHTML();
+    atualizar();
+    return;
+  }
+  if ($('#inicio').firstChild) $('#inicio').innerHTML = '';
   const antes = op.flip ? A.fotografar('.tarefa') : null;
   if (emHabitos() || emRegistro()) {
     $('#grupos').innerHTML = emHabitos() ? listaHabitosHTML(op) : emAgua() ? listaAguaHTML(op) : listaDinheiroHTML(op);
@@ -114,6 +124,39 @@ function renderizar(op = {}) {
   atualizar();
 }
 
+function gradeInicioHTML() {
+  const abertasHoje = conjunto(tarefas, 'hoje').filter(t => !t.feita);
+  const atrasadas = abertasHoje.filter(t => t.atraso).length;
+  const hsDia = deHoje(), feitos = hsDia.filter(v => v.feita).length, pendentes = hsDia.filter(v => !v.feita).slice(0, 5);
+  const tot = totalAgua(estado.dia), copos = Math.max(1, Math.ceil(aguaMeta / COPO)), cheios = Math.min(copos, Math.floor(tot / COPO));
+  const ls = lancamentos.filter(l => l.conta === 'normal' && mesChave(l.off) === mesChave(0));
+  const totD = totais(ls);
+  const itemHoje = t => `<li class="painel-item" data-id="${t.id}">${t.hora ? `<span class="dim">${t.hora}</span>` : ''}<span class="titulo-tarefa">${esc(t.titulo)}</span></li>`;
+  const itemHabito = v => `<li class="painel-item habito tarefa" data-id="${v.id}"><button class="caixa" data-alternar="${v.id}" aria-label="Marcar"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5L9.5 3.5"/></svg></button><span class="titulo-tarefa">${esc(v.titulo)}</span></li>`;
+  const itemDin = l => `<li class="painel-item"><span class="titulo-tarefa">${esc(l.titulo)}</span><span class="valor${l.tipo === 'receita' ? ' receita' : ''}">${brlSinal(l.centavos, l.tipo)}</span></li>`;
+  return `<div class="painels">
+    <section class="painel-mod" data-abrir="tarefas">
+      <h2 class="painel-topo"><span class="cerq">##</span>hoje<span class="n">abertas ${dois(abertasHoje.length)}</span></h2>
+      <ul class="painel-lista">${abertasHoje.slice(0, 3).map(itemHoje).join('')}</ul>
+      ${atrasadas ? `<p class="painel-pe">${atrasadas} atrasada${atrasadas > 1 ? 's' : ''}</p>` : ''}
+    </section>
+    <section class="painel-mod" data-abrir="habitos">
+      <h2 class="painel-topo"><span class="cerq">##</span>hábitos<span class="n">${dois(feitos)}/${dois(hsDia.length)}</span></h2>
+      <ul class="painel-lista">${pendentes.length ? pendentes.map(itemHabito).join('') : `<li class="painel-item"><span class="titulo-tarefa">tudo feito</span></li>`}</ul>
+    </section>
+    <section class="painel-mod" data-abrir="agua">
+      <h2 class="painel-topo"><span class="cerq">##</span>água<span class="n">${litros(tot)} de ${litros(aguaMeta)}</span></h2>
+      <div class="painel-copos">${Array.from({ length: copos }, (_, i) => `<i class="copo${i < cheios ? ' cheio' : ''}" style="--nivel:${i === cheios ? Math.min(100, Math.round((tot - cheios * COPO) / COPO * 100)) : 0}%"></i>`).join('')}</div>
+      <p class="painel-pe"><button type="button" class="chip" data-ml="250">+ 250 ml</button><button type="button" class="chip" data-ml="500">+ 500 ml</button></p>
+    </section>
+    <section class="painel-mod" data-abrir="dinheiro">
+      <h2 class="painel-topo"><span class="cerq">##</span>dinheiro<span class="n">metas ${totD.pct}%</span></h2>
+      <dl class="painel-valores"><div><dt>saldo</dt><dd>${totD.saldo < 0 ? `−${brl(totD.saldo)}` : brl(totD.saldo)}</dd></div><div><dt>entradas</dt><dd>${brl(totD.entradas)}</dd></div><div><dt>saídas</dt><dd class="perigo">${brl(totD.saidas)}</dd></div></dl>
+      <ul class="painel-lista">${[...ls].sort((a, b) => b.seq - a.seq).slice(0, 3).map(itemDin).join('')}</ul>
+    </section>
+  </div>`;
+}
+
 function atualizar() {
   atualizarContagens();
   atualizarCabeca();
@@ -125,6 +168,7 @@ function atualizar() {
 
 /* ---------- cabeça ---------- */
 function atualizarCabeca() {
+  if (emInicio()) { atualizarCabecaInicio(); return; }
   if (emHabitos()) { atualizarCabecaHabitos(); return; }
   if (emAgua()) { atualizarCabecaAgua(); return; }
   if (emDinheiro()) { atualizarCabecaDin(); return; }
@@ -132,6 +176,25 @@ function atualizarCabeca() {
   const alvo = tudoFeito && estado.vista === 'hoje' ? 'tudo feito.' : nome;
   const el = $('#tituloTexto');
   if (el.textContent !== alvo || el.dataset.txt !== alvo) embaralhar(el, alvo, 420);
+  const so = $('#sobrelinha');
+  if (so.dataset.txt !== linha) digitar(so, linha, 8);
+}
+
+function contagemInicio() {
+  const tsDia = conjunto(tarefas, 'hoje'), hsDia = deHoje();
+  return {
+    total: tsDia.length + hsDia.length,
+    feitas: tsDia.filter(t => t.feita).length + hsDia.filter(v => v.feita).length,
+    abertasTarefas: tsDia.filter(t => !t.feita).length,
+    abertosHabitos: hsDia.filter(v => !v.feita).length,
+  };
+}
+
+function atualizarCabecaInicio() {
+  const c = contagemInicio();
+  const linha = `${A.saudacao()} · ${A.dataCurta()} · ${dois(c.abertasTarefas)} tarefas · ${dois(c.abertosHabitos)} hábitos`;
+  const el = $('#tituloTexto');
+  if (el.textContent !== 'início' || el.dataset.txt !== 'início') embaralhar(el, 'início', 420);
   const so = $('#sobrelinha');
   if (so.dataset.txt !== linha) digitar(so, linha, 8);
 }
@@ -195,6 +258,7 @@ function montarMarcas() {
   $('#marcas').innerHTML = [6, 9, 12, 15, 18, 21, 24].map(h => `<i class="marca" style="left:${(h * 60 - 360) / 1080 * 100}%"><span>${dois(h % 24)}</span></i>`).join('');
 }
 function atualizarTrilho() {
+  if (emInicio()) { atualizarSemana(); return; }
   if (emHabitos()) { atualizarSemana(); return; }
   if (emAgua()) { atualizarSemanaAgua(); return; }
   $('#pontos').innerHTML = visiveis().filter(t => t.hora && !t.atraso).map((t, i) => {
@@ -297,6 +361,17 @@ function pintar(t, ficha, animar) {
 const editandoAgora = () => estado.editando !== null && $('#focoCorpo').contains(document.activeElement);
 
 function atualizarFoco(forcar = false) {
+  if (emInicio()) {
+    const c = contagemInicio();
+    const titulo = c.total > 0 && c.feitas === c.total ? 'tudo feito.' : `${c.total - c.feitas} para hoje`;
+    const nota = `${dois(c.abertasTarefas)} tarefas abertas · ${dois(c.abertosHabitos)} hábitos abertos`;
+    const chave = `inicio|${titulo}|${nota}`;
+    $('#focoId').textContent = '--';
+    if (!forcar && chave === chaveFoco) return;
+    chaveFoco = chave;
+    $('#focoCorpo').innerHTML = `<p class="foco-olho">resumo do dia</p><i class="foco-linha"></i><h2 class="foco-titulo">${esc(titulo)}</h2><p class="foco-nota">${esc(nota)}</p>`;
+    return;
+  }
   if (editandoAgora()) return;
   const t = porId(focoId), visivel = !!t && visiveis().includes(t);
   const ficha = visivel && t.id === estado.sel;
@@ -619,7 +694,7 @@ function escolherDia(off) {
 }
 
 function alternarHabito(id) {
-  const v = porId(id), h = v?.habito, li = $(`.tarefa[data-id="${id}"]`);
+  const v = porId(id) ?? vistasHabitos.find(x => x.id === id), h = v?.habito, li = $(`.tarefa[data-id="${id}"]`);
   if (!h || !li || li.dataset.ocupado || !cabe(h, estado.dia)) return;
   const dia = estado.dia;
   li.dataset.ocupado = '1';
@@ -1015,6 +1090,7 @@ function atualizarCabecaDin() {
   $('[data-mes="1"]').disabled = estado.mes >= 0;
   $('#chipsConta').innerHTML = Object.entries(CONTAS).map(([c, nome]) => `<button type="button" class="chip${estado.conta === c ? ' is-on' : ''}" data-conta-banco="${c}">${nome}</button>`).join('');
   $$('#subAbas .aba').forEach(b => b.classList.toggle('is-ativa', b.dataset.sub === estado.sub));
+  posicionarBarraEm('#subAbas', '#subBarra');
   const celula = (cls, rotulo, v, q) => `<div class="resumo-celula ${cls}"><span class="d">${rotulo}</span><span class="v">${v}</span><span class="q">${q}</span></div>`;
   $('#resumo').innerHTML = celula('saldo', 'saldo', tot.saldo < 0 ? `−${brl(tot.saldo)}` : brl(tot.saldo), 'entradas − saídas')
     + celula('', 'entradas', brl(tot.entradas), 'no mês')
@@ -1405,6 +1481,14 @@ function atualizarTicker() {
     $('#fita').innerHTML = lote + lote;
     return;
   }
+  if (emInicio()) {
+    const ts = conjunto(tarefas, 'hoje').filter(t => !t.feita).slice(0, 6);
+    const hs = deHoje().filter(v => !v.feita);
+    const itens = [...ts.map(t => `${t.hora ? t.hora + ' ' : ''}${t.titulo}`), ...hs.map(v => v.titulo)];
+    const lote = `<div class="lote"><b>▸</b><span class="rotulo-ticker">${itens.length ? 'próximas' : 'tudo feito'}</span>${itens.length ? itens.map(x => `<b>▸</b><span>${esc(x)}</span>`).join('') : '<span>nada pendente · dia livre</span>'}</div>`;
+    $('#fita').innerHTML = lote + lote;
+    return;
+  }
   const ts = (emHabitos() ? deHoje() : visiveis()).filter(t => !t.feita).slice(0, 6);
   const rotulo = emHabitos() || estado.vista === 'hoje' ? (ts.length ? 'próximas' : 'tudo feito') : 'abertas';
   const itens = ts.length ? ts.map(t => `${t.hora ? t.hora + ' ' : ''}${t.titulo}`) : ['nada pendente · dia livre'];
@@ -1416,6 +1500,12 @@ function atualizarStatus() {
     const pct = percentualRegistro(), n = 12;
     $('#segmentos').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < Math.round(pct / 100 * n) ? 'on' : ''}"></i>`).join('');
     $('#andamento').textContent = `${pct}%`;
+    return;
+  }
+  if (emInicio()) {
+    const c = contagemInicio(), n = Math.min(Math.max(c.total, 1), 12);
+    $('#segmentos').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${c.total && i < Math.round(c.feitas / c.total * n) ? 'on' : ''}"></i>`).join('');
+    $('#andamento').textContent = `${c.feitas}/${c.total}`;
     return;
   }
   const ts = emHabitos() ? deHoje() : visiveis(), total = ts.length, feitas = ts.filter(t => t.feita).length;
@@ -1531,7 +1621,7 @@ function trocarModulo(m) {
   estado.dia = 0;
   if (m === 'habitos') derivHabitos();
   if (m === 'dinheiro') { estado.mes = 0; estado.conta = 'normal'; }
-  const exemplos = EXEMPLOS[m];
+  const exemplos = EXEMPLOS[m] ?? EXEMPLOS.tarefas;
   listaExemplos.splice(0, listaExemplos.length, ...exemplos);
   tudoFeito = false;
   $$('#modulos .aba').forEach(b => b.classList.toggle('is-ativa', b.dataset.modulo === m));
@@ -1540,16 +1630,21 @@ function trocarModulo(m) {
   app.classList.toggle('m-agua', m === 'agua');
   app.classList.toggle('m-dinheiro', m === 'dinheiro');
   $('#trilho').hidden = m !== 'tarefas' || estado.vista !== 'hoje';
-  $('#semana').hidden = m !== 'habitos' && m !== 'agua';
+  $('#semana').hidden = m !== 'habitos' && m !== 'agua' && m !== 'inicio';
   $('#faixaAgua').hidden = m !== 'agua';
   $('#atalhosAgua').hidden = m !== 'agua';
   $('#barraDinheiro').hidden = m !== 'dinheiro';
   $('#resumo').hidden = m !== 'dinheiro';
   $('#subAbas').hidden = m !== 'dinheiro';
+  $('#abas').hidden = m !== 'tarefas';
+  $('#subabas').hidden = m !== 'tarefas' && m !== 'dinheiro';
   if (m === 'agua') montarAtalhosAgua();
   if (m === 'dinheiro') montarDinheiro();
-  estado.sel = visiveis().find(t => !t.feita)?.id ?? null;
-  focoId = estado.sel;
+  if (m === 'inicio') { estado.sel = null; focoId = null; }
+  else {
+    estado.sel = visiveis().find(t => !t.feita)?.id ?? null;
+    focoId = estado.sel;
+  }
   chaveFoco = '';
   ultimaSync = Date.now();
   posicionarBarra();
@@ -1561,7 +1656,7 @@ function irPara(v) {
   if (estado.vista === v) return;
   estado.vista = v;
   tudoFeito = false;
-  $$('.aba').forEach(b => b.classList.toggle('is-ativa', b.dataset.vista === v));
+  $$('.aba[data-vista]').forEach(b => b.classList.toggle('is-ativa', b.dataset.vista === v));
   posicionarBarra();
   estado.sel = conjunto(tarefas, v).find(t => !t.feita)?.id ?? null;
   focoId = estado.sel;
@@ -1659,6 +1754,28 @@ $('#grupos').addEventListener('mouseover', e => {
 });
 $('#grupos').addEventListener('mouseleave', () => { clearTimeout(previaTimer); focar(estado.sel); });
 
+$('#inicio').addEventListener('click', e => {
+  const botao = e.target.closest('[data-alternar], [data-ml]');
+  if (botao) {
+    e.stopPropagation();
+    if (botao.dataset.alternar) alternarHabito(botao.dataset.alternar);
+    else lancarAgua(+botao.dataset.ml, '');
+    return;
+  }
+  const painel = e.target.closest('.painel-mod');
+  if (!painel) return;
+  const item = e.target.closest('.painel-item[data-id]');
+  if (item && painel.dataset.abrir === 'tarefas') {
+    trocarModulo('tarefas');
+    estado.sel = item.dataset.id;
+    focoId = item.dataset.id;
+    chaveFoco = '';
+    renderizar();
+    return;
+  }
+  trocarModulo(painel.dataset.abrir);
+});
+
 $('#focoCorpo').addEventListener('click', e => {
   if (emHabitos()) { cliqueFocoHabito(e); return; }
   if (emRegistro()) { cliqueFocoRegistro(e); return; }
@@ -1731,7 +1848,7 @@ $('#focoCorpo').addEventListener('focusout', e => {
   if (id && !$('#focoCorpo').contains(e.relatedTarget)) aplicarAtalhoRegistro(porId(id), e.target);
 });
 $('#modulos').addEventListener('mouseover', e => { const b = e.target.closest('.aba:not(.is-ativa)'); if (b) embaralhar($('.aba-t', b), $('.aba-t', b).dataset.txt ?? $('.aba-t', b).textContent, 220, true); });
-$('#semana').addEventListener('click', e => { const c = e.target.closest('[data-dia]'); if (c) (emAgua() ? escolherDiaAgua : escolherDia)(+c.dataset.dia); });
+$('#semana').addEventListener('click', e => { if (emInicio()) return; const c = e.target.closest('[data-dia]'); if (c) (emAgua() ? escolherDiaAgua : escolherDia)(+c.dataset.dia); });
 $('#focoCorpo').addEventListener('change', e => {
   const campo = e.target.closest('[data-hintervalo]');
   if (!campo) return;
@@ -1756,9 +1873,31 @@ $('#pontos').addEventListener('mouseover', e => {
 });
 $('#pontos').addEventListener('mouseleave', () => $$('.tarefa.eco').forEach(x => x.classList.remove('eco')));
 
+/* ---------- atalho g: espera por uma letra de módulo ---------- */
+const MODULO_DA_TECLA = { i: 'inicio', t: 'tarefas', h: 'habitos', a: 'agua', d: 'dinheiro' };
+let esperando = false, esperaTimer = 0;
+function cancelarEspera() {
+  esperando = false;
+  clearTimeout(esperaTimer);
+  $('#aguardando').hidden = true;
+}
+function iniciarEspera() {
+  esperando = true;
+  clearTimeout(esperaTimer);
+  esperaTimer = setTimeout(cancelarEspera, 1500);
+  $('#aguardando').hidden = false;
+}
+
 addEventListener('keydown', e => {
   if (e.target instanceof Element && e.target.closest('input, textarea')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (esperando) {
+    const destino = MODULO_DA_TECLA[e.key.toLowerCase()];
+    cancelarEspera();
+    if (destino) trocarModulo(destino);
+    return;
+  }
+  if (e.key === 'g' || e.key === 'G') { iniciarEspera(); return; }
   const t = porId(estado.sel), naFicha = !!t && focoId === estado.sel && visiveis().includes(t);
   if (naFicha && emRegistro()) {
     const k = e.key.toLowerCase();
@@ -1775,7 +1914,7 @@ addEventListener('keydown', e => {
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); excluirHabito(h.id); return; }
   }
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); captura.entrada.focus(); }
-  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  else if (!emInicio() && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault();
     const lis = $$('.tarefa'), i = lis.findIndex(l => l.dataset.id === estado.sel);
     const prox = lis[Math.max(0, Math.min(lis.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
