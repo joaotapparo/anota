@@ -22,7 +22,12 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## Rodada 7: módulos e hábitos (19/12/2026)
 - A Fase 7 está descrita no `PLAN.md`. Feitos: 7a (sync genérico e hábitos no servidor) e 7b (hábitos no `AnotaKit`). 7c aprovado: `design/r7/`, que estende a r6 com a barra de módulos (tarefas, hábitos) e a semana no lugar do trilho do dia.
-- Faltam, nesta ordem: 7d (hábitos no web e no iOS, com widget), 7e (semana), 7f (registros: água, medidas, médico) e 7g (finanças, com importação do Postgres do `~/Developer/finance-tracker`).
+- 7d feito no código (web, iOS e widget de hábitos), sem deploy. No web o módulo é `Habitos.tsx` sobre a lógica pura de `habitosVista.ts`; no iOS, `Telas/Habitos.swift` e `HabitosWidget`.
+- 7f (só água): servidor pronto (migração `0003_registros.sql`, `/v1/registros`, `/v1/registro-metas`, sync). `SCHEMA_VERSAO` subiu para 3 e o `AnotaKit` ainda está em 2: antes de qualquer deploy é preciso dar ao iOS a migração v3 e `versaoSchema = 3`.
+- Mockup `design/r8/` (água e dinheiro) está escrito e funciona, mas a bateria dele em `verificar.mjs` ainda tem umas 24 conferências falhando, entre erro de expectativa e bug a triar. Não está no `design/index.html`. Peça o OK do usuário antes de implementar água e dinheiro no web e no iOS.
+- Finanças no servidor (tabelas, endpoints e importação do Postgres) não começou; o escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
+- **Não faça push para a `main`** enquanto isso: a publicação automática publicaria o servidor com o schema 3 e o iPhone instalado recusaria o sync.
+- Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
 - Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
 - Enquanto o 7d não for publicado, o deploy é na mão a partir da versão de 18/12 (ver "Sync genérico" no `PLAN.md`).
