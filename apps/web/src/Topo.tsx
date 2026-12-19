@@ -2,6 +2,9 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { PELES, type Pele } from "./comum";
 import { embaralhar } from "./efeitos";
 import { dois, idVista, type Vista } from "./vista";
+import type { Modulo } from "./habitosVista";
+
+const MODULOS: [Modulo, string][] = [["tarefas", "tarefas"], ["habitos", "hábitos"]];
 
 export interface Aba {
   vista: Vista;
@@ -43,9 +46,11 @@ interface TopoProps {
   aoTrocarPele: (pele: Pele) => void;
   sair: () => void;
   fuso: string;
+  modulo: Modulo;
+  aoTrocarModulo: (modulo: Modulo) => void;
 }
 
-export function Topo({ abas, contagens, vista, aoIr, pele, aoTrocarPele, sair, fuso }: TopoProps) {
+export function Topo({ abas, contagens, vista, aoIr, pele, aoTrocarPele, sair, fuso, modulo, aoTrocarModulo }: TopoProps) {
   const nav = useRef<HTMLElement>(null);
   const [barra, setBarra] = useState({ left: 0, width: 0 });
   const quantidade = abas.length;
@@ -53,7 +58,7 @@ export function Topo({ abas, contagens, vista, aoIr, pele, aoTrocarPele, sair, f
   useLayoutEffect(() => {
     const medida = medirBarra(nav);
     if (medida !== null) setBarra(medida);
-  }, [nav, vista, quantidade]);
+  }, [nav, vista, quantidade, modulo]);
 
   useEffect(() => {
     const aoRedimensionar = () => {
@@ -73,7 +78,22 @@ export function Topo({ abas, contagens, vista, aoIr, pele, aoTrocarPele, sair, f
         <i className="brand-quadrado" />
         ANOTA
       </span>
-      <nav className="abas" ref={nav} aria-label="Vistas">
+      <nav className="abas modulos" aria-label="Módulos">
+        {MODULOS.map(([m, rotulo]) => (
+          <button
+            key={m}
+            type="button"
+            className={`aba${modulo === m ? " is-ativa" : ""}`}
+            data-modulo={m}
+            aria-current={modulo === m ? "true" : undefined}
+            onClick={() => aoTrocarModulo(m)}
+            onMouseEnter={(e) => embaralhar(e.currentTarget.querySelector<HTMLElement>(".aba-t"), rotulo, 220, true)}
+          >
+            <span className="aba-t">{rotulo}</span>
+          </button>
+        ))}
+      </nav>
+      <nav className="abas" id="abas" ref={nav} aria-label="Vistas" hidden={modulo !== "tarefas"}>
         <span className="aba-barra" style={{ left: barra.left, width: barra.width }} />
         {abas.map((aba) => {
           const id = idVista(aba.vista);

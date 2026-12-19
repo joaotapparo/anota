@@ -1,12 +1,19 @@
 import { Fragment, useEffect, useState } from "react";
 import { anim } from "./comum";
-import { dois, type TarefaVista, type Vista } from "./vista";
+import { dois } from "./vista";
+
+interface ItemDeStatus {
+  titulo: string;
+  feita: boolean;
+  hora: string | null;
+}
 
 interface StatusProps {
   sincronizadoEm: number;
   semConexao: boolean;
-  visiveis: TarefaVista[];
-  vista: Vista;
+  itens: ItemDeStatus[];
+  hoje: boolean;
+  acao: string;
 }
 
 function useSegundos(): number {
@@ -18,13 +25,13 @@ function useSegundos(): number {
   return agora;
 }
 
-export function Status({ sincronizadoEm, semConexao, visiveis, vista }: StatusProps) {
+export function Status({ sincronizadoEm, semConexao, itens: pendentes, hoje, acao }: StatusProps) {
   const agora = useSegundos();
-  const abertas = visiveis.filter((t) => !t.feita);
+  const abertas = pendentes.filter((t) => !t.feita);
   const proximas = abertas.slice(0, 6);
-  const rotulo = vista !== "hoje" ? "abertas" : proximas.length > 0 ? "próximas" : "tudo feito";
+  const rotulo = !hoje ? "abertas" : proximas.length > 0 ? "próximas" : "tudo feito";
   const itens = proximas.length > 0 ? proximas.map((t) => `${t.hora !== null ? `${t.hora} ` : ""}${t.titulo}`) : ["nada pendente · dia livre"];
-  const total = visiveis.length;
+  const total = pendentes.length;
   const feitas = total - abertas.length;
   const n = Math.min(Math.max(total, 1), 12);
   const acesas = total > 0 ? Math.round((feitas / total) * n) : 0;
@@ -71,7 +78,7 @@ export function Status({ sincronizadoEm, semConexao, visiveis, vista }: StatusPr
           <kbd>↓</kbd> navegam
         </span>
         <span className="atalhos">
-          <kbd>enter</kbd> conclui
+          <kbd>enter</kbd> {acao}
         </span>
       </div>
     </footer>

@@ -8,6 +8,7 @@ function tarefa(pagina: Page, titulo: string) {
 }
 
 async function entrar(pagina: Page) {
+  await pagina.clock.setFixedTime(new Date("2026-12-18T15:00:00-03:00"));
   await pagina.goto("/");
   await pagina.getByLabel("Token").fill(TOKEN);
   await pagina.keyboard.press("Enter");
@@ -88,6 +89,19 @@ test("captura → triagem → hoje", async ({ page }) => {
   await expect(tarefa(page, "ligar para o banco")).toHaveClass(/is-feita/);
   await irPara(page, `area:${PESSOAL}`);
   await expect(tarefa(page, "pagar conta")).toBeVisible();
+});
+
+test("enter conclui a tarefa selecionada com a ficha aberta (regressão)", async ({ page }) => {
+  await page.keyboard.press("n");
+  await page.keyboard.type("treinar hoje");
+  await page.keyboard.press("Enter");
+  await expect(tarefa(page, "treinar")).toBeVisible();
+  await tarefa(page, "treinar").locator(".titulo-tarefa").click();
+  await expect(page.locator(".ficha-foco")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(tarefa(page, "treinar")).toHaveClass(/is-feita/);
+  await page.keyboard.press("Enter");
+  await expect(tarefa(page, "treinar")).not.toHaveClass(/is-feita/);
 });
 
 test("com o campo focado após uma captura, n é texto e não atalho", async ({ page }) => {

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import type { Tarefa } from "@anota/shared";
+import type { Habito, HabitoCheck, Tarefa } from "@anota/shared";
 import { api, ErroApi, type Estado, type EstadoServidor } from "./api";
 
 export const chaveEstado = (token: string) => ["estado", token] as const;
@@ -22,6 +22,8 @@ function juntar(anterior: Partial<Estado> | undefined, remoto: EstadoServidor): 
     areas: mesclar(anterior?.areas ?? [], remoto.areas),
     projects: mesclar(anterior?.projects ?? [], remoto.projects),
     tasks: mesclar(anterior?.tasks ?? [], remoto.tasks),
+    habits: mesclar(anterior?.habits ?? [], remoto.habits ?? []),
+    habit_checks: mesclar(anterior?.habit_checks ?? [], remoto.habit_checks ?? []),
   };
 }
 
@@ -37,13 +39,22 @@ export function useEstado(token: string) {
   });
 }
 
-export function aplicarTarefa(client: QueryClient, token: string, tarefa: Tarefa): void {
+export const aplicarTarefa = (client: QueryClient, token: string, tarefa: Tarefa): void => aplicarLinha(client, token, "tasks", tarefa);
+
+export type ChaveDeLinha = "tasks" | "habits" | "habit_checks";
+
+export function aplicarLinha<L extends Linha>(client: QueryClient, token: string, chave: ChaveDeLinha, linha: L): void {
   client.setQueryData<Estado>(chaveEstado(token), (estado) => {
     if (estado === undefined) return estado;
-    const demais = estado.tasks.filter((t) => t.id !== tarefa.id);
-    return { ...estado, tasks: tarefa.deleted_at === null ? [tarefa, ...demais] : demais };
+    const demais = estado[chave].filter((x) => x.id !== linha.id);
+    const juntos = linha.deleted_at === null ? [linha, ...demais] : demais;
+    return { ...estado, [chave]: juntos };
   });
 }
+
+export const aplicarHabito = (client: QueryClient, token: string, habito: Habito): void => aplicarLinha(client, token, "habits", habito);
+
+export const aplicarCheck = (client: QueryClient, token: string, check: HabitoCheck): void => aplicarLinha(client, token, "habit_checks", check);
 
 export function refrescar(client: QueryClient, token: string): void {
   void client.invalidateQueries({ queryKey: chaveEstado(token) });

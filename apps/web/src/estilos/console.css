@@ -382,3 +382,28 @@ kbd.dica { padding: 0 4px; border-color: var(--linha); color: var(--apagado); fo
 @keyframes foco-linha { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes foco-titulo { from { transform: translateY(22px); opacity: 0; filter: blur(8px); } to { transform: none; opacity: 1; filter: blur(0px); } }
 @keyframes foco-subir { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.abas.modulos { margin-right: 18px; padding-right: 18px; border-right: 1px solid var(--linha); }
+.abas.modulos .aba-t { font-weight: 500; }
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 18px; }
+.semana-celula { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 7px; border: 1px solid var(--linha); background: none; color: var(--dim); text-align: left; font: inherit; transition: color .12s linear, border-color .12s linear, background-color .12s linear; }
+.semana-celula:hover { border-color: var(--linha-2); color: var(--texto); }
+.semana-celula .d { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; }
+.semana-celula .n { font: 300 22px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--texto); }
+.semana-celula .q { font-size: 10.5px; letter-spacing: .1em; color: var(--dim); font-variant-numeric: tabular-nums; }
+.semana-celula.is-hoje { border-color: var(--acento); }
+.semana-celula.is-hoje .d { color: var(--acento); }
+.semana-celula.is-sel { background: var(--texto); border-color: var(--texto); }
+.semana-celula.is-sel .n, .semana-celula.is-sel .d, .semana-celula.is-sel .q { color: var(--fundo); }
+.semana-celula.futuro { opacity: .35; pointer-events: none; }
+.ficha.serie { border-color: transparent; padding: 0; color: var(--ok); font-variant-numeric: tabular-nums; }
+.semana-mini { display: inline-flex; gap: 3px; align-items: center; margin-left: 6px; }
+.semana-mini i { width: 7px; height: 7px; border: 1px solid var(--linha-2); }
+.semana-mini i.on { background: var(--acento); border-color: var(--acento); }
+.semana-mini i.fora { border-color: transparent; width: 3px; }
+.tarefa.fora-do-dia { opacity: .45; }
+.tarefa.fora-do-dia .caixa { visibility: hidden; }
+.tarefa.fora-do-dia:hover { opacity: .8; }
+.grupo.fora .grupo-topo, .grupo.arquivados .grupo-topo { color: var(--dim); }
+.chip.intervalo { gap: 6px; }
+.chip.intervalo input { width: 34px; height: 18px; padding: 0 4px; border: 1px solid var(--linha-2); background: none; color: inherit; font: inherit; text-align: center; }

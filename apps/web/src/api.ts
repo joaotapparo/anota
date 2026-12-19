@@ -1,10 +1,12 @@
-import type { Area, Projeto, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+import type { Area, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Projeto, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
   areas: Area[];
   projects: Projeto[];
   tasks: Tarefa[];
+  habits: Habito[];
+  habit_checks: HabitoCheck[];
 }
 
 export interface Estado {
@@ -12,6 +14,8 @@ export interface Estado {
   areas: Area[];
   projects: Projeto[];
   tasks: Tarefa[];
+  habits: Habito[];
+  habit_checks: HabitoCheck[];
 }
 
 export class ErroApi extends Error {
@@ -55,4 +59,9 @@ export const api = {
   concluir: (token: string, id: string, tz: number) => chamada<Tarefa>(token, `/v1/tasks/${id}/complete?tz=${tz}`, { method: "POST" }),
   reabrir: (token: string, id: string) => chamada<Tarefa>(token, `/v1/tasks/${id}/reopen`, { method: "POST" }),
   excluir: (token: string, id: string) => chamada<void>(token, `/v1/tasks/${id}`, { method: "DELETE" }),
+  criarHabito: (token: string, corpo: HabitoCriacao) => chamada<Habito>(token, "/v1/habits", { method: "POST", body: JSON.stringify(corpo) }),
+  editarHabito: (token: string, id: string, corpo: HabitoPatch) => chamada<Habito>(token, `/v1/habits/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  excluirHabito: (token: string, id: string) => chamada<void>(token, `/v1/habits/${id}`, { method: "DELETE" }),
+  marcarHabito: (token: string, id: string, dia: string) => chamada<HabitoCheck>(token, `/v1/habits/${id}/check`, { method: "POST", body: JSON.stringify({ day: dia }) }),
+  desmarcarHabito: (token: string, id: string, dia: string) => chamada<void>(token, `/v1/habits/${id}/check/${dia}`, { method: "DELETE" }),
 };

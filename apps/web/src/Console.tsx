@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { doIso, inicioDoDiaLocal, MS_DIA, paraIso, somaDias, uuidv7, type Area, type Captura, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { diaLocal, doIso, inicioDoDiaLocal, MS_DIA, paraIso, somaDias, uuidv7, type Area, type Captura, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { api, ErroApi, tzLocal } from "./api";
 import { Boot, Camadas, pixels, type Cortina } from "./camadas";
 import { Cabeca } from "./Cabeca";
@@ -18,8 +18,12 @@ interface Atalhos {
   sel: string | null;
   foco: string | null;
   visiveis: TarefaVista[];
+  modulo: Modulo;
+  acoes: RefObject<AcoesDoModulo | null>;
 }
+import { ModuloHabitos, type AcoesDoModulo } from "./Habitos";
 import { Grupos } from "./Grupos";
+import type { Modulo } from "./habitosVista";
 import { Painel } from "./Painel";
 import { Status } from "./Status";
 import { Topo, rotuloFuso, type Aba } from "./Topo";
@@ -27,6 +31,7 @@ import { conjunto, concluidaHoje, destinoDaCaptura, dataCurta, grupos, hhmm, idV
 
 const CHAVE_PELE = "anota.pele";
 const EVENTO_ATALHO = "anota-editar";
+const EXEMPLOS_HABITOS = ['anota "beber 2l de água"', 'anota "lavar louça"', 'anota "medicar o gato"'];
 
 const editandoNoPainel = (): boolean => document.querySelector(".painel")?.contains(document.activeElement) ?? false;
 const SEM_TAREFAS: Tarefa[] = [];
@@ -62,6 +67,9 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   const [fuso] = useState(rotuloFuso);
 
   const [vista, setVista] = useState<Vista>("hoje");
+  const [modulo, setModulo] = useState<Modulo>("tarefas");
+  const acoesDoModulo = useRef<AcoesDoModulo | null>(null);
+  const hojeISO = diaLocal(dia.inicio, offset);
   const [sel, setSel] = useState<string | null>(null);
   const [foco, setFoco] = useState<string | null>(null);
   const [pele, setPele] = useState<Pele>(lerPele);
@@ -393,7 +401,20 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     if (rolar) document.querySelector(`.tarefa[data-id="${id}"]`)?.scrollIntoView({ block: "center", behavior: REDUZ ? "auto" : "smooth" });
   }, []);
 
+  const trocarModulo = (novo: Modulo) => {
+    if (novo === modulo) return;
+    acoesDoModulo.current = null;
+    setModulo(novo);
+    setVista("hoje");
+    setSel(null);
+    setFoco(null);
+    setEco(null);
+    setAviso(null);
+    setTudoFeito(false);
+  };
+
   const irPara = (nova: Vista) => {
+    if (modulo === "habitos") trocarModulo("tarefas");
     if (idVista(nova) === idVista(vista)) return;
     setVista(nova);
     setTudoFeito(false);
@@ -404,11 +425,12 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   };
 
   useEffect(() => {
+    if (modulo !== "tarefas") return;
     if (sel !== null && visiveis.some((t) => t.tarefa.id === sel)) return;
     const id = (visiveis.find((t) => !t.feita) ?? visiveis[0])?.tarefa.id ?? null;
     setSel(id);
     setFoco(id);
-  }, [visiveis, sel]);
+  }, [visiveis, sel, modulo]);
 
   useLayoutEffect(() => {
     aplicarFlip(antesFlip.current);
@@ -445,6 +467,8 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     sel,
     foco,
     visiveis,
+    modulo,
+    acoes: acoesDoModulo,
   };
 
   useEffect(() => {
@@ -463,26 +487,30 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
         const i = linhas.findIndex((l) => l.dataset.id === atual?.sel);
         const proxima = linhas[Math.max(0, Math.min(linhas.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
         if (proxima?.dataset.id !== undefined) atual?.selecionar(proxima.dataset.id);
-      } else if (atual !== null && atual.sel !== null && atual.foco === atual.sel && atual.visiveis.some((t) => t.tarefa.id === atual.sel)) {
+      } else if (e.key === "Enter") {
+        if (!noBotao && atual !== null && atual.sel !== null) {
+          if (atual.modulo === "habitos") atual.acoes.current?.alternar(atual.sel);
+          else atual.alternar(atual.sel);
+        }
+      } else if (atual !== null && atual.sel !== null && atual.foco === atual.sel && (atual.modulo === "habitos" ? (atual.acoes.current?.existe(atual.sel) ?? false) : atual.visiveis.some((t) => t.tarefa.id === atual.sel))) {
         const chave = e.key.toLowerCase();
         if (chave === "e") {
           e.preventDefault();
           window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "nota" }));
         } else if (chave === "d") {
           e.preventDefault();
-          window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "quando" }));
+          window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: atual.modulo === "habitos" ? "frequencia" : "quando" }));
         } else if (chave === "t") {
           e.preventDefault();
           window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: "titulo" }));
-        } else if (chave === "p") {
+        } else if (chave === "p" && atual.modulo === "tarefas") {
           e.preventDefault();
           atual.alterar(atual.sel, { pinned: !atual.visiveis.find((t) => t.tarefa.id === atual.sel)?.tarefa.pinned }, "");
         } else if (e.key === "Backspace" || e.key === "Delete") {
           e.preventDefault();
-          atual.excluir(atual.sel);
+          if (atual.modulo === "habitos") atual.acoes.current?.excluir(atual.sel);
+          else atual.excluir(atual.sel);
         }
-      } else if (e.key === "Enter") {
-        if (!noBotao && atual !== null && atual.sel !== null) atual.alternar(atual.sel);
       } else if (/^[1-6]$/.test(e.key)) {
         const escolhida = PELES[Number(e.key) - 1];
         if (escolhida !== undefined) atual?.trocarPele(escolhida.nome);
@@ -504,6 +532,14 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
   };
 
   const hora = new Date(agora).getHours();
+  const capturarComando = async (texto: string, captura: Captura | null): Promise<CapturaFeita | null> => {
+    if (modulo === "habitos") {
+      const deuCerto = (await acoesDoModulo.current?.capturar(texto)) ?? false;
+      return deuCerto ? { tarefa: null, destino: "hábitos", hora: null, confirmacao: "✓ hábito criado · diária" } : null;
+    }
+    return captura === null ? null : capturar(texto, captura);
+  };
+
   const dono = typeof vista === "string" ? "" : vista.tipo === "area" ? nomeDaArea(vista.id) : nomeDoProjeto(vista.id);
   const tipo = typeof vista === "string" ? "" : vista.tipo === "area" ? "área" : "projeto";
   const [nomeDaVista, sobrelinha] = infoVista(vista, visiveis, { nome: dono, tipo, saudacao: saudacao(hora), data: dataCurta(agora, offset) });
@@ -514,7 +550,7 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
     <>
       <Icones />
       <Camadas cortina={cortina} />
-      <div className="app">
+      <div className={`app${modulo === "habitos" ? " m-habitos" : ""}`}>
         <Topo
           abas={abas}
           contagens={contagens}
@@ -524,7 +560,49 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
           aoTrocarPele={trocarPele}
           sair={sair}
           fuso={fuso}
+          modulo={modulo}
+          aoTrocarModulo={trocarModulo}
         />
+        {modulo === "habitos" && estado !== undefined ? (
+          <ModuloHabitos
+            token={token}
+            client={client}
+            areas={areas}
+            habitos={estado.habits}
+            checks={estado.habit_checks}
+            hoje={hojeISO}
+            agora={agora}
+            offset={offset}
+            sel={sel}
+            foco={foco}
+            acoes={acoesDoModulo}
+            executar={executar}
+            falhar={falhar}
+            avisar={avisar}
+            salvo={salvo}
+            aoSalvar={() => setSalvo(Date.now())}
+            aoSelecionar={(id) => {
+              setSel(id);
+              setFoco(id);
+            }}
+            aoPassar={(id) => setFoco(id)}
+            aoSairDaLista={aoSairDaLista}
+            sincronizadoEm={consulta.dataUpdatedAt}
+            semConexao={consulta.isError && !recusado}
+          >
+            <Comando
+              entrada={entrada}
+              offset={offset}
+              dia={dia}
+              aviso={aviso}
+              ocupado={pendentes > 0}
+              simples
+              exemplos={EXEMPLOS_HABITOS}
+              aoCapturar={capturarComando}
+            />
+          </ModuloHabitos>
+        ) : (
+          <>
         <main className="principal">
           <div className="coluna">
             <Cabeca
@@ -544,7 +622,7 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
               dia={dia}
               aviso={aviso}
               ocupado={pendentes > 0}
-              aoCapturar={(texto, captura) => capturar(texto, captura)}
+              aoCapturar={capturarComando}
             />
             <Grupos
               vista={vista}
@@ -583,7 +661,11 @@ export function Console({ token, sair }: { token: string; sair: () => void }) {
           aoDuplicar={(id) => void duplicar(id)}
           aoExcluir={(id) => void excluir(id)}
         />
-        <Status sincronizadoEm={consulta.dataUpdatedAt} semConexao={consulta.isError && !recusado} visiveis={visiveis} vista={vista} />
+          </>
+        )}
+        {modulo === "tarefas" && (
+          <Status sincronizadoEm={consulta.dataUpdatedAt} semConexao={consulta.isError && !recusado} itens={visiveis} hoje={vista === "hoje"} acao="conclui" />
+        )}
       </div>
       {fase !== "fora" && (
         <Boot

@@ -42,7 +42,7 @@ const msDe = (iso: string | null): number | null => (iso === null ? null : doIso
 
 const chaveDe = (v: TarefaVista | null, ficha: boolean): string => (v === null ? "" : `${v.tarefa.id}|${v.feita}|${ficha}`);
 
-const useAtalho = (nome: string, acao: () => void): void => {
+export const useAtalho = (nome: string, acao: () => void): void => {
   useEffect(() => {
     const ouvinte = (e: Event) => {
       if ((e as CustomEvent<string>).detail === nome) acao();
@@ -80,7 +80,7 @@ interface CampoTextoProps {
   aoFechar: (valor: string, aplicar: boolean) => void;
 }
 
-function CampoTexto({ className, rotulo, valor, multiline, placeholder, aoFechar }: CampoTextoProps) {
+export function CampoTexto({ className, rotulo, valor, multiline, placeholder, aoFechar }: CampoTextoProps) {
   const [texto, setTexto] = useState(valor);
   const ref = useRef<HTMLTextAreaElement>(null);
   const fechado = useRef(false);

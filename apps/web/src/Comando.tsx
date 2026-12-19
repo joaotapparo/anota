@@ -8,9 +8,10 @@ import { rotuloData, type Dia } from "./vista";
 const EXEMPLOS = ['anota "comprar café amanhã 9h"', 'anota "treino segunda 18h"', 'anota "ligar para o banco"'];
 
 export interface CapturaFeita {
-  tarefa: Tarefa;
+  tarefa: Tarefa | null;
   destino: string;
   hora: string | null;
+  confirmacao?: string;
 }
 
 interface ComandoProps {
@@ -19,10 +20,12 @@ interface ComandoProps {
   dia: Dia;
   aviso: Aviso | null;
   ocupado: boolean;
-  aoCapturar: (texto: string, captura: Captura) => Promise<CapturaFeita | null>;
+  simples?: boolean;
+  exemplos?: string[];
+  aoCapturar: (texto: string, captura: Captura | null) => Promise<CapturaFeita | null>;
 }
 
-export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: ComandoProps) {
+export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar, simples = false, exemplos = EXEMPLOS }: ComandoProps) {
   const [texto, setTexto] = useState("");
   const [modelo, setModelo] = useState("");
   const [confirmacao, setConfirmacao] = useState<string | null>(null);
@@ -32,20 +35,21 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
   textoAtual.current = texto;
   const temporizador = useRef<number | undefined>(undefined);
 
-  const captura = useMemo(() => (texto.trim() === "" ? null : analisarCaptura(texto, Date.now(), offset)), [texto, offset]);
+  const vazio = texto.trim() === "";
+  const captura = useMemo(() => (simples || vazio ? null : analisarCaptura(texto, Date.now(), offset)), [texto, offset, simples, vazio]);
   const deslocamento = texto.indexOf(normalizarCaptura(texto));
   const trecho =
-    captura !== null && captura.expressao !== null && deslocamento !== -1
+    !simples && captura !== null && captura.expressao !== null && deslocamento !== -1
       ? { inicio: deslocamento + captura.expressao.inicio, fim: deslocamento + captura.expressao.fim }
       : null;
   const analise =
-    confirmacao ?? (captura !== null && captura.due_at !== null ? rotuloData(doIso(captura.due_at) ?? 0, dia) : null);
+    confirmacao ?? (!simples && captura !== null && captura.due_at !== null ? rotuloData(doIso(captura.due_at) ?? 0, dia) : null);
 
   const escreverExemplos = useCallback(
     (espera: number) => {
       window.clearTimeout(temporizador.current);
       if (REDUZ) {
-        setModelo(EXEMPLOS[0] ?? "");
+        setModelo(exemplos[0] ?? "");
         return;
       }
       let pos = 0;
@@ -53,7 +57,7 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
       let exemplo = 0;
       const passo = () => {
         if (document.activeElement === entrada.current || textoAtual.current !== "") return;
-        const alvo = EXEMPLOS[exemplo] ?? "";
+        const alvo = exemplos[exemplo] ?? "";
         pos += apagando ? -1 : 1;
         setModelo(alvo.slice(0, pos));
         let pausa = apagando ? 22 : 48 + Math.random() * 40;
@@ -62,14 +66,14 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
           apagando = true;
         } else if (apagando && pos === 0) {
           apagando = false;
-          exemplo = (exemplo + 1) % EXEMPLOS.length;
+          exemplo = (exemplo + 1) % exemplos.length;
           pausa = 500;
         }
         temporizador.current = window.setTimeout(passo, pausa);
       };
       temporizador.current = window.setTimeout(passo, espera);
     },
-    [entrada],
+    [entrada, exemplos],
   );
 
   const fecharAviso = useCallback(() => {
@@ -94,12 +98,12 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (captura === null || ocupado) return;
+    if (vazio || ocupado) return;
     const feita = await aoCapturar(texto.trim(), captura);
     if (feita === null) return;
     setTexto("");
     const hora = feita.hora !== null ? ` · ${feita.hora}` : "";
-    setConfirmacao(feita.destino === "hoje" ? `✓ no seu hoje${hora}` : feita.destino === "inbox" ? "✓ capturada · inbox" : `✓ em ${feita.destino}${hora}`);
+    setConfirmacao(feita.confirmacao ?? (feita.destino === "hoje" ? `✓ no seu hoje${hora}` : feita.destino === "inbox" ? "✓ capturada · inbox" : `✓ em ${feita.destino}${hora}`));
     setOk(true);
     window.setTimeout(() => setOk(false), 600);
     const prefixo = entrada.current?.closest(".comando")?.querySelector(".prefixo")?.getBoundingClientRect();
@@ -126,7 +130,7 @@ export function Comando({ entrada, offset, dia, aviso, ocupado, aoCapturar }: Co
           ref={entrada}
           type="text"
           spellCheck={false}
-          aria-label="Capturar tarefa"
+          aria-label={simples ? "Capturar hábito" : "Capturar tarefa"}
           placeholder={modelo}
           value={texto}
           onChange={(e) => {
