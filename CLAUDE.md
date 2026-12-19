@@ -20,13 +20,20 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Diferenças contra o mockup: a cópia de duplicar vai para o topo do grupo (a lista ordena por data de criação); desfazer exclusão recria com outro id (o servidor recusa id repetido); abaixo de 1180px o painel some.
 - `somaMeses` preserva o dia do mês: para achar o primeiro dia, passe `1` como `diaAlvo`.
 
+## Rodada 7: módulos e hábitos (19/12/2026)
+- A Fase 7 está descrita no `PLAN.md`. Feitos: 7a (sync genérico e hábitos no servidor) e 7b (hábitos no `AnotaKit`). 7c aprovado: `design/r7/`, que estende a r6 com a barra de módulos (tarefas, hábitos) e a semana no lugar do trilho do dia.
+- Faltam, nesta ordem: 7d (hábitos no web e no iOS, com widget), 7e (semana), 7f (registros: água, medidas, médico) e 7g (finanças, com importação do Postgres do `~/Developer/finance-tracker`).
+- Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
+- A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
+- Enquanto o 7d não for publicado, o deploy é na mão a partir da versão de 18/12 (ver "Sync genérico" no `PLAN.md`).
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
 
-## Onde paramos (18/12/2026)
+## Onde paramos (19/12/2026)
 
-Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) ficou fora deste ciclo. O que aconteceu depois das fases:
+Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) ficou fora deste ciclo. A Fase 7 (superapp por módulos) está em andamento: o próximo passo é o 7d. O que aconteceu depois das fases:
 - Web: capturar com uma área ou projeto aberto deixa a tarefa nele, sem passar pela inbox. O painel console.log foi removido. O desfazer da captura foi para o aviso embaixo do campo e apaga também no servidor.
 - Produção: https://anota.joaotapparo.workers.dev, que serve a API e o web. O token fica no Keychain do Mac (`security find-generic-password -s anota-producao -a AUTH_TOKEN -w`) e como `wrangler secret`. O `wrangler` está logado só com `account:read`, `user:read`, `workers_scripts:write` e `d1:write`, com a credencial no Keychain. Se uma operação pedir outra permissão, explique ao usuário qual é e para quê antes de pedir.
 - iPhone: o app foi instalado por Wi-Fi, sem cabo, com conta Apple gratuita. O perfil vence em 25/12/2026 e então é preciso compilar e reinstalar (veja Comandos). O App Group já está registrado.
@@ -38,7 +45,7 @@ Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de com
 4. CI do iOS: rodar `swift test` do `AnotaKit` no GitHub Actions (runner macOS).
 5. Verificação da Fase 5: o usuário usar o app fora de casa, no 4G.
 6. O usuário gravar os segredes da publicação automática (veja acima).
-7. Depois disso, expandir o Anota para um painel da vida (ideias em discussão, nada decidido) ou a Alexa.
+7. Depois da Fase 7, a Alexa.
 
 Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a porta 8790. Ele não foi iniciado por este agente e não deve ser encerrado sem perguntar.
 
