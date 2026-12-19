@@ -10,6 +10,11 @@ import {
   ProjetoPatchSchema,
   ProjetoSchema,
   RecorrenciaSchema,
+  RegistroCriacaoSchema,
+  RegistroMetaPatchSchema,
+  RegistroMetaSchema,
+  RegistroPatchSchema,
+  RegistroSchema,
   SyncPushSchema,
   TarefaCriacaoSchema,
   TarefaPatchSchema,
@@ -363,8 +368,8 @@ describe("SyncPushSchema", () => {
   });
 
   it("trata coleção ausente como lista vazia", () => {
-    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [], habits: [], habit_checks: [] });
-    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA], habits: [], habit_checks: [] });
+    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [], habits: [], habit_checks: [], registros: [], registro_metas: [] });
+    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA], habits: [], habit_checks: [], registros: [], registro_metas: [] });
   });
 
   it("rejeita item inválido nas listas", () => {
@@ -388,5 +393,47 @@ describe("SyncPushSchema", () => {
     const check = HabitoCheckSchema.parse({ id: ID, habit_id: ID, day: "2026-12-18", created_at: AGORA, updated_at: AGORA, deleted_at: null });
     expect(SyncPushSchema.parse({ habits: [habito], habit_checks: [check] })).toMatchObject({ habits: [habito], habit_checks: [check] });
     expect(SyncPushSchema.safeParse({ habit_checks: [Array(10_001).fill(check)] }).success).toBe(false);
+  });
+});
+
+describe("RegistroSchema", () => {
+  const registro = { id: ID, kind: "agua", value: 250, unit: "ml", notes: "Após o almoço", day: "2026-12-19", recorded_at: AGORA, created_at: AGORA, updated_at: AGORA, deleted_at: null };
+  const meta = { id: OUTRO_ID, kind: "agua", goal: 2000, created_at: AGORA, updated_at: AGORA, deleted_at: null };
+
+  it("aceita registro e meta válidos no push, inclusive só nota e tombstone", () => {
+    expect(SyncPushSchema.parse({ registros: [registro], registro_metas: [meta] })).toMatchObject({ registros: [registro], registro_metas: [meta] });
+    expect(RegistroSchema.safeParse({ ...registro, value: null, unit: null, recorded_at: null }).success).toBe(true);
+    expect(RegistroSchema.safeParse({ ...registro, value: 0, deleted_at: AGORA }).success).toBe(true);
+  });
+
+  it("recusa kind inválido, day inválido e valor negativo", () => {
+    expect(SyncPushSchema.safeParse({ registros: [{ ...registro, kind: "peso" }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registros: [{ ...registro, day: "2026-02-30" }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registros: [{ ...registro, day: "19/12/2026" }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registros: [{ ...registro, value: -1 }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registros: [{ ...registro, unit: "" }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registro_metas: [{ ...meta, kind: "peso" }] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registro_metas: [{ ...meta, goal: -1 }] }).success).toBe(false);
+  });
+
+  it("recusa value ausente no push e passa dos tetos de tamanho", () => {
+    expect(RegistroMetaSchema.safeParse(meta).success).toBe(true);
+    const semValor: Record<string, unknown> = { ...registro };
+    delete semValor.value;
+    expect(SyncPushSchema.safeParse({ registros: [semValor] }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registros: new Array(20_001).fill(registro) }).success).toBe(false);
+    expect(SyncPushSchema.safeParse({ registro_metas: new Array(101).fill(meta) }).success).toBe(false);
+  });
+
+  it("criação aplica os padrões e os patches não aceitam kind nem day", () => {
+    expect(RegistroCriacaoSchema.parse({ id: ID, kind: "agua", value: 250, unit: "ml", day: "2026-12-19" })).toMatchObject({ notes: "", recorded_at: null });
+    expect(RegistroCriacaoSchema.safeParse({ id: ID, kind: "agua", value: 250, day: "2026-12-19" }).success).toBe(false);
+    expect(RegistroPatchSchema.safeParse({ value: 300, notes: "ok", recorded_at: null, unit: null }).success).toBe(true);
+    expect(RegistroPatchSchema.safeParse({}).success).toBe(false);
+    expect(RegistroPatchSchema.safeParse({ kind: "agua" }).success).toBe(false);
+    expect(RegistroPatchSchema.safeParse({ day: "2026-12-19" }).success).toBe(false);
+    expect(RegistroPatchSchema.safeParse({ value: -1 }).success).toBe(false);
+    expect(RegistroMetaPatchSchema.safeParse({ goal: 2500 }).success).toBe(true);
+    expect(RegistroMetaPatchSchema.safeParse({ goal: -1 }).success).toBe(false);
   });
 });

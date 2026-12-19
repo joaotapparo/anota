@@ -22,24 +22,31 @@ describe("API montada", () => {
       "DELETE /v1/habits/:id",
       "DELETE /v1/habits/:id/check/:day",
       "DELETE /v1/projects/:id",
+      "DELETE /v1/registro-metas/:kind",
+      "DELETE /v1/registros/:id",
       "DELETE /v1/tasks/:id",
       "GET /v1/areas",
       "GET /v1/meta",
       "GET /v1/projects",
+      "GET /v1/registro-metas",
+      "GET /v1/registros",
       "GET /v1/sync",
       "GET /v1/tasks",
       "PATCH /v1/areas/:id",
       "PATCH /v1/habits/:id",
       "PATCH /v1/projects/:id",
+      "PATCH /v1/registros/:id",
       "PATCH /v1/tasks/:id",
       "POST /v1/areas",
       "POST /v1/habits",
       "POST /v1/habits/:id/check",
       "POST /v1/projects",
+      "POST /v1/registros",
       "POST /v1/sync",
       "POST /v1/tasks",
       "POST /v1/tasks/:id/complete",
       "POST /v1/tasks/:id/reopen",
+      "PUT /v1/registro-metas/:kind",
     ]);
 
     for (const rota of rotas) {
@@ -86,6 +93,6 @@ describe("API montada", () => {
 
     const eco = await SELF.fetch("http://anota.local/v1/sync", { method: "POST", headers: AUTORIZADO, body: JSON.stringify({ areas: estado.areas, projects: [], tasks: estado.tasks }) });
     expect(eco.status).toBe(200);
-    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, criadas: 0 });
+    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, criadas: 0 });
   });
 });

@@ -200,11 +200,72 @@ export const HabitoCheckSchema = z.strictObject({
 });
 export type HabitoCheck = z.infer<typeof HabitoCheckSchema>;
 
+export const KINDS_DE_REGISTRO = ["agua"] as const;
+export type KindDeRegistro = (typeof KINDS_DE_REGISTRO)[number];
+
+const ValorDeRegistroSchema = z.number().finite().min(0, { message: "não pode ser negativo" }).max(1_000_000, { message: "deve ser no máximo 1000000" });
+const KindDeRegistroSchema = z.enum(KINDS_DE_REGISTRO);
+const UnidadeSchema = z.string().trim().min(1, { message: "é obrigatória" }).max(16, { message: "deve ter no máximo 16 caracteres" });
+const NotasDeRegistroSchema = z.string().max(2000, { message: "deve ter no máximo 2000 caracteres" });
+
+export const RegistroSchema = z.strictObject({
+  id: Uuidv7Schema,
+  kind: KindDeRegistroSchema,
+  value: ValorDeRegistroSchema.nullable(),
+  unit: UnidadeSchema.nullable(),
+  notes: NotasDeRegistroSchema,
+  day: DiaSchema,
+  recorded_at: IsoSchema.nullable(),
+  ...TimestampsSchema,
+});
+export type Registro = z.infer<typeof RegistroSchema>;
+
+export const RegistroCriacaoSchema = z.strictObject({
+  id: Uuidv7Schema,
+  kind: KindDeRegistroSchema,
+  value: ValorDeRegistroSchema.nullable(),
+  unit: UnidadeSchema.nullable(),
+  notes: NotasDeRegistroSchema.default(""),
+  day: DiaSchema,
+  recorded_at: IsoSchema.nullable().default(null),
+});
+export type RegistroCriacao = z.infer<typeof RegistroCriacaoSchema>;
+
+export const RegistroPatchSchema = z
+  .strictObject({
+    value: ValorDeRegistroSchema.nullable().optional(),
+    unit: UnidadeSchema.nullable().optional(),
+    notes: NotasDeRegistroSchema.optional(),
+    recorded_at: IsoSchema.nullable().optional(),
+  })
+  .refine((registro) => Object.keys(registro).length > 0, AoMenosUmCampo);
+export type RegistroPatch = z.infer<typeof RegistroPatchSchema>;
+
+export const RegistroMetaSchema = z.strictObject({
+  id: Uuidv7Schema,
+  kind: KindDeRegistroSchema,
+  goal: ValorDeRegistroSchema,
+  ...TimestampsSchema,
+});
+export type RegistroMeta = z.infer<typeof RegistroMetaSchema>;
+
+export const RegistroMetaCriacaoSchema = z.strictObject({
+  id: Uuidv7Schema,
+  kind: KindDeRegistroSchema,
+  goal: ValorDeRegistroSchema,
+});
+export type RegistroMetaCriacao = z.infer<typeof RegistroMetaCriacaoSchema>;
+
+export const RegistroMetaPatchSchema = z.strictObject({ goal: ValorDeRegistroSchema }).refine((meta) => Object.keys(meta).length > 0, AoMenosUmCampo);
+export type RegistroMetaPatch = z.infer<typeof RegistroMetaPatchSchema>;
+
 export const SyncPushSchema = z.strictObject({
   areas: z.array(AreaSchema).max(2_000).default([]),
   projects: z.array(ProjetoSchema).max(2_000).default([]),
   tasks: z.array(TarefaSchema).max(2_000).default([]),
   habits: z.array(HabitoSchema).max(2_000).default([]),
   habit_checks: z.array(HabitoCheckSchema).max(10_000).default([]),
+  registros: z.array(RegistroSchema).max(20_000).default([]),
+  registro_metas: z.array(RegistroMetaSchema).max(100).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

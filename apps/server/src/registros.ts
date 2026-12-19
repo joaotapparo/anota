@@ -1,4 +1,4 @@
-import type { Area, Habito, HabitoCheck, Projeto, Tarefa } from "@anota/shared";
+import type { Area, Habito, HabitoCheck, Projeto, Registro, RegistroMeta, Tarefa } from "@anota/shared";
 
 export interface LinhaArea {
   id: string;
@@ -157,4 +157,41 @@ export function habitoCheckDeLinha(l: LinhaGenerica): HabitoCheck {
 
 export function linhaDeHabitoCheck(c: HabitoCheck): LinhaGenerica {
   return { id: c.id, habit_id: c.habit_id, day: c.day, created_at: c.created_at, updated_at: c.updated_at, deleted_at: c.deleted_at };
+}
+
+export const COLUNAS_REGISTRO = "id, kind, value, unit, notes, day, recorded_at, created_at, updated_at, deleted_at";
+export const COLUNAS_REGISTRO_META = "id, kind, goal, created_at, updated_at, deleted_at";
+
+export function registroDeLinha(l: LinhaGenerica): Registro {
+  return {
+    id: String(l.id),
+    kind: String(l.kind) as Registro["kind"],
+    value: (l.value ?? null) as number | null,
+    unit: (l.unit ?? null) as string | null,
+    notes: String(l.notes),
+    day: String(l.day),
+    recorded_at: (l.recorded_at ?? null) as string | null,
+    created_at: String(l.created_at),
+    updated_at: String(l.updated_at),
+    deleted_at: (l.deleted_at ?? null) as string | null,
+  };
+}
+
+export function linhaDeRegistro(r: Registro): LinhaGenerica {
+  return { id: r.id, kind: r.kind, value: r.value, unit: r.unit, notes: r.notes, day: r.day, recorded_at: r.recorded_at, created_at: r.created_at, updated_at: r.updated_at, deleted_at: r.deleted_at };
+}
+
+export function registroMetaDeLinha(l: LinhaGenerica): RegistroMeta {
+  return {
+    id: String(l.id),
+    kind: String(l.kind) as RegistroMeta["kind"],
+    goal: Number(l.goal),
+    created_at: String(l.created_at),
+    updated_at: String(l.updated_at),
+    deleted_at: (l.deleted_at ?? null) as string | null,
+  };
+}
+
+export function linhaDeRegistroMeta(m: RegistroMeta): LinhaGenerica {
+  return { id: m.id, kind: m.kind, goal: m.goal, created_at: m.created_at, updated_at: m.updated_at, deleted_at: m.deleted_at };
 }

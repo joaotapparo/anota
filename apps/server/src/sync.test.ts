@@ -1,4 +1,4 @@
-import { doIso, idOcorrencia, paraIso, uuidv7, type Area, type Habito, type HabitoCheck, type Projeto, type Tarefa } from "@anota/shared";
+import { doIso, idOcorrencia, paraIso, uuidv7, type Area, type Habito, type HabitoCheck, type Projeto, type Registro, type RegistroMeta, type Tarefa } from "@anota/shared";
 import { env } from "cloudflare:test";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -10,6 +10,8 @@ interface RespostaPull {
   cursor: string;
   habits: Habito[];
   habit_checks: HabitoCheck[];
+  registros: Registro[];
+  registro_metas: RegistroMeta[];
   areas: Area[];
   projects: Projeto[];
   tasks: Tarefa[];
@@ -21,11 +23,13 @@ interface RespostaPush {
   tasks: number;
   habits: number;
   habit_checks: number;
+  registros: number;
+  registro_metas: number;
   criadas: number;
   erro?: string;
 }
 
-type Registro = Record<string, string | number | null>;
+type Linha = Record<string, string | number | null>;
 
 const app = new Hono<Env>().route("/v1/sync", rotasSync);
 const T0 = Date.UTC(2026, 11, 17, 12);
@@ -86,8 +90,8 @@ async function push(corpo: unknown, consulta = ""): Promise<{ status: number; co
   return { status: resposta.status, corpo: (await resposta.json()) as RespostaPush };
 }
 
-const registro = (tabela: "areas" | "projects" | "tasks", id: string) =>
-  env.DB.prepare(`SELECT * FROM ${tabela} WHERE id = ?`).bind(id).first<Registro>();
+const registro = (tabela: "areas" | "projects" | "tasks" | "registros", id: string) =>
+  env.DB.prepare(`SELECT * FROM ${tabela} WHERE id = ?`).bind(id).first<Linha>();
 
 const semRegistro = async (id: string) => (await registro("tasks", id)) === null && (await registro("areas", id)) === null;
 
@@ -138,7 +142,7 @@ describe("push", () => {
     const { status, corpo } = await push({ areas: [a], projects: [p], tasks: [t] });
 
     expect(status).toBe(200);
-    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, habits: 0, habit_checks: 0, criadas: 0 });
+    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, criadas: 0 });
     expect(await registro("areas", a.id)).toMatchObject({ name: "Casa" });
     expect(await registro("projects", p.id)).toMatchObject({ name: "Mudança", archived: 1 });
     expect(await registro("tasks", t.id)).toMatchObject({ title: "Pagar conta" });
@@ -173,7 +177,7 @@ describe("push", () => {
   });
 
   it("lote vazio responde 200 sem executar nada", async () => {
-    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, habits: 0, habit_checks: 0, criadas: 0 } });
+    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, criadas: 0 } });
   });
 
   it("rejeita parâmetro inválido e lista longa demais", async () => {
@@ -259,6 +263,35 @@ describe("hábitos no sync", () => {
     expect((await push({ areas: [], projects: [], tasks: [], habits: [{ ...h, frequency: "interval:0" }] })).status).toBe(400);
     expect((await push({ areas: [], projects: [], tasks: [], habit_checks: [{ ...checkDe(h), day: "2026-02-30" }] })).status).toBe(400);
     expect((await push({ areas: [], projects: [], tasks: [], habit_checks: [{ ...checkDe(h), day: "18/12/2026" }] })).status).toBe(400);
+  });
+
+  it("empurra registros e metas e os devolve no pull; push antigo sem as chaves continua aceito", async () => {
+    const r: Registro = { id: uuidv7(), kind: "agua", value: 250.5, unit: "ml", notes: "", day: "2026-12-19", recorded_at: paraIso(T0), created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    const soNota: Registro = { ...r, id: uuidv7(), value: null, unit: null, recorded_at: null };
+    const meta: RegistroMeta = { id: uuidv7(), kind: "agua", goal: 2000, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    const { corpo } = await push({ areas: [], projects: [], tasks: [], registros: [r, soNota], registro_metas: [meta] });
+    expect(corpo).toMatchObject({ registros: 2, registro_metas: 1 });
+
+    const { corpo: lido } = await get();
+    expect(lido.registros).toEqual([r, soNota].sort((a, b) => (a.id < b.id ? -1 : 1)));
+    expect(lido.registro_metas).toEqual([meta]);
+
+    const apagado: Registro = { ...r, deleted_at: paraIso(T0 + 1), updated_at: paraIso(T0 + 1) };
+    await push({ areas: [], projects: [], tasks: [], registros: [apagado] });
+    const depois = (await get()).corpo.registros;
+    expect(depois).toHaveLength(2);
+    expect(depois.find((x) => x.id === r.id)).toEqual(apagado);
+
+    const antigo = await push({ areas: [], projects: [], tasks: [] });
+    expect(antigo.status).toBe(200);
+    expect(antigo.corpo).toMatchObject({ registros: 0, registro_metas: 0 });
+  });
+
+  it("recusa registro inválido sem gravar o lote", async () => {
+    const r: Registro = { id: uuidv7(), kind: "agua", value: 250, unit: "ml", notes: "", day: "2026-12-19", recorded_at: null, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    expect((await push({ areas: [], projects: [], tasks: [], registros: [{ ...r, value: -1 }] })).status).toBe(400);
+    expect((await push({ areas: [], projects: [], tasks: [], registros: [{ ...r, kind: "peso" }] })).status).toBe(400);
+    expect(await registro("registros", r.id)).toBeNull();
   });
 
   function habito(): Habito {

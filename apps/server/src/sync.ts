@@ -3,9 +3,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { agoraMs, lerConsulta, lerCorpo, type Env } from "./http";
 import {
-  COLUNAS_AREA, COLUNAS_HABITO, COLUNAS_HABITO_CHECK, COLUNAS_PROJETO, COLUNAS_TAREFA,
-  areaDeLinha, habitoCheckDeLinha, habitoDeLinha, linhaDeArea, linhaDeHabito, linhaDeHabitoCheck, linhaDeProjeto, linhaDeTarefa,
-  projetoDeLinha, tarefaDeLinha, type LinhaGenerica,
+  COLUNAS_AREA, COLUNAS_HABITO, COLUNAS_HABITO_CHECK, COLUNAS_PROJETO, COLUNAS_REGISTRO, COLUNAS_REGISTRO_META, COLUNAS_TAREFA,
+  areaDeLinha, habitoCheckDeLinha, habitoDeLinha, linhaDeArea, linhaDeHabito, linhaDeHabitoCheck, linhaDeProjeto, linhaDeRegistro, linhaDeRegistroMeta, linhaDeTarefa,
+  projetoDeLinha, registroDeLinha, registroMetaDeLinha, tarefaDeLinha, type LinhaGenerica,
 } from "./registros";
 
 export const SOBREPOSICAO_MS = 5_000;
@@ -15,7 +15,7 @@ const ConsultaPullSchema = z.strictObject({ since: IsoSchema.optional() });
 const ConsultaPushSchema = z.strictObject({ tz: TzSchema });
 
 type Valor = string | number | null;
-type Chave = "areas" | "projects" | "tasks" | "habits" | "habit_checks";
+type Chave = "areas" | "projects" | "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas";
 
 interface Tabela {
   chave: Chave;
@@ -35,6 +35,8 @@ const TABELAS: Tabela[] = [
   tabela({ chave: "tasks", tabela: "tasks", colunas: COLUNAS_TAREFA.split(", "), linhaDe: linhaDeTarefa, deLinha: tarefaDeLinha }),
   tabela({ chave: "habits", tabela: "habits", colunas: COLUNAS_HABITO.split(", "), linhaDe: linhaDeHabito, deLinha: habitoDeLinha }),
   tabela({ chave: "habit_checks", tabela: "habit_checks", colunas: COLUNAS_HABITO_CHECK.split(", "), linhaDe: linhaDeHabitoCheck, deLinha: habitoCheckDeLinha }),
+  tabela({ chave: "registros", tabela: "registros", colunas: COLUNAS_REGISTRO.split(", "), linhaDe: linhaDeRegistro, deLinha: registroDeLinha }),
+  tabela({ chave: "registro_metas", tabela: "registro_metas", colunas: COLUNAS_REGISTRO_META.split(", "), linhaDe: linhaDeRegistroMeta, deLinha: registroMetaDeLinha }),
 ];
 
 const COLUNAS_TAREFA_LISTA = COLUNAS_TAREFA.split(", ");
