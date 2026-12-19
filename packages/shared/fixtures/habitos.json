@@ -1,0 +1,41 @@
+{
+  "frequencias": [
+    { "texto": "daily", "rotulo": "diária" },
+    { "texto": "weekly:MON,WED,FRI", "rotulo": "seg qua sex" },
+    { "texto": "weekly:SUN,SAT", "rotulo": "dom sáb" },
+    { "texto": "interval:3", "rotulo": "a cada 3 dias" },
+    { "texto": "interval:100", "rotulo": "a cada 100 dias" }
+  ],
+  "dias": [
+    { "ms": 1797561000000, "offsetMin": -180, "dia": "2026-12-17" },
+    { "ms": 1797562800000, "offsetMin": -180, "dia": "2026-12-18" },
+    { "ms": 1798759800000, "offsetMin": 0, "dia": "2026-12-31" },
+    { "ms": 1798763400000, "offsetMin": 60, "dia": "2027-01-01" },
+    { "ms": 1798763400000, "offsetMin": -60, "dia": "2026-12-31" },
+    { "ms": 1797595200000, "offsetMin": 660, "dia": "2026-12-18" }
+  ],
+  "casos": [
+    { "frequencia": "daily", "dia": "2026-12-18", "checks": ["2026-12-16"], "cabe": true, "serie": 0 },
+    { "frequencia": "daily", "dia": "2026-12-18", "checks": ["2026-12-16", "2026-12-17"], "cabe": true, "serie": 2 },
+    { "frequencia": "daily", "dia": "2026-12-18", "checks": ["2026-12-16", "2026-12-17", "2026-12-18"], "cabe": true, "serie": 3 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2026-12-18", "checks": [], "cabe": true, "serie": 0 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2026-12-19", "checks": ["2026-12-16"], "cabe": false, "serie": 0 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2026-12-18", "checks": ["2026-12-11", "2026-12-18"], "cabe": true, "serie": 2 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2026-12-18", "checks": ["2026-12-16", "2026-12-18"], "cabe": true, "serie": 1 },
+    { "frequencia": "weekly:SAT,SUN", "dia": "2026-12-19", "checks": [], "cabe": true, "serie": 0 },
+    { "frequencia": "weekly:SAT,SUN", "dia": "2026-12-20", "checks": [], "cabe": true, "serie": 0 },
+    { "frequencia": "weekly:SAT,SUN", "dia": "2026-12-21", "checks": [], "cabe": false, "serie": 0 },
+    { "frequencia": "interval:3", "dia": "2026-12-18", "checks": [], "cabe": true, "serie": 0 },
+    { "frequencia": "interval:3", "dia": "2026-12-18", "checks": ["2026-12-15"], "cabe": true, "serie": 1 },
+    { "frequencia": "interval:3", "dia": "2026-12-18", "checks": ["2026-12-16"], "cabe": false, "serie": 0 },
+    { "frequencia": "interval:2", "dia": "2026-12-18", "checks": ["2026-12-14", "2026-12-16", "2026-12-18"], "cabe": true, "serie": 3 },
+    { "frequencia": "interval:2", "dia": "2026-12-18", "checks": ["2026-12-13", "2026-12-16"], "cabe": true, "serie": 1 },
+    { "frequencia": "interval:3", "dia": "2026-12-18", "checks": ["2026-12-19"], "cabe": true, "serie": 0 },
+    { "frequencia": "daily", "dia": "2027-01-01", "checks": ["2026-12-30", "2026-12-31", "2027-01-01"], "cabe": true, "serie": 3 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2027-01-04", "checks": [], "cabe": true, "serie": 0 },
+    { "frequencia": "weekly:MON,WED,FRI", "dia": "2027-01-03", "checks": [], "cabe": false, "serie": 0 },
+    { "frequencia": "daily", "dia": "2028-02-29", "checks": ["2028-02-27", "2028-02-28"], "cabe": true, "serie": 2 },
+    { "frequencia": "interval:2", "dia": "2028-02-29", "checks": ["2028-02-27"], "cabe": true, "serie": 1 },
+    { "frequencia": "interval:3", "dia": "2026-12-18", "checks": ["2026-12-18", "2026-12-15", "2026-12-12", "2026-12-10"], "cabe": true, "serie": 3 }
+  ]
+}

@@ -571,6 +571,11 @@ async function bateriaHabitos() {
     await desfazer();
     await confere("desfazer a captura remove o hábito, o letreiro e a contagem", (await esperar(`!document.querySelector('.tarefa[data-id="h101"]')`, 4000)) && (await texto("#andamento")) === andamentoAntes && !(await texto("#fita")).includes("passear com o dogs"), await texto("#andamento") + " · " + await texto("#fita"));
 
+    await aba.clicar(`.tarefa[data-id="h5"] .caixa`);
+    await esperar(`document.querySelector('.tarefa[data-id="h5"]').classList.contains("is-feita") && !document.querySelector('.tarefa[data-id="h5"]').dataset.ocupado && !document.querySelector("#aviso").hidden`, 4000);
+    await confere("marcar um hábito por intervalo não o tira do dia", await js(`document.querySelector('.tarefa[data-id="h5"]').classList.contains("is-feita") && !!document.querySelector('[data-grupo="hoje"] .tarefa[data-id="h5"]') && !document.querySelector('.tarefa[data-id="h5"]').classList.contains("fora-do-dia")`));
+    await desfazer();
+
     await naLista("h5");
     await noFoco('[data-harquivar="h5"]');
     await confere("arquivar tira o hábito do dia", (await esperar(`!document.querySelector('[data-grupo="hoje"] .tarefa[data-id="h5"]') && document.querySelector('.tarefa[data-id="h5"]').classList.contains("fora-do-dia") && !!document.querySelector('[data-grupo="arquivados"] .tarefa[data-id="h5"]')`, 4000)) && /arquivado/.test(await texto("#aviso")));

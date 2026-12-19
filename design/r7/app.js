@@ -523,7 +523,8 @@ function cabe(h, off) {
   const f = h.freq;
   if (f.tipo === 'diaria') return true;
   if (f.tipo === 'semanal') return f.dias.includes(diaSemanaEm(off));
-  const ultimos = h.checks.filter(c => c <= off);
+  if (feito(h, off)) return true;
+  const ultimos = h.checks.filter(c => c < off);
   return ultimos.length === 0 ? true : off - Math.max(...ultimos) >= f.n;
 }
 
