@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="carbono">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 9 · início e navegação em dois níveis · módulos: água e dinheiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5L9.5 3.5"/></symbol>
+  <symbol id="i-repete" viewBox="0 0 12 12"><path d="M2 4.5h6.5L6.5 2.5M10 7.5H3.5l2 2"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/><path d="M4 5h4M4 7h2.5"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 12 12"><path d="M5 2.5L2.5 5 5 7.5"/><path d="M2.5 5H8a2 2 0 0 1 0 4H5"/></symbol>
+</svg>
+
+<div class="grade" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="grao" aria-hidden="true"></div>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="topo">
+    <a class="brand" href="#"><i class="brand-quadrado"></i>ANOTA</a>
+    <nav class="abas modulos" id="modulos" aria-label="Módulos">
+      <span class="aba-barra" id="moduloBarra"></span>
+      <button class="aba is-ativa" data-modulo="tarefas"><span class="aba-t">tarefas</span></button>
+      <button class="aba" data-modulo="habitos"><span class="aba-t">hábitos</span></button>
+      <button class="aba" data-modulo="agua"><span class="aba-t">água</span></button>
+      <button class="aba" data-modulo="dinheiro"><span class="aba-t">dinheiro</span></button>
+    </nav>
+    <nav class="abas" id="abas" aria-label="Vistas">
+      <span class="aba-barra" id="abaBarra"></span>
+      <button class="aba is-ativa" data-vista="hoje"><span class="aba-t">hoje</span></button>
+      <button class="aba" data-vista="inbox"><span class="aba-t">inbox</span><b class="aba-n" data-conta="inbox">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="area:trabalho"><span class="aba-t">trabalho</span><b class="aba-n" data-conta="area:trabalho">00</b></button>
+      <button class="aba" data-vista="area:pessoal"><span class="aba-t">pessoal</span><b class="aba-n" data-conta="area:pessoal">00</b></button>
+      <button class="aba" data-vista="area:compras"><span class="aba-t">compras</span><b class="aba-n" data-conta="area:compras">00</b></button>
+      <button class="aba" data-vista="area:aprendizado"><span class="aba-t">aprendizado</span><b class="aba-n" data-conta="area:aprendizado">00</b></button>
+      <i class="aba-sep"></i>
+      <button class="aba" data-vista="projeto:metas"><span class="aba-t">metas 2026</span><b class="aba-n" data-conta="projeto:metas">00</b></button>
+    </nav>
+    <nav class="abas" id="subAbas" aria-label="Vistas de dinheiro" hidden>
+      <span class="aba-barra" id="subBarra"></span>
+      <button class="aba is-ativa" data-sub="mes"><span class="aba-t">mês</span></button>
+      <button class="aba" data-sub="metas"><span class="aba-t">metas</span></button>
+      <button class="aba" data-sub="recorrentes"><span class="aba-t">recorrentes</span></button>
+    </nav>
+    <div class="topo-direita">
+      <div class="peles" title="Paleta (teclas 1 a 6)">
+        <button class="pele is-ativa" data-pele="carbono" style="--p:#FF5B1C;--q:#0B0B0C" aria-label="Paleta carbono"></button>
+        <button class="pele" data-pele="sinal" style="--p:#E4002B;--q:#0B0B0C" aria-label="Paleta sinal"></button>
+        <button class="pele" data-pele="navy" style="--p:#4D9FFF;--q:#081426" aria-label="Paleta navy"></button>
+        <button class="pele" data-pele="mare" style="--p:#E4002B;--q:#081426" aria-label="Paleta maré"></button>
+        <button class="pele" data-pele="terminal" style="--p:#B6FF6E;--q:#090E0B" aria-label="Paleta terminal"></button>
+        <button class="pele" data-pele="papel" style="--p:#FF5A1F;--q:#F1F0EC" aria-label="Paleta papel"></button>
+      </div>
+      <span class="fuso">são paulo · utc−3</span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="coluna">
+      <p class="sobrelinha" id="sobrelinha" data-anim style="--i:2"></p>
+      <div class="cabeca">
+        <h1 class="titulo" data-anim="cortina" style="--i:2"><span id="tituloTexto">hoje</span><span class="cursor-bloco"></span></h1>
+        <div class="relogiao" id="relogio" data-hora="00:00:00" data-anim style="--i:3;--dx:14px;--dy:0"></div>
+      </div>
+
+      <div class="semana" id="semana" data-anim style="--i:3" hidden></div>
+
+      <div class="faixa-agua" id="faixaAgua" data-anim style="--i:3" hidden></div>
+
+      <div class="barra-dinheiro" id="barraDinheiro" data-anim style="--i:3" hidden>
+        <div class="seletor-mes">
+          <button type="button" data-mes="-1" aria-label="Mês anterior">‹</button>
+          <span id="mesRotulo"></span>
+          <button type="button" data-mes="1" aria-label="Mês seguinte">›</button>
+        </div>
+        <div class="chips-conta" id="chipsConta"></div>
+      </div>
+      <div class="semana resumo" id="resumo" data-anim style="--i:3" hidden></div>
+
+      <div class="trilho" id="trilho" data-anim style="--i:3">
+        <div class="trilho-base"></div>
+        <div class="trilho-passado" id="trilhoPassado"></div>
+        <div class="marcas" id="marcas"></div>
+        <div class="pontos" id="pontos"></div>
+        <div class="agulha" id="agulha"><span id="agulhaHora">00:00</span></div>
+      </div>
+
+      <form class="comando" id="comando" autocomplete="off" data-anim style="--i:4">
+        <span class="prefixo">&gt;</span>
+        <div class="campo">
+          <div class="espelho" id="espelho" aria-hidden="true"></div>
+          <input id="entrada" type="text" spellcheck="false" aria-label="Linha de comando">
+        </div>
+        <span class="analise" id="analise" hidden></span>
+        <span class="dica-tecla"><kbd>enter</kbd> captura</span>
+        <span class="dica-tecla"><kbd>n</kbd> foco</span>
+        <div class="aviso" id="aviso" hidden></div>
+      </form>
+
+      <div class="atalhos-agua" id="atalhosAgua" data-anim style="--i:4" hidden></div>
+
+      <div class="grupos" id="grupos"></div>
+    </div>
+  </main>
+
+  <aside class="painel">
+    <section class="foco-painel" data-anim style="--i:3;--dx:14px;--dy:0">
+      <p class="rotulo-painel"><span>foco</span><span class="salvo" id="focoSalvo" hidden>✓ salvo</span><span id="focoId">--</span></p>
+      <div class="foco-corpo" id="focoCorpo"></div>
+    </section>
+  </aside>
+
+  <footer class="status" data-anim style="--i:6;--dy:10px">
+    <div class="status-esq"><span class="led led-ok"></span><span id="syncTexto">sync ok</span></div>
+    <div class="ticker"><div class="fita" id="fita"></div></div>
+    <div class="status-dir">
+      <span class="segmentos" id="segmentos"></span><span id="andamento">0/0</span>
+      <span class="atalhos"><kbd>↑</kbd><kbd>↓</kbd> navegam</span><span class="atalhos"><kbd>enter</kbd> conclui</span>
+    </div>
+  </footer>
+</div>
+
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-marca">ANOTA<span class="cursor-bloco"></span></div>
+  <div class="boot-conta"><span id="bootConta">00</span><small>%</small></div>
+  <div class="boot-barra"><i id="bootBarra"></i></div>
+</div>
+
+<div class="lab">
+  <span>Rodada 8 · módulos: água e dinheiro</span>
+  <button id="btnRepetir">repetir abertura</button>
+</div>
+
+<script src="../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

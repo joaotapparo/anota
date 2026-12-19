@@ -15,7 +15,7 @@ const ok = (nome, passou, detalhe = "") => {
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "r6/app.js", "r7/app.js", "ios/app.js"]) {
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "r6/app.js", "r7/app.js", "r8/app.js", "r9/app.js", "ios/app.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
     ok(`${arquivo} sem erro de sintaxe`, true);
@@ -64,6 +64,24 @@ const MOCKUPS = {
   },
   Modulos: {
     pasta: "r7", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
+    foco: FOCO,
+    aposCapturar: { nome: "o aviso da captura oferece desfazer", condicao: `!document.querySelector("#aviso").hidden && /capturada/.test(document.querySelector("#aviso").textContent) && !!document.querySelector("#aviso button")` },
+  },
+  Modulos8: {
+    pasta: "r8", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
+    foco: FOCO,
+    aposCapturar: { nome: "o aviso da captura oferece desfazer", condicao: `!document.querySelector("#aviso").hidden && /capturada/.test(document.querySelector("#aviso").textContent) && !!document.querySelector("#aviso button")` },
+  },
+  Modulos9: {
+    pasta: "r9", linha: ".tarefa",
     vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
     destaque: MARCA, primeiroTitulo: TITULO_LISTA,
     emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
@@ -466,9 +484,9 @@ async function bateriaFicha() {
 }
 
 // Rodada 7: o módulo de hábitos dentro do Console. As tarefas continuam cobertas pela bateria da ficha.
-async function bateriaHabitos() {
+async function bateriaHabitos(pasta = "r7") {
   console.log("\n— Módulos · hábitos —");
-  const aba = await abrir("file://" + path.join(aqui, "r7", "index.html"), { data: "2026-12-18T10:00:00" });
+  const aba = await abrir("file://" + path.join(aqui, pasta, "index.html"), { data: "2026-12-18T10:00:00" });
   const { js, dormir } = aba;
   const esperar = async (condicao, ms = 3000) => {
     const t0 = Date.now();
@@ -588,12 +606,229 @@ async function bateriaHabitos() {
   }
 }
 
+// Rodada 8: água. Os totais vêm da amostra com o relógio em sexta 18/12/2026 às 10:00.
+async function bateriaAgua(pasta = "r8") {
+  console.log("\n— Módulos · água —");
+  const aba = await abrir("file://" + path.join(aqui, pasta, "index.html"), { data: "2026-12-18T10:00:00" });
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const texto = seletor => js(`document.querySelector(${JSON.stringify(seletor)})?.textContent ?? null`);
+  const conta = seletor => js(`document.querySelectorAll(${JSON.stringify(seletor)}).length`);
+  const calmo = () => esperar('window.Anota && Anota.pendentes === 0 && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity)', 6000);
+  const confere = async (nome, passou, detalhe) => ok(nome, passou, passou ? "" : (detalhe ?? String(await estado())));
+  const estado = () => js(`JSON.stringify({ linhas: [...document.querySelectorAll(".tarefa")].map(l => l.dataset.id).join(" "), sel: estado.sel, dia: estado.dia, modulo: estado.modulo, titulo: document.querySelector("#tituloTexto").textContent, sobre: document.querySelector("#sobrelinha").textContent, copos: document.querySelectorAll(".copo.cheio").length, texto: document.querySelector(".copo-texto")?.textContent, ficha: document.querySelectorAll("#focoCorpo .ficha-foco").length, aviso: document.querySelector("#aviso").hidden ? null : document.querySelector("#aviso").textContent, andamento: document.querySelector("#andamento").textContent })`);
+  const desfazer = async () => { await dormir(650); await aba.clicar("#aviso button"); await esperar('document.querySelector("#aviso").hidden', 2000); };
+  const ficha = () => esperar('!document.querySelector("#focoCorpo").inert && document.querySelectorAll("#focoCorpo .ficha-foco").length === 1 && !document.querySelector(".foco-titulo-input") && !document.querySelector("#focoCorpo textarea")', 5000);
+  const naLista = async seletor => { await calmo(); await aba.clicar(seletor); await ficha(); };
+  const noFoco = async seletor => { await calmo(); await aba.clicar(`#focoCorpo ${seletor}`); };
+  const escrever = valor => js(`(() => { const c = document.activeElement; c.value = ${JSON.stringify(valor)}; return true; })()`);
+  const ativo = () => js("document.activeElement.getAttribute('aria-label')");
+  try {
+    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000) && (await js('estado.modulo === "tarefas" && document.querySelector("#faixaAgua").hidden && document.querySelector("#atalhosAgua").hidden')));
+
+    await aba.clicar('#modulos [data-modulo="agua"]');
+    await confere("água troca o módulo, esconde as vistas e mostra a semana", await esperar('!document.querySelector("#semana").hidden && !document.querySelector("#faixaAgua").hidden && !document.querySelector("#atalhosAgua").hidden', 4000) && (await js('estado.modulo === "agua" && document.querySelector("#trilho").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && document.querySelector("#modulos .aba.is-ativa").dataset.modulo === "agua" && document.querySelectorAll("#atalhosAgua [data-ml]").length === 3')));
+    await confere("o título é água e a sobrelinha traz total, meta e percentual", (await esperar('document.querySelector("#tituloTexto").textContent === "água"', 4000)) && await esperar(`document.querySelector("#sobrelinha").textContent === "bom dia · sex · 18.12 · 1,25 L de 2,00 L · 63%"`, 4000), await texto("#sobrelinha"));
+    await confere("cinco copos acesos para 1,25 L e o texto de quanto falta", await esperar(`document.querySelectorAll(".copo").length === 8`, 4000) && await esperar(`document.querySelectorAll(".copo.cheio").length === 5`, 4000) && /1,25 L · faltam 750 ml/.test(await texto(".copo-texto")) && /meta 2,00 L/.test(await texto(".copo-texto")), await texto(".copo-texto"));
+    await confere("a semana mostra o total de cada dia contra a meta", (await js(`document.querySelector(".semana-celula.is-hoje .q").textContent + " " + document.querySelector(".semana-celula:not(.futuro):nth-child(5) .q").textContent + " " + document.querySelectorAll(".semana-celula.futuro").length`)) === "1,25/2,00 1,25/2,00 2" && (await js(`document.querySelectorAll(".semana-celula:not(.futuro)")[3].querySelector(".q").textContent`)) === "1,50/2,00");
+    await confere("a lista tem três registros de hoje, sem caixa clicável", await esperar(`document.querySelectorAll(".tarefa.registro").length === 3`, 4000) && (await js(`[...document.querySelectorAll(".tarefa.registro .titulo-tarefa")].map(t => t.textContent).join(" ") === "500 ml 500 ml 250 ml" && [...document.querySelectorAll(".tarefa.registro .caixa")].every(c => getComputedStyle(c).visibility === "hidden" && !c.dataset.alternar) && document.querySelector(".tarefa.registro .dim").textContent === "12:15" && document.querySelector("[data-grupo] .grupo-topo").textContent.includes("de hoje")`)));
+
+    await aba.clicar('#atalhosAgua [data-ml="500"]');
+    await confere("+ 500 ml cria a linha e atualiza copos, semana, cabeça e rodapé", (await esperar('document.querySelectorAll(".tarefa.registro").length === 4 && !!document.querySelector(".tarefa.registro.nova")', 4000)) && await esperar(`document.querySelectorAll(".copo.cheio").length === 7`, 4000) && /1,75 L · faltam 250 ml/.test(await texto(".copo-texto")) && (await js(`document.querySelector(".semana-celula.is-hoje .q").textContent`)) === "1,75/2,00" && await esperar(`/1,75 L de 2,00 L · 88%/.test(document.querySelector("#sobrelinha").textContent)`, 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "88%"`, 4000) && await esperar(`document.querySelectorAll("#segmentos i.on").length === 11`, 4000) && /\+ 500 ml/.test(await texto("#aviso")) && await esperar(`(document.querySelector(".tarefa.registro .titulo-tarefa")?.textContent ?? null) === "500 ml"`, 4000) && (await texto("#fita")).includes("10:00 500 ml"));
+    await desfazer();
+    await confere("desfazer o atalho restaura tudo", (await esperar('document.querySelectorAll(".tarefa.registro").length === 3', 4000)) && await esperar(`document.querySelectorAll(".copo.cheio").length === 5`, 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000) && (await js(`document.querySelector(".semana-celula.is-hoje .q").textContent`)) === "1,25/2,00");
+
+    await aba.clicar("[data-meta-agua]");
+    await confere("clicar na meta abre o campo em litros", (await ativo()) === "Meta em litros" && (await js("document.activeElement.value")) === "2,00");
+    await escrever("2,50");
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await confere("a meta nova muda o texto, o percentual e o número de copos", (await esperar('document.querySelector(".copo-texto").textContent.includes("meta 2,50 L") && !document.querySelector("#metaEntrada")', 4000)) && await esperar(`document.querySelectorAll(".copo").length === 10`, 4000) && await esperar(`document.querySelectorAll(".copo.cheio").length === 5`, 4000) && await esperar(`document.querySelector("#sobrelinha").textContent === "bom dia · sex · 18.12 · 1,25 L de 2,50 L · 50%"`, 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "50%"`, 4000) && /faltam 1\.250 ml/.test(await texto(".copo-texto")) && (await js(`document.querySelector(".semana-celula.is-hoje .q").textContent`)) === "1,25/2,50" && /meta: 2,50 L/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a meta devolve 2,00 L", (await esperar('document.querySelector(".copo-texto").textContent.includes("meta 2,00 L")', 4000)) && await esperar(`document.querySelectorAll(".copo").length === 8`, 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000));
+
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "300 ml depois do treino"');
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await confere("capturar cria o registro com a quantidade e a nota", (await esperar(`document.querySelectorAll(".tarefa.registro").length === 4 && !!document.querySelector(".tarefa.registro:first-child [title='Tem nota']")`, 4000)) && await esperar(`(document.querySelector(".tarefa.registro .titulo-tarefa")?.textContent ?? null) === "300 ml"`, 4000) && /registrado · 300 ml/.test(await texto("#aviso")) && await esperar(`/1,55 L de 2,00 L · 78%/.test(document.querySelector("#sobrelinha").textContent)`, 4000) && (await js(`document.querySelector('#focoCorpo .foco-titulo')?.textContent === "300 ml" && document.querySelector("#focoCorpo .nota-caixa")?.textContent === "depois do treino"`)));
+    await desfazer();
+    await confere("desfazer a captura remove o registro da lista", await esperar('document.querySelectorAll(".tarefa.registro").length === 3 && document.querySelector("#aviso").hidden', 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000));
+
+    await aba.clicar(".semana-celula:nth-child(4)");
+    await confere("clicar noutro dia troca o dia visto", (await esperar('estado.dia === -1 && document.querySelector("#tituloTexto").textContent === "quinta 17.12"', 4000)) && await esperar(`document.querySelector("#sobrelinha").textContent === "bom dia · sex · 18.12 · 1,50 L de 2,00 L · 75%"`, 4000) && await esperar(`document.querySelectorAll(".copo.cheio").length === 6`, 4000) && await esperar(`document.querySelectorAll(".tarefa.registro").length === 3`, 4000) && (await js(`document.querySelector(".grupo-topo").textContent.includes("quinta") && document.querySelector(".tarefa.registro .titulo-tarefa").textContent === "250 ml"`)));
+    await aba.clicar(".semana-celula.is-hoje");
+    await confere("voltar para hoje", (await esperar('estado.dia === 0 && document.querySelector("#tituloTexto").textContent === "água"', 4000)) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000));
+
+    await naLista('.tarefa.registro[data-id="a2"] .titulo-tarefa');
+    await aba.tecla("t", "KeyT", 84, "");
+    await confere("t abre a edição da quantidade", (await ativo()) === "Quantidade");
+    await escrever("750 ml");
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await confere("editar a quantidade muda a linha, o total e avisa com desfazer", (await esperar('document.querySelector(\'.tarefa[data-id="a2"] .titulo-tarefa\').textContent === "750 ml"', 4000)) && await esperar(`/1,50 L de 2,00 L · 75%/.test(document.querySelector("#sobrelinha").textContent)`, 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "75%"`, 4000) && /750 ml/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a edição devolve 500 ml", (await esperar('document.querySelector(\'.tarefa[data-id="a2"] .titulo-tarefa\').textContent === "500 ml"', 4000)) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000));
+    await naLista('.tarefa[data-id="a2"] .titulo-tarefa');
+    await aba.tecla("e", "KeyE", 69, "");
+    await confere("e abre a nota do registro", (await ativo()) === "Nota do registro");
+    await aba.tecla("Escape", "Escape", 27);
+    await naLista('.tarefa[data-id="a2"] .titulo-tarefa');
+    await aba.tecla("d", "KeyD", 68, "");
+    await confere("d leva à hora", await js("document.activeElement.id") === "horaEntrada");
+    await escrever("09:45");
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await confere("enter aplica a hora", (await esperar('document.querySelector(\'.tarefa[data-id="a2"] .dim\').textContent === "09:45"', 4000)) && (await js('!!document.querySelector(\'#focoCorpo [data-atalho="a2"]\')')));
+
+    await naLista('.tarefa[data-id="a2"] .titulo-tarefa');
+    await noFoco('[data-excluir-r="a2"]');
+    await confere("excluir tira o registro e recalcula", (await esperar('!document.querySelector(\'.tarefa[data-id="a2"]\') && document.querySelectorAll(".tarefa.registro").length === 2', 4000)) && /registro excluído/.test(await texto("#aviso")) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "38%"`, 4000) && await esperar(`document.querySelectorAll(".copo.cheio").length === 3`, 4000));
+    await desfazer();
+    await confere("desfazer a exclusão devolve o registro", await esperar('!!document.querySelector(\'.tarefa[data-id="a2"]\') && document.querySelectorAll(".tarefa.registro").length === 3', 4000) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "63%"`, 4000));
+
+    await aba.clicar('#modulos [data-modulo="tarefas"]');
+    await confere("voltar a tarefas restaura as vistas, o trilho e esconde a água", await esperar('estado.modulo === "tarefas" && !document.querySelector("#trilho").hidden && document.querySelector("#semana").hidden && document.querySelector("#faixaAgua").hidden && document.querySelector("#atalhosAgua").hidden && getComputedStyle(document.querySelector("#abas")).display !== "none" && !!document.querySelector("#focoCorpo .ficha-foco")', 4000));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
+// Rodada 8: dinheiro. Saldos calculados à mão sobre a amostra, com o relógio em sexta 18/12/2026.
+async function bateriaDinheiro(pasta = "r8") {
+  console.log("\n— Módulos · dinheiro —");
+  const aba = await abrir("file://" + path.join(aqui, pasta, "index.html"), { data: "2026-12-18T10:00:00" });
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const texto = seletor => js(`document.querySelector(${JSON.stringify(seletor)})?.textContent ?? null`);
+  const conta = seletor => js(`document.querySelectorAll(${JSON.stringify(seletor)}).length`);
+  const confere = async (nome, passou, detalhe) => ok(nome, passou, passou ? "" : (detalhe ?? String(await estado())));
+  const estado = () => js(`JSON.stringify({ linhas: [...document.querySelectorAll(".tarefa")].map(l => l.dataset.id).join(" "), sel: estado.sel, sub: estado.sub, mes: estado.mes, conta: estado.conta, resumo: document.querySelector("#resumo").textContent, mesRotulo: document.querySelector("#mesRotulo").textContent, ficha: document.querySelectorAll("#focoCorpo .ficha-foco").length, aviso: document.querySelector("#aviso").hidden ? null : document.querySelector("#aviso").textContent })`);
+  const resumo = () => js(`JSON.stringify([...document.querySelectorAll("#resumo .v")].map(v => v.textContent))`);
+  const desfazer = async () => { await dormir(650); await aba.clicar("#aviso button"); await esperar('document.querySelector("#aviso").hidden', 2000); };
+  const calmo = () => esperar('window.Anota && Anota.pendentes === 0 && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity)', 6000);
+  const ficha = () => esperar('!document.querySelector("#focoCorpo").inert && document.querySelectorAll("#focoCorpo .ficha-foco").length === 1 && !document.querySelector(".foco-titulo-input") && !document.querySelector("#focoCorpo textarea")', 5000);
+  const naLista = async seletor => { await calmo(); await aba.clicar(seletor); await ficha(); };
+  const noFoco = async seletor => { await calmo(); await aba.clicar(`#focoCorpo ${seletor}`); };
+  const noCampo = async id => { await calmo(); await aba.clicar(`#focoCorpo #${id}`); };
+  const escrever = valor => js(`(() => { const c = document.activeElement; c.value = ${JSON.stringify(valor)}; return true; })()`);
+  const enter = () => aba.tecla("Enter", "Enter", 13, "\r");
+  try {
+    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000));
+
+    await aba.clicar('#modulos [data-modulo="dinheiro"]');
+    await confere("dinheiro troca o módulo e mostra as sub-abas no lugar das vistas", await esperar('!document.querySelector("#resumo").hidden && !document.querySelector("#subAbas").hidden', 4000) && (await js('estado.modulo === "dinheiro" && estado.sub === "mes" && document.querySelector("#trilho").hidden && document.querySelector("#semana").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && [...document.querySelectorAll("#subAbas .aba-t")].map(b => b.textContent).join(" ") === "mês metas recorrentes" && !document.querySelector("#barraDinheiro").hidden')));
+    await confere("a faixa de resumo fecha com a amostra da conta normal", (await resumo()) === JSON.stringify(["R$ 2.817,90", "R$ 7.500,00", "R$ 4.682,10", "84%"]) && (await js(`document.querySelector("#resumo .resumo-celula:nth-child(3)").classList.contains("perigo") && !document.querySelector("#resumo .resumo-celula:nth-child(4)").classList.contains("perigo")`)), await resumo());
+    await confere("título, sobrelinha, seletor de mês e contas", (await esperar('document.querySelector("#tituloTexto").textContent === "dinheiro"', 4000)) && await esperar(`document.querySelector("#sobrelinha").textContent === "bom dia · sex · 18.12 · dezembro · conta normal"`, 4000) && await esperar(`(document.querySelector("#mesRotulo")?.textContent ?? null) === "dezembro 2026"`, 4000) && (await js(`[...document.querySelectorAll("[data-conta-banco]")].map(b => b.textContent + (b.classList.contains("is-on") ? "*" : "")).join(" ")`)) === "conta normal* vale alimentação" && (await js('document.querySelector(\'[data-mes="1"]\').disabled')));
+    await confere("a lista do mês agrupa por dia, do mais novo para o mais antigo", await esperar(`document.querySelectorAll(".tarefa.lancamento").length === 17`, 4000) && (await js(`[...document.querySelectorAll(".grupo-topo")].slice(0, 4).map(g => g.textContent.replace(/##|\\d+$/g, "").trim()).join(" | ")`)) === "18 · sex | 16 · qua | 14 · seg | 12 · sáb" && await esperar(`(document.querySelector(".grupo-topo .n")?.textContent ?? null) === "01"`, 4000) && (await js(`(() => { const l = document.querySelector(".tarefa.lancamento"); return l.querySelector(".sinal-valor").textContent === "−" && l.querySelector(".valor").textContent === "−R$ 95,35" && l.querySelector(".titulo-tarefa").textContent === "feira da manhã" && l.querySelector(".ficha.cat").textContent.includes("mercado"); })()`)) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "84%"`, 4000));
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "farmácia extra 120,50"');
+    await enter();
+    await confere("capturar uma despesa cria a linha e mexe na faixa", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 18 && document.querySelector("#entrada").value === ""', 4000)) && (await js(`(() => { const l = document.querySelector(".tarefa.lancamento"); return l.querySelector(".sinal-valor").textContent === "−" && l.querySelector(".valor").textContent === "−R$ 120,50" && l.querySelector(".titulo-tarefa").textContent === "farmácia extra" && !l.querySelector(".ficha.cat"); })()`)) && (await resumo()) === JSON.stringify(["R$ 2.697,40", "R$ 7.500,00", "R$ 4.802,60", "84%"]) && /lançado · −R\$ 120,50/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a despesa restaura a faixa", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 17', 4000)) && (await resumo()) === JSON.stringify(["R$ 2.817,90", "R$ 7.500,00", "R$ 4.682,10", "84%"]));
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "freela +300"');
+    await enter();
+    await confere("capturar uma receita soma nas entradas", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 18', 4000)) && (await js(`(() => { const l = document.querySelector(".tarefa.lancamento"); return l.querySelector(".sinal-valor").textContent === "+" && l.querySelector(".valor.receita").textContent === "+R$ 300,00"; })()`)) && (await resumo()) === JSON.stringify(["R$ 3.117,90", "R$ 7.800,00", "R$ 4.682,10", "84%"]) && /lançado · \+R\$ 300,00/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a receita", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 17 && document.querySelector("#aviso").hidden', 4000)) && (await resumo()) === JSON.stringify(["R$ 2.817,90", "R$ 7.500,00", "R$ 4.682,10", "84%"]));
+
+    await aba.clicar('[data-mes="-1"]');
+    await confere("o mês anterior muda o seletor, a lista e a faixa", (await esperar('estado.mes === -1 && document.querySelectorAll(".tarefa.lancamento").length === 6', 4000)) && await esperar(`(document.querySelector("#mesRotulo")?.textContent ?? null) === "novembro 2026"`, 4000) && (await resumo()) === JSON.stringify(["R$ 4.865,00", "R$ 7.500,00", "R$ 2.635,00", "51%"]) && await esperar(`(document.querySelector("#andamento")?.textContent ?? null) === "51%"`, 4000) && await esperar(`/novembro/.test(document.querySelector("#sobrelinha").textContent)`, 4000) && (await js('!document.querySelector(\'[data-mes="1"]\').disabled')));
+    await aba.clicar('[data-conta-banco="vale"]');
+    await confere("trocar de conta muda os totais", (await esperar('estado.conta === "vale" && document.querySelectorAll(".tarefa.lancamento").length === 0', 4000)) && (await resumo()) === JSON.stringify(["R$ 0,00", "R$ 0,00", "R$ 0,00", "0%"]) && await esperar(`/vale alimentação/.test(document.querySelector("#sobrelinha").textContent)`, 4000) && (await texto("#grupos")).includes("nenhum lançamento"));
+    await aba.clicar('[data-mes="1"]');
+    await confere("a conta vale em dezembro", (await esperar('estado.mes === 0 && document.querySelectorAll(".tarefa.lancamento").length === 4', 4000)) && (await resumo()) === JSON.stringify(["R$ 454,50", "R$ 600,00", "R$ 145,50", "3%"]) && (await js(`[...document.querySelectorAll(".tarefa.lancamento")].every(l => l.textContent.includes("vale"))`)));
+    await esperar('/vale alimentação/.test(document.querySelector("#sobrelinha").textContent)', 4000);
+    await aba.clicar('[data-conta-banco="normal"]');
+
+    await aba.clicar('#subAbas [data-sub="metas"]');
+    await confere("a vista de metas lista as quatro com barras coerentes", (await esperar('estado.sub === "metas" && document.querySelectorAll(".tarefa.meta-linha").length === 6', 4000)) && await esperar(`document.querySelectorAll(".meta-barra").length === 4`, 4000) && (await js(`(() => { const l = document.querySelector('.tarefa[data-id="m:mercado"]'); return l.querySelector(".meta-barra b").style.width === "90%" && /R\\$ 1\\.256,60 de R\\$ 1\\.400,00 · restam R\\$ 143,40/.test(l.querySelector(".meta-texto").textContent) && !document.querySelectorAll(".tarefa.estourou").length && document.querySelector('.tarefa[data-id="m:moradia"] .meta-barra b').style.width === "90%"; })()`)) && await esperar(`document.querySelector("#focoCorpo .foco-titulo")?.textContent === "moradia"`, 4000));
+    await aba.clicar('#subAbas [data-sub="mes"]');
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "mercado 200"');
+    await enter();
+    await confere("despesa sem categoria não mexe nas metas", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 18', 4000)) && (await resumo()) === JSON.stringify(["R$ 2.617,90", "R$ 7.500,00", "R$ 4.882,10", "84%"]));
+    await noFoco('.chip[data-cat]:not(.is-on)[data-valor="mercado"]');
+    await confere("mudar a categoria na ficha recalcula metas e resumo", (await esperar('document.querySelector(".tarefa.lancamento .ficha.cat")?.textContent.includes("mercado") && document.querySelector(".tarefa.lancamento .valor").textContent === "−R$ 200,00"', 4000)) && (await resumo()) === JSON.stringify(["R$ 2.617,90", "R$ 7.500,00", "R$ 4.882,10", "88%"]) && /categoria · mercado/.test(await texto("#aviso")));
+    await aba.clicar('#subAbas [data-sub="metas"]');
+    await confere("a meta que passou do limite fica em vermelho e diz quanto", (await esperar('document.querySelectorAll(".tarefa.meta-linha").length === 6', 4000)) && (await js(`(() => { const l = document.querySelector('.tarefa[data-id="m:mercado"]'); return l.classList.contains("estourou") && l.querySelector(".meta-barra b").style.width === "100%" && /R\\$ 1\\.456,60 de R\\$ 1\\.400,00 · passou R\\$ 56,60/.test(l.querySelector(".meta-texto").textContent); })()`)));
+    await naLista('.tarefa[data-id="m:transporte"] .titulo-tarefa');
+    await noCampo("limiteEntrada");
+    await escrever("400,00");
+    await enter();
+    await confere("editar o limite da meta", (await esperar('document.querySelector(\'.tarefa[data-id="m:transporte"] .meta-texto\').textContent.includes("de R$ 400,00") && document.querySelector(\'.tarefa[data-id="m:transporte"] .meta-barra b\').style.width === "68%"', 4000)) && /meta · transporte R\$ 400,00/.test(await texto("#aviso")));
+    await desfazer();
+    await naLista('.tarefa[data-id="m:saude"] .titulo-tarefa');
+    await noFoco('[data-meta-limite="m:saude"]');
+    await confere("criar meta para uma categoria sem meta", (await esperar('!!document.querySelector(\'.tarefa[data-id="m:saude"] .meta-barra\') && document.querySelectorAll(".meta-barra").length === 5', 4000)) && /meta criada · saúde/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a criação devolve a categoria sem meta", (await esperar('document.querySelectorAll(".meta-barra").length === 4 && document.querySelector(\'.tarefa[data-id="m:saude"]\').classList.contains("sem-meta")', 4000)) && (await resumo()) === JSON.stringify(["R$ 2.617,90", "R$ 7.500,00", "R$ 4.882,10", "88%"]));
+
+    await aba.clicar('#subAbas [data-sub="recorrentes"]');
+    await confere("a vista de recorrentes lista as três", (await esperar('estado.sub === "recorrentes" && document.querySelectorAll(".tarefa.recorrente").length === 3', 4000)) && (await js(`[...document.querySelectorAll(".tarefa.recorrente")].map(l => l.querySelector(".titulo-tarefa").textContent + " " + [...l.querySelectorAll(".ficha")].map(f => f.textContent).join(",")).join(" | ")`)) === "streaming de música R$ 29,90,mensal dia 10,ativa,lazer | academia R$ 120,00,mensal dia 05,ativa,saúde | recarga do vale R$ 600,00,mensal dia 02,ativa,vale" && await esperar(`document.querySelector("#focoCorpo .foco-titulo")?.textContent === "streaming de música"`, 4000));
+    await noFoco('[data-ativa="r1"][data-valor="0"]');
+    await confere("a ficha desativa a recorrente", (await esperar('document.querySelector(\'.tarefa[data-id="r1"] .ficha.inativa\').textContent === "desativada"', 4000)) && /recorrente desativada/.test(await texto("#aviso")) && (await js(`!!document.querySelector('#focoCorpo [data-ativa="r1"][data-valor="0"].is-on')`)));
+    await noFoco('[data-freq="r1"][data-valor="anual"]');
+    await confere("a ficha muda a frequência", (await esperar('/anual/.test(document.querySelector(\'.tarefa[data-id="r1"]\').textContent)', 4000)) && (await js(`!!document.querySelector('#focoCorpo [data-freq="r1"][data-valor="anual"].is-on')`)));
+    await noCampo("valorEntrada");
+    await escrever("39,90");
+    await enter();
+    await confere("a ficha muda o valor da recorrente", (await esperar('document.querySelector(\'.tarefa[data-id="r1"] .ficha\').textContent === "R$ 39,90"', 4000)) && /valor · −R\$ 39,90/.test(await texto("#aviso")));
+
+    await aba.clicar('#subAbas [data-sub="mes"]');
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "800,00"');
+    await enter();
+    await confere("captura sem descrição vira sem descrição", (await esperar('document.querySelector(".tarefa.lancamento .titulo-tarefa")?.textContent === "sem descrição"', 4000)) && await esperar(`(document.querySelector(".tarefa.lancamento .valor")?.textContent ?? null) === "−R$ 800,00"`, 4000));
+    await noCampo("valorEntrada");
+    await aba.clicar("#valorEntrada");
+    await aba.digitar("+");
+    await aba.tecla("Home", "Home", 36);
+    await aba.digitar("+");
+    await enter();
+    await confere("mais na frente do valor torna receita", (await esperar('document.querySelector(".tarefa.lancamento .valor.receita")?.textContent === "+R$ 800,00"', 4000)) && (await js(`document.querySelector(".tarefa.lancamento .sinal-valor").textContent === "+"`)));
+    await noCampo("valorEntrada");
+    await escrever("1.250,00");
+    await enter();
+    await confere("editar o valor na ficha", (await esperar('document.querySelector(".tarefa.lancamento .valor")?.textContent === "+R$ 1.250,00"', 4000)) && /valor · \+R\$ 1\.250,00/.test(await texto("#aviso")) && (await resumo()) === JSON.stringify(["R$ 3.867,90", "R$ 8.750,00", "R$ 4.882,10", "88%"]));
+    await noFoco('.chip[data-tipo]:not(.is-on)[data-valor="despesa"]');
+    await confere("chip de tipo troca a receita em despesa", (await esperar('document.querySelector(".tarefa.lancamento .valor:not(.receita)")?.textContent === "−R$ 1.250,00"', 4000)) && (await js(`document.querySelector(".tarefa.lancamento .sinal-valor").textContent === "−"`)) && (await resumo()) === JSON.stringify(["R$ 1.367,90", "R$ 7.500,00", "R$ 6.132,10", "88%"]));
+    await noCampo("dataEntrada");
+    await escrever("2026-12-17");
+    await enter();
+    await confere("mudar a data reagrupa o lançamento", (await esperar('document.querySelector(".tarefa.lancamento[data-id]:nth-child(1)") !== null && [...document.querySelectorAll(".tarefa.lancamento")].some(l => l.textContent.includes("1.250,00") && l.closest(".grupo").querySelector(".grupo-topo").textContent.includes("17 · qui"))', 4000)) && /movido para 2026-12-17/.test(await texto("#aviso")));
+    await noFoco('.chip[data-banco]:not(.is-on)[data-valor="vale"]');
+    await confere("mudar a conta tira o lançamento da lista e avisa", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 18', 4000)) && /conta · vale alimentação/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a conta devolve o lançamento", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 19', 4000)));
+    await naLista(".tarefa.lancamento .titulo-tarefa");
+    await aba.tecla("Backspace", "Backspace", 8);
+    await confere("backspace com a ficha aberta exclui o lançamento", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 18', 4000)) && /lançamento excluído/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a exclusão", (await esperar('document.querySelectorAll(".tarefa.lancamento").length === 19', 4000)));
+    await aba.clicar('#modulos [data-modulo="tarefas"]');
+    await confere("voltar a tarefas restaura as vistas", await esperar('estado.modulo === "tarefas" && !document.querySelector("#trilho").hidden && document.querySelector("#resumo").hidden && document.querySelector("#subAbas").hidden && getComputedStyle(document.querySelector("#abas")).display !== "none" && !!document.querySelector("#focoCorpo .ficha-foco")', 4000));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
 const pedidos = process.argv.slice(2);
 const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
 if (!nomes.length && !pedidos.some(p => "ios".startsWith(p.toLowerCase()))) { console.log("nenhum mockup com esse nome"); process.exit(2); }
 for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
 if (nomes.includes("Ficha")) await bateriaFicha();
 if (nomes.includes("Modulos")) { await bateria("Modulos · tarefas", MOCKUPS.Modulos); await bateriaHabitos(); }
+if (nomes.includes("Modulos8")) { await bateriaAgua(); await bateriaDinheiro(); }
+if (nomes.includes("Modulos9")) { await bateriaHabitos("r9"); await bateriaAgua("r9"); await bateriaDinheiro("r9"); }
 if (!pedidos.length || pedidos.some(p => "ios".startsWith(p.toLowerCase()))) await bateriaIos();
 
 console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);
