@@ -226,11 +226,12 @@ window.Anota = (() => {
     };
   }
 
+  const EXEMPLOS_PADRAO = ['anota "comprar café amanhã 9h"', 'anota "treino segunda 18h"', 'anota "ligar para o banco"'];
+
   /* ---------- captura rápida + aviso ---------- */
   // Depende de #comando, #entrada, #espelho, #analise e #aviso na página.
-  function criarCaptura({ aoCapturar, desenharEspelho } = {}) {
+  function criarCaptura({ aoCapturar, desenharEspelho, exemplos = EXEMPLOS_PADRAO, aoSubmeter } = {}) {
     const entrada = $('#entrada'), espelho = $('#espelho'), analise = $('#analise'), avisoEl = $('#aviso'), forma = $('#comando');
-    const EXEMPLOS = ['anota "comprar café amanhã 9h"', 'anota "treino segunda 18h"', 'anota "ligar para o banco"'];
     let avisoTimer = 0, esconderTimer = 0, fecharAviso = null, temporizador = 0, exemplo = 0, pos = 0, apagando = false;
 
     // O aviso desliza sobre a linha de comando, sem empurrar a lista.
@@ -259,17 +260,18 @@ window.Anota = (() => {
     }
 
     function refletir() {
-      const bruto = entrada.value, r = analisar(bruto);
+      const bruto = entrada.value, r = aoSubmeter?.ativo?.() ? null : analisar(bruto);
       analise.classList.remove('ok');
       if (desenharEspelho) desenharEspelho(bruto, r);
-      else if (r.data) espelho.innerHTML = `${esc(bruto.slice(0, r.inicio))}<mark>${esc(bruto.slice(r.inicio, r.fim))}</mark>${esc(bruto.slice(r.fim))}`;
+      else if (r && r.data) espelho.innerHTML = `${esc(bruto.slice(0, r.inicio))}<mark>${esc(bruto.slice(r.inicio, r.fim))}</mark>${esc(bruto.slice(r.fim))}`;
       else espelho.textContent = bruto;
-      if (r.data) { analise.textContent = rotuloData(r); analise.hidden = false; } else analise.hidden = true;
+      if (r && r.data) { analise.textContent = rotuloData(r); analise.hidden = false; } else analise.hidden = true;
     }
 
     function capturar() {
       const bruto = entrada.value.trim();
       if (!bruto) return;
+      if (aoSubmeter?.ativo?.()) { entrada.value = ''; refletir(); aoSubmeter(bruto); return; }
       const t = montarCaptura(bruto);
       entrada.value = '';
       refletir();
@@ -287,12 +289,12 @@ window.Anota = (() => {
     function maquina() {
       clearTimeout(temporizador);
       if (document.activeElement === entrada) return;
-      const alvo = EXEMPLOS[exemplo];
+      const alvo = exemplos[exemplo % exemplos.length];
       pos += apagando ? -1 : 1;
       entrada.placeholder = alvo.slice(0, pos);
       let espera = apagando ? 22 : 48 + Math.random() * 40;
       if (!apagando && pos === alvo.length) { espera = 2200; apagando = true; }
-      else if (apagando && pos === 0) { apagando = false; exemplo = (exemplo + 1) % EXEMPLOS.length; espera = 500; }
+      else if (apagando && pos === 0) { apagando = false; exemplo = (exemplo + 1) % exemplos.length; espera = 500; }
       temporizador = setTimeout(maquina, espera);
     }
 

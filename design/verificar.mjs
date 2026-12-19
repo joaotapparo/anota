@@ -15,7 +15,7 @@ const ok = (nome, passou, detalhe = "") => {
 };
 
 // Regressão 17/12/2026: dois identificadores iguais em app.js quebravam a página inteira.
-for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "r6/app.js", "ios/app.js"]) {
+for (const arquivo of ["comum/nucleo.js", "r2/app.js", "r3/app.js", "r4/app.js", "r5/app.js", "r6/app.js", "r7/app.js", "ios/app.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(aqui, arquivo)], { stdio: "pipe" });
     ok(`${arquivo} sem erro de sintaxe`, true);
@@ -55,6 +55,15 @@ const MOCKUPS = {
   },
   Ficha: {
     pasta: "r6", linha: ".tarefa",
+    vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
+    destaque: MARCA, primeiroTitulo: TITULO_LISTA,
+    emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
+    tema: { tecla: ["2", "Digit2", 50], atributo: "pele", esperado: "sinal", acento: "#E4002B" },
+    foco: FOCO,
+    aposCapturar: { nome: "o aviso da captura oferece desfazer", condicao: `!document.querySelector("#aviso").hidden && /capturada/.test(document.querySelector("#aviso").textContent) && !!document.querySelector("#aviso button")` },
+  },
+  Modulos: {
+    pasta: "r7", linha: ".tarefa",
     vista: v => `.aba[data-vista="${v}"]`, titulo: "#tituloTexto", andamento: "#andamento", ancora: ".grupo-topo",
     destaque: MARCA, primeiroTitulo: TITULO_LISTA,
     emFeitas: id => `!!document.querySelector('[data-grupo="feitas"] .tarefa[data-id="${id}"]')`,
@@ -456,11 +465,130 @@ async function bateriaFicha() {
   }
 }
 
+// Rodada 7: o módulo de hábitos dentro do Console. As tarefas continuam cobertas pela bateria da ficha.
+async function bateriaHabitos() {
+  console.log("\n— Módulos · hábitos —");
+  const aba = await abrir("file://" + path.join(aqui, "r7", "index.html"), { data: "2026-12-18T10:00:00" });
+  const { js, dormir } = aba;
+  const esperar = async (condicao, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if (await js(condicao)) return true; await dormir(100); }
+    return false;
+  };
+  const texto = seletor => js(`document.querySelector(${JSON.stringify(seletor)})?.textContent ?? null`);
+  const conta = seletor => js(`document.querySelectorAll(${JSON.stringify(seletor)}).length`);
+  const confere = async (nome, passou, detalhe) => ok(nome, passou, passou ? "" : (detalhe ?? String(await estado())));
+  const estado = () => js(`JSON.stringify({ linhas: [...document.querySelectorAll(".tarefa")].map(l => l.dataset.id + (l.classList.contains("is-feita") ? "+" : "") + (l.classList.contains("fora-do-dia") ? "f" : "")).join(" "), sel: estado.sel, dia: estado.dia, modulo: estado.modulo, titulo: document.querySelector("#tituloTexto").textContent, ficha: document.querySelectorAll("#focoCorpo .ficha-foco").length, aviso: document.querySelector("#aviso").hidden ? null : document.querySelector("#aviso").textContent, ativo: document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName })`);
+  const desfazer = async () => { await dormir(650); await aba.clicar("#aviso button"); await esperar('document.querySelector("#aviso").hidden', 2000); };
+  const noFoco = async seletor => { await esperar(`!document.querySelector("#focoCorpo").inert && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity) && !!document.querySelector(${JSON.stringify("#focoCorpo " + seletor)})`, 6000); await aba.clicar(`#focoCorpo ${seletor}`); };
+  const naLista = async id => { await esperar(`document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity) && !!document.querySelector('.tarefa[data-id="${id}"] .titulo-tarefa')`, 6000); await aba.clicar(`.tarefa[data-id="${id}"] .titulo-tarefa`); await esperar(`!document.querySelector("#focoCorpo").inert && !!document.querySelector('#focoCorpo [data-concluir="${id}"], #focoCorpo [data-reabrir="${id}"]')`, 5000); };
+  try {
+    await confere("abertura concluída no módulo de tarefas", await esperar('window.Anota && Anota.pendentes === 0 && document.documentElement.dataset.pronto === "1" && document.querySelector("#boot").hidden', 10000) && (await js('estado.modulo === "tarefas" && document.querySelector("#semana").hidden && !document.querySelector("#trilho").hidden')));
+
+    await aba.clicar('#modulos [data-modulo="habitos"]');
+    await confere("hábitos troca o módulo, esconde as áreas e mostra a semana", await esperar('document.querySelectorAll("#grupos .tarefa.habito").length > 0 && !document.querySelector("#semana").hidden', 4000) && (await js('document.querySelector("#trilho").hidden && getComputedStyle(document.querySelector("#abas")).display === "none" && document.querySelector(".app").classList.contains("m-habitos") && document.querySelector("#modulos .aba.is-ativa").dataset.modulo === "habitos"')));
+    await confere("o título vira hábitos e a semana tem sete dias", (await esperar('document.querySelector("#tituloTexto").textContent === "hábitos"', 4000)) && (await conta(".semana-celula")) === 7 && /03 no dia/.test(await texto("#sobrelinha")) && (await js(`document.querySelectorAll(".semana-celula:not(.futuro)").length === (new Date().getDay() + 6) % 7 + 1`)));
+    await confere("a lista traz os três do dia, os dois fora e o arquivado", await js(`[...document.querySelectorAll(".tarefa")].map(l => l.dataset.id).join(" ") === "h1 h3 h5 h2 h4 h6" && [...document.querySelectorAll('[data-grupo="hoje"] .tarefa')].length === 3`), await js(`[...document.querySelectorAll(".tarefa")].map(l => l.dataset.id).join(" ")`));
+    await confere("fora do dia não tem caixa clicável e o arquivado vem por último", await js(`document.querySelector('.tarefa[data-id="h2"]').classList.contains("fora-do-dia") && document.querySelector('.tarefa[data-id="h6"]').classList.contains("fora-do-dia") && !!document.querySelector('[data-grupo="arquivados"] .tarefa[data-id="h6"]')`));
+    const rotulos = await js(`JSON.stringify({ h1: document.querySelector('.tarefa[data-id="h1"] .ficha.serie')?.textContent, h3: document.querySelector('.tarefa[data-id="h3"] .ficha:not(.serie)')?.textContent, h4: document.querySelector('.tarefa[data-id="h4"] .ficha:not(.serie)')?.textContent, h2: document.querySelector('.tarefa[data-id="h2"] .ficha:not(.serie)')?.textContent })`);
+    await confere("a linha mostra a série e a frequência", rotulos === JSON.stringify({ h1: "↑ 06", h3: "seg qua sex", h4: "a cada 2 dias", h2: "qua sáb" }), rotulos);
+    await confere("os pontos da semana têm sete por linha", (await js(`document.querySelectorAll('.tarefa[data-id="h1"] .semana-mini i').length`)) === 7);
+
+    await confere("a ficha abre no primeiro hábito aberto", await esperar('document.querySelectorAll("#focoCorpo .ficha-foco").length === 1 && document.querySelector("#focoCorpo .foco-titulo")?.textContent === "lavar louça"', 4000) && (await js('estado.sel === "h1"')));
+    await confere("a ficha mostra a frequência com o dia aceso", await js(`document.querySelectorAll("#focoCorpo .chips.dias .chip").length === 7 && !!document.querySelector('#focoCorpo [data-harea][data-destino="pessoal"].is-on')`));
+    await noFoco('[data-hfreq="h1"][data-tipo="semanal"][data-dia="3"]');
+    await esperar(`!!document.querySelector('[data-grupo="fora"] .tarefa[data-id="h1"]')`, 4000);
+    await desfazer();
+    await confere("desfazer a frequência devolve o hábito ao dia e à frente do letreiro", (await esperar(`!!document.querySelector('[data-grupo="hoje"] .tarefa[data-id="h1"]') && !document.querySelector('.tarefa[data-id="h1"]').classList.contains("fora-do-dia") && document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "diária"`, 4000)) && (await texto("#fita")).includes("próximas▸lavar louça") && (await js('estado.sel === "h1"')), await texto("#fita"));
+    await noFoco('[data-hfreq="h1"][data-tipo="semanal"][data-dia="3"]');
+    await confere("escolher uma quarta vira semanal", (await esperar(`!!document.querySelector('#focoCorpo .chips.dias .chip.is-on[data-dia="3"]') && !document.querySelector('#focoCorpo .chip.is-on[data-hfreq][data-tipo="diaria"]')`, 4000)) && /repete qua/.test(await texto("#aviso")) && (await texto('.tarefa[data-id="h1"] .ficha:not(.serie)')) === "qua" && (await js('estado.sel !== "h1"')));
+    await naLista("h1");
+    await noFoco('[data-hfreq="h1"][data-tipo="semanal"][data-dia="1"]');
+    await confere("acrescentar segunda", await esperar(`document.querySelectorAll('#focoCorpo .chips.dias .chip.is-on').length === 2 && document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "seg qua"`, 4000));
+    await noFoco('[data-hfreq="h1"][data-tipo="semanal"][data-dia="1"]');
+    await confere("tirar segunda deixa só quarta", await esperar(`document.querySelectorAll('#focoCorpo .chips.dias .chip.is-on').length === 1 && document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "qua"`, 4000));
+    await noFoco('[data-hfreq="h1"][data-tipo="semanal"][data-dia="3"]');
+    await confere("tirar todos os dias volta a diária", await esperar(`document.querySelector('#focoCorpo .chip.is-on[data-hfreq][data-tipo="diaria"]') !== null && document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "diária"`, 4000) && (await js('estado.sel === "h1"')));
+
+    await naLista("h1");
+    await aba.clicar('#focoCorpo [data-hintervalo="h1"]');
+    await aba.digitar("4");
+    await aba.tecla("Tab", "Tab", 9, "");
+    await confere("a cada 4 dias acende o intervalo e tira o hábito do dia", (await esperar(`document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "a cada 4 dias" && document.querySelector('.tarefa[data-id="h1"]').classList.contains("fora-do-dia")`, 4000)) && /a cada 4 dias/.test(await texto("#aviso")) && (await js('estado.sel !== "h1"')));
+    await naLista("h1");
+    await confere("fora do dia, o hábito reabre na ficha com o intervalo aceso", await js(`estado.sel === "h1" && document.querySelector('#focoCorpo .chip.intervalo.is-on input')?.value === "4"`));
+    await noFoco('[data-hfreq="h1"][data-tipo="diaria"]');
+    await confere("diária volta a acender e devolve o hábito ao dia", (await esperar(`document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "diária" && !document.querySelector('#focoCorpo .chip.intervalo.is-on') && !document.querySelector('.tarefa[data-id="h1"]').classList.contains("fora-do-dia")`, 4000)) && (await js('estado.sel === "h1"')));
+
+    await naLista("h1");
+    await noFoco('[data-harea="h1"][data-destino="aprendizado"]');
+    await confere("mudar a área", (await esperar(`!!document.querySelector('#focoCorpo .chip.is-on[data-harea="h1"][data-destino="aprendizado"]') && document.querySelector('.tarefa[data-id="h1"] .fichas').textContent.trim() !== "diária"`, 4000)) && /movido para Aprendizado/.test(await texto("#aviso")));
+    await desfazer();
+
+    await naLista("h1");
+    await noFoco('[data-concluir="h1"]');
+    await confere("marcar anima e avisa a série", (await esperar(`document.querySelector('.tarefa[data-id="h1"]').classList.contains("is-feita") && estado.sel !== "h1"`, 4000)) && /feito · série de 7/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a marcação", await esperar(`!document.querySelector('.tarefa[data-id="h1"]').classList.contains("is-feita")`, 4000));
+    await aba.clicar(`.tarefa[data-id="h3"] .caixa`);
+    await esperar(`document.querySelector('.tarefa[data-id="h3"]').classList.contains("is-feita") && !document.querySelector('.tarefa[data-id="h3"]').dataset.ocupado && !document.querySelector("#aviso").hidden`, 4000);
+    await confere("clicar na caixa marca e a semana conta", /01\/03/.test(await js(`document.querySelector(".semana-celula.is-hoje").textContent`)), await texto(".semana-celula.is-hoje"));
+    await aba.clicar(`.tarefa[data-id="h3"] .titulo-tarefa`);
+    await esperar(`!document.querySelector("#focoCorpo").inert && !!document.querySelector('#focoCorpo [data-reabrir="h3"]')`, 5000);
+    await aba.tecla("Backspace", "Backspace", 8);
+    await confere("backspace com a ficha aberta exclui", await esperar(`!document.querySelector('.tarefa[data-id="h3"]')`, 4000) && /excluído/.test(await texto("#aviso")));
+    await desfazer();
+    await confere("desfazer a exclusão devolve o hábito", await esperar(`!!document.querySelector('.tarefa[data-id="h3"]')`, 4000));
+
+    await aba.clicar(`.tarefa[data-id="h3"] .titulo-tarefa`);
+    await aba.tecla("t", "KeyT", 84, "");
+    await confere("t abre o título do hábito", (await js("document.activeElement.getAttribute('aria-label')")) === "Título do hábito");
+    await aba.tecla("Escape", "Escape", 27);
+    await aba.tecla("e", "KeyE", 69, "");
+    await confere("e abre a nota do hábito", (await js("document.activeElement.getAttribute('aria-label')")) === "Nota do hábito");
+    await aba.tecla("Escape", "Escape", 27);
+    await aba.tecla("d", "KeyD", 68, "");
+    await confere("d leva aos chips de frequência", await js(`document.activeElement.dataset.hfreq === "h3"`));
+    await aba.tecla("Escape", "Escape", 27);
+
+    await aba.clicar(".semana-celula:nth-child(1)");
+    await confere("clicar num dia da semana troca o dia", (await esperar('estado.dia < 0 && document.querySelector(".semana-celula.is-sel") === document.querySelectorAll(".semana-celula")[0]', 4000)) && (await esperar('/\\d{2}\\.\\d{2}/.test(document.querySelector("#tituloTexto").textContent) && !document.querySelector("#tituloTexto").textContent.startsWith("hábitos")', 4000)) && (await js('document.querySelector("#semana .semana-celula.is-hoje").classList.contains("is-hoje") && document.querySelector("#tituloTexto").dataset.txt !== "hábitos"')));
+    await aba.clicar(".semana-celula.is-hoje");
+    await confere("voltar para hoje", await esperar('estado.dia === 0 && document.querySelector("#tituloTexto").textContent === "hábitos"', 4000));
+    await aba.clicar(".semana-celula:nth-child(1)");
+    await esperar('estado.dia === -4 && document.getAnimations().every(a => a.playState !== "running" || a.effect.getTiming().iterations === Infinity)', 6000);
+    await aba.clicar(`.tarefa[data-id="h1"] .caixa`);
+    await esperar(`document.querySelector('.tarefa[data-id="h1"]').classList.contains("is-feita") && !document.querySelector('.tarefa[data-id="h1"]').dataset.ocupado`, 4000);
+    await aba.clicar('#modulos [data-modulo="tarefas"]');
+    await aba.clicar('#modulos [data-modulo="habitos"]');
+    await confere("voltar ao módulo devolve hoje, sem a marcação do outro dia", (await esperar(`estado.modulo === "habitos" && estado.dia === 0 && !!document.querySelector('[data-grupo="hoje"] .tarefa[data-id="h1"]')`, 4000)) && (await js(`estado.sel === "h1" && !document.querySelector('.tarefa[data-id="h1"]').classList.contains("is-feita") && !document.querySelector("#tituloTexto").textContent.startsWith("segunda")`)));
+
+    const andamentoAntes = await texto("#andamento");
+    await aba.clicar("#entrada");
+    await aba.digitar('anota "passear com o dogs"');
+    await aba.tecla("Enter", "Enter", 13, "\r");
+    await confere("capturar cria um hábito diário e abre a ficha dele", (await esperar(`!!document.querySelector('.tarefa[data-id="h101"]') && document.querySelector('#focoCorpo .foco-titulo')?.textContent === "passear com o dogs"`, 4000)) && /hábito criado/.test(await texto("#aviso")) && (await conta(".tarefa")) === 7);
+    await desfazer();
+    await confere("desfazer a captura remove o hábito, o letreiro e a contagem", (await esperar(`!document.querySelector('.tarefa[data-id="h101"]')`, 4000)) && (await texto("#andamento")) === andamentoAntes && !(await texto("#fita")).includes("passear com o dogs"), await texto("#andamento") + " · " + await texto("#fita"));
+
+    await naLista("h5");
+    await noFoco('[data-harquivar="h5"]');
+    await confere("arquivar tira o hábito do dia", (await esperar(`!document.querySelector('[data-grupo="hoje"] .tarefa[data-id="h5"]') && document.querySelector('.tarefa[data-id="h5"]').classList.contains("fora-do-dia") && !!document.querySelector('[data-grupo="arquivados"] .tarefa[data-id="h5"]')`, 4000)) && /arquivado/.test(await texto("#aviso")));
+
+    await aba.clicar('#modulos [data-modulo="tarefas"]');
+    await confere("voltar a tarefas restaura as áreas e o trilho", await esperar('estado.modulo === "tarefas" && !document.querySelector("#trilho").hidden && document.querySelector("#semana").hidden && getComputedStyle(document.querySelector("#abas")).display !== "none" && !!document.querySelector("#focoCorpo .ficha-foco")', 4000));
+  } finally {
+    ok("nenhum erro no console durante tudo isso", aba.erros.length === 0, [...new Set(aba.erros)].slice(0, 4).join(" | "));
+    aba.fechar();
+  }
+}
+
 const pedidos = process.argv.slice(2);
 const nomes = Object.keys(MOCKUPS).filter(n => !pedidos.length || pedidos.some(p => n.toLowerCase().startsWith(p.toLowerCase())));
 if (!nomes.length && !pedidos.some(p => "ios".startsWith(p.toLowerCase()))) { console.log("nenhum mockup com esse nome"); process.exit(2); }
 for (const nome of nomes) await bateria(nome, MOCKUPS[nome]);
 if (nomes.includes("Ficha")) await bateriaFicha();
+if (nomes.includes("Modulos")) { await bateria("Modulos · tarefas", MOCKUPS.Modulos); await bateriaHabitos(); }
 if (!pedidos.length || pedidos.some(p => "ios".startsWith(p.toLowerCase()))) await bateriaIos();
 
 console.log(`\n${cheques - falhas}/${cheques} verificações passaram${falhas ? ` · ${falhas} falha(s)` : ""}`);

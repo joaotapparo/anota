@@ -7,7 +7,7 @@ import path from 'node:path';
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
-export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
+export async function abrir(url, { largura = 1440, altura = 900, data } = {}) {
   const porta = 9400 + Math.floor(Math.random() * 500);
   const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-extensions',
@@ -39,6 +39,10 @@ export async function abrir(url, { largura = 1440, altura = 900 } = {}) {
   await enviar('Page.enable'); await enviar('Runtime.enable'); await enviar('Log.enable');
   // Sem isto, a tecla Escape com um campo em foco marca a página como oculta e o navegador para de animar.
   await enviar('Emulation.setFocusEmulationEnabled', { enabled: true });
+  if (data) {
+    const desvio = new Date(data).getTime() - Date.now();
+    await enviar('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const Real = Date, desvio = ${desvio}; window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + desvio); } static now() { return Real.now() + desvio; } }; })()` });
+  }
   await enviar('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: false });
   const js = async expressao => {
     const r = await enviar('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true });
