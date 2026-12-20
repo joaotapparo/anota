@@ -16,7 +16,7 @@ async function entrar(pagina: Page) {
 }
 
 async function irAHabitos(pagina: Page) {
-  await pagina.locator('.aba[data-modulo="habitos"]').click();
+  await pagina.locator('.aba-rota[data-rota="corpo"]').click();
   await expect(pagina.getByLabel("Capturar hábito")).toBeVisible();
   await expect(pagina.locator(".semana-celula")).toHaveCount(7);
 }
@@ -49,19 +49,19 @@ test.afterEach(() => {
   expect(erros).toEqual([]);
 });
 
-test("o módulo de hábitos troca a semana pelo trilho e esconde as vistas", async ({ page }) => {
+test("corpo mostra a água e os hábitos, e as vistas ficam só em tarefas", async ({ page }) => {
+  await expect(page.locator(".t-inicio")).toBeVisible();
+  await page.keyboard.press("2");
   await expect(page.locator("#abas")).toBeVisible();
-  await expect(page.locator(".trilho")).toBeVisible();
   await irAHabitos(page);
-  await expect(page.locator("#abas")).toBeHidden();
-  await expect(page.locator(".trilho")).toHaveCount(0);
+  await expect(page.locator("#abas")).toHaveCount(0);
+  await expect(page.locator(".corpo-agua")).toBeVisible();
   await expect(page.locator(".titulo")).toContainText("hábitos");
   await expect(page.locator(".semana-celula.is-hoje")).toHaveCount(1);
   await expect(page.locator(".lista-vazia")).toContainText("nenhum hábito");
-  await page.locator('.aba[data-modulo="tarefas"]').click();
+  await page.locator('.aba-rota[data-rota="tarefas"]').click();
   await expect(page.locator("#abas")).toBeVisible();
   await expect(page.locator(".semana")).toHaveCount(0);
-  await expect(page.locator(".trilho")).toBeVisible();
 });
 
 test("capturar cria um hábito diário, marcar anima e o desfazer desmarca", async ({ page }) => {
@@ -72,19 +72,16 @@ test("capturar cria um hábito diário, marcar anima e o desfazer desmarca", asy
   await expect(page.locator('[data-grupo="hoje"] .tarefa.habito', { hasText: "beber água" })).toHaveCount(1);
   await expect(linha.locator(".ficha", { hasText: "diária" })).toBeVisible();
   await expect(aviso(page)).toContainText("hábito criado");
-  await expect(page.locator(".status .fim")).toHaveText("0/1");
 
   await linha.locator(".caixa").click();
   await expect(linha).toHaveClass(/is-feita/);
-  await expect(page.locator(".status .fim")).toHaveText("1/1");
   await expect(aviso(page)).toContainText("feito · série de 1");
   await expect(page.locator(".semana-celula.is-hoje .q")).toHaveText("01/01");
   await desfazer(page).click();
   await expect(linha).not.toHaveClass(/is-feita/);
-  await expect(page.locator(".status .fim")).toHaveText("0/1");
 
   await page.reload();
-  await irAHabitos(page);
+  await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
   await expect(linha).toBeVisible();
   await expect(linha).not.toHaveClass(/is-feita/);
 });

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { Acesso } from "./Acesso";
-import { Console } from "./Console";
+import { Sprawl } from "./Sprawl";
 
 const CHAVE_TOKEN = "anota.token";
 
@@ -23,7 +23,7 @@ export default function App() {
   if (token === null || token === "") return <Acesso aoEntrar={guardar} />;
   return (
     <QueryClientProvider client={cliente}>
-      <Console token={token} sair={() => guardar(null)} />
+      <Sprawl token={token} sair={() => guardar(null)} />
     </QueryClientProvider>
   );
 }

@@ -33,6 +33,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
 - Enquanto o 7d não for publicado, o deploy é na mão a partir da versão de 18/12 (ver "Sync genérico" no `PLAN.md`).
 
+## Web r11 (20/12/2026)
+- O web foi trocado pela r11 (Sprawl): `Sprawl.tsx` no lugar do `Console`, com Início (`Inicio.tsx`), Tarefas, Corpo (`Agua.tsx` + `ModuloHabitos`) e Dinheiro ("em breve"). Rotas no hash, teclas `1` a `4`. Estilo em `src/estilos/sprawl.css`; a marca em `estrela.ts`; a abertura em `Abertura.tsx`.
+- Água no web: `aguaVista.ts` (lógica pura, com teste) e as chamadas `/v1/registros` e `/v1/registro-metas/agua` em `api.ts`.
+- Playwright: `fluxo.spec.ts` entra direto em `#tarefas`; `inicio.spec.ts` cobre o Início, a água e as rotas; 21 testes.
+- Decisões do usuário: Dinheiro fica para depois do iOS; o deploy do web leva junto o schema 3 e o iPhone fica sem sync até o iOS ganhar a migração v3.
+- `src/auth.test.ts` do servidor às vezes estoura os 5 s quando roda junto com os outros arquivos; sozinho passa.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.

@@ -116,8 +116,8 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | Módulo | Tabelas | Estado |
 |---|---|---|
 | Tarefas | `tasks`, `areas`, `projects` | pronto |
-| Hábitos | `habits`, `habit_checks` | em construção |
-| Registros (água, medidas, médico) | `registros` | não começado |
+| Hábitos | `habits`, `habit_checks` | pronto no servidor e no web; iOS no código |
+| Registros (água, medidas, médico) | `registros` | água pronta no servidor e no web; iOS falta |
 | Semana (painel) | só leitura | não começado |
 | Finanças | `accounts`, `categories`, `transactions` | não começado; exige reescrever o backend do `finance-tracker` |
 
@@ -139,6 +139,8 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 
 - A identidade do Console fica: linha de comando, ficha de foco, abas. O que muda é a navegação, que passa a escolher primeiro o módulo (tarefas, hábitos, semana, dinheiro) e depois as áreas dentro dele.
 - Cada tela nova nasce como mockup em `design/` e só vira código depois do OK do usuário.
+- Em 20/12/2026 o usuário escolheu a r11 (Sprawl) e pediu que ela substituísse o web inteiro. O `Console` saiu e entrou o `Sprawl.tsx`, com quatro rotas no hash (`#inicio`, `#tarefas`, `#corpo`, `#dinheiro`, teclas `1` a `4`). Captura, ficha, atalhos e triagem continuam com os mesmos componentes e seletores. Corpo junta água e hábitos. Dinheiro mostra "em breve": o servidor de finanças vem depois do iOS.
+- O usuário aceitou publicar o servidor com o schema 3 junto com o web novo, sabendo que o iPhone para de sincronizar até receber a migração v3.
 
 ### Passos e verificação
 

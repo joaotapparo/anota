@@ -1,6 +1,8 @@
 # Anota
 
-Sistema pessoal de tarefas: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
+Sistema pessoal de tarefas, hábitos e água: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
+
+O web segue a direção Sprawl ([`design/r11`](design/r11)): Início em grade, Tarefas com a ficha de foco, Corpo com água e hábitos, e Dinheiro, que ainda não tem servidor. As teclas `1` a `4` trocam de tela.
 
 ## Design do iOS
 
@@ -24,7 +26,7 @@ Todas as versões de design continuam guardadas em [`design/`](design) como refe
 
 | Pasta | Nome | O que é | Situação |
 |---|---|---|---|
-| [`design/r11`](design/r11) | Sprawl | A direção nova, em revisão: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Em revisão** |
+| [`design/r11`](design/r11) | Sprawl | A direção nova, em revisão: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Aprovado, no web** |
 | [`design/r11/marca.html`](design/r11/marca.html) | Marca | A estrela de quatro pontas, desenhada em 3D a cada quadro: balança, segue o mouse, gira no clique e brilha quando pega a luz. Tem ícones, favicon, assinaturas e uma versão em pontos para a abertura. | **Em revisão** |
 | [`design/r10`](design/r10) | Nove estilos de Início | Nove direções (A a I) para a tela Início, que deram origem à r11. | Referência |
 | [`design/lo`](design/lo) | Layouts | Dois estudos de layout: painel de controle (A) e estações (C). | Referência |

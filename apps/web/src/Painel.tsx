@@ -203,8 +203,12 @@ function Calendario({ due, mes, dia, offset, aoMes, aoDia, aoHora }: CalendarioP
   const total = Math.round((somaMeses(inicio, 1, 1, offset) - inicio) / MS_DIA);
   const dias = Array.from({ length: total }, (_, i) => somaDias(inicio, i, offset));
   const escolhido = due === null ? null : inicioDoDiaLocal(due, offset);
+  const raiz = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    raiz.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <div className="calendario">
+    <div className="calendario" ref={raiz}>
       <div className="cal-topo">
         <button type="button" aria-label="Mês anterior" onClick={() => aoMes(somaMeses(mes, -1, 1, offset))}>
           ‹

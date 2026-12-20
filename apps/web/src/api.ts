@@ -1,4 +1,4 @@
-import type { Area, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Projeto, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+import type { Area, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Projeto, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
@@ -7,6 +7,8 @@ export interface EstadoServidor {
   tasks: Tarefa[];
   habits: Habito[];
   habit_checks: HabitoCheck[];
+  registros?: Registro[];
+  registro_metas?: RegistroMeta[];
 }
 
 export interface Estado {
@@ -16,6 +18,8 @@ export interface Estado {
   tasks: Tarefa[];
   habits: Habito[];
   habit_checks: HabitoCheck[];
+  registros: Registro[];
+  registro_metas: RegistroMeta[];
 }
 
 export class ErroApi extends Error {
@@ -64,4 +68,7 @@ export const api = {
   excluirHabito: (token: string, id: string) => chamada<void>(token, `/v1/habits/${id}`, { method: "DELETE" }),
   marcarHabito: (token: string, id: string, dia: string) => chamada<HabitoCheck>(token, `/v1/habits/${id}/check`, { method: "POST", body: JSON.stringify({ day: dia }) }),
   desmarcarHabito: (token: string, id: string, dia: string) => chamada<void>(token, `/v1/habits/${id}/check/${dia}`, { method: "DELETE" }),
+  criarRegistro: (token: string, corpo: RegistroCriacao) => chamada<Registro>(token, "/v1/registros", { method: "POST", body: JSON.stringify(corpo) }),
+  excluirRegistro: (token: string, id: string) => chamada<void>(token, `/v1/registros/${id}`, { method: "DELETE" }),
+  definirMeta: (token: string, kind: "agua", goal: number) => chamada<RegistroMeta>(token, `/v1/registro-metas/${kind}`, { method: "PUT", body: JSON.stringify({ goal }) }),
 };

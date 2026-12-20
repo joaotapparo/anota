@@ -1,16 +1,5 @@
 import type { CSSProperties } from "react";
 
-export type Pele = "carbono" | "sinal" | "navy" | "mare" | "terminal" | "papel";
-
-export const PELES: { nome: Pele; p: string; q: string }[] = [
-  { nome: "carbono", p: "#FF5B1C", q: "#0B0B0C" },
-  { nome: "sinal", p: "#E4002B", q: "#0B0B0C" },
-  { nome: "navy", p: "#4D9FFF", q: "#081426" },
-  { nome: "mare", p: "#E4002B", q: "#081426" },
-  { nome: "terminal", p: "#B6FF6E", q: "#090E0B" },
-  { nome: "papel", p: "#FF5A1F", q: "#F1F0EC" },
-];
-
 export interface Aviso {
   sinal: string;
   texto: string;

@@ -9,7 +9,7 @@ function tarefa(pagina: Page, titulo: string) {
 
 async function entrar(pagina: Page) {
   await pagina.clock.setFixedTime(new Date("2026-12-18T15:00:00-03:00"));
-  await pagina.goto("/");
+  await pagina.goto("/#tarefas");
   await pagina.getByLabel("Token").fill(TOKEN);
   await pagina.keyboard.press("Enter");
   await esperarConsole(pagina);
@@ -100,6 +100,7 @@ test("enter conclui a tarefa selecionada com a ficha aberta (regressão)", async
   await expect(page.locator(".ficha-foco")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(tarefa(page, "treinar")).toHaveClass(/is-feita/);
+  await expect(page.getByRole("status")).toContainText("tarefa concluída");
   await page.keyboard.press("Enter");
   await expect(tarefa(page, "treinar")).not.toHaveClass(/is-feita/);
 });

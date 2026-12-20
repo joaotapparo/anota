@@ -3,7 +3,6 @@ import { cabeNoDia, partesLocais, somarDias, uuidv7, DIAS_CURTOS, type Area, typ
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api } from "./api";
 import { pixels } from "./camadas";
-import { Relogio } from "./Cabeca";
 import { anim, type Estagio } from "./comum";
 import { aplicarHabito, aplicarCheck, refrescar } from "./estado";
 import { aplicarFlip, embaralhar, esperar, fotografar, REDUZ, useDigitar, useEmbaralhar } from "./efeitos";
@@ -569,7 +568,6 @@ export function ModuloHabitos(p: ModuloHabitosProps) {
               <span ref={tituloEl} />
               <span className="cursor-bloco" />
             </h1>
-            <Relogio agora={agora} />
           </div>
           <div className="semana" data-anim style={anim(3)}>
             {celulas.map((c) => (
