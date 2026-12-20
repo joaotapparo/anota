@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR" data-foco="inicio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo C · Palco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="cena" aria-hidden="true">
+  <i class="au au-base"></i>
+  <i class="au" data-cor="inicio"></i>
+  <i class="au" data-cor="tarefas"></i>
+  <i class="au" data-cor="habitos"></i>
+  <i class="au" data-cor="agua"></i>
+  <i class="au" data-cor="dinheiro"></i>
+  <div class="malha"></div>
+</div>
+
+<header class="topo">
+  <a class="marca" href="#"><i></i>ANOTA</a>
+  <button class="gatilho" id="gatilho"><span>anotar algo…</span><kbd>/</kbd></button>
+  <div class="topo-direita">
+    <span class="sync"><i></i>sync ok</span>
+    <span class="hora" id="hora"></span>
+  </div>
+</header>
+
+<aside class="dia" aria-label="Linha do dia">
+  <p class="dia-t">linha do dia</p>
+  <div class="dia-trilho" id="diaTrilho">
+    <div class="dia-base"></div>
+    <div class="dia-agora" id="diaAgora"><span id="diaAgoraHora"></span></div>
+  </div>
+</aside>
+
+<main class="palco">
+  <p class="trilha"><span id="dataCurta"></span><span class="trilha-sep">·</span><span id="trilhaNome">visão geral</span></p>
+  <div class="carrossel" id="carrossel" aria-live="polite">
+    <article class="cartao" data-modulo="inicio"></article>
+    <article class="cartao" data-modulo="tarefas"></article>
+    <article class="cartao" data-modulo="habitos"></article>
+    <article class="cartao" data-modulo="agua"></article>
+    <article class="cartao" data-modulo="dinheiro"></article>
+  </div>
+</main>
+
+<nav class="passos" id="passos" aria-label="Módulos"><span class="passos-indicador" id="passosIndicador"></span></nav>
+
+<footer class="dicas">
+  <span><kbd>←</kbd><kbd>→</kbd> ou role para trocar de módulo</span>
+  <span><kbd>enter</kbd> marca o primeiro item</span>
+  <span><kbd>/</kbd> anota</span>
+</footer>
+
+<div class="veu" id="veu" hidden></div>
+<div class="folha" id="folha" hidden>
+  <p class="folha-olho">nova anotação</p>
+  <input id="folhaEntrada" autocomplete="off" spellcheck="false" placeholder="O que precisa acontecer?">
+  <div class="folha-pe">
+    <p class="folha-leitura" id="folhaLeitura"></p>
+    <span class="folha-dica"><kbd>enter</kbd> guardar · <kbd>esc</kbd> fechar</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="lab"><span>Estilo C · Palco</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

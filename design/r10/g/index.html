@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo G · Traço</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra" data-anima style="--i:0">
+  <a class="marca" href="#"><i class="ponto-vermelho"></i>ANOTA</a>
+  <nav class="abas" aria-label="Módulos">
+    <button data-modulo="tarefas">Tarefas<em id="abaTarefas"></em></button>
+    <button data-modulo="habitos">Hábitos<em id="abaHabitos"></em></button>
+    <button data-modulo="agua">Água<em id="abaAgua"></em></button>
+    <button data-modulo="dinheiro">Dinheiro<em id="abaDinheiro"></em></button>
+  </nav>
+  <div class="barra-dir">
+    <span class="micro"><i class="led"></i>SYNC OK · 00:04</span>
+    <span class="hora" id="hora"></span>
+  </div>
+</header>
+
+<main class="tabela">
+  <section class="celula c-hoje" data-anima style="--i:1">
+    <header class="cel-topo"><span class="micro">01 — PARA HOJE</span><span class="micro alerta" id="hojeAtraso"></span></header>
+    <ul class="linhas" id="listaTarefas"></ul>
+    <footer class="cel-pe"><span class="micro" id="hojePe"></span><button class="abrir" data-aviso="Tarefas abre na etapa 2.">ABRIR ↗</button></footer>
+  </section>
+
+  <section class="celula c-anel" data-anima style="--i:2">
+    <header class="cel-topo"><span class="micro">02 — HOJE</span><span class="micro" id="dataMicro"></span></header>
+    <div class="anel-wrap">
+      <div class="anel" id="anelHoje"></div>
+      <div class="anel-centro"><b id="anelNum">0</b><span class="micro">PARA HOJE</span></div>
+    </div>
+    <footer class="cel-pe"><span class="micro" id="anelPe"></span><span class="micro">SYS.OK</span></footer>
+  </section>
+
+  <section class="celula c-agua" data-anima style="--i:3">
+    <header class="cel-topo"><span class="micro">03 — ÁGUA</span><span class="micro alerta" id="aguaPct"></span></header>
+    <div class="agua-corpo">
+      <div class="anel anel-p" id="anelAgua"></div>
+      <div class="agua-lado">
+        <b class="num" id="aguaLitros"></b>
+        <div class="botoes"><button data-ml="250">+250</button><button data-ml="500">+500</button></div>
+      </div>
+    </div>
+    <footer class="cel-pe"><span class="micro" id="aguaPe"></span><button class="abrir" data-aviso="Água abre na etapa 2.">ABRIR ↗</button></footer>
+  </section>
+
+  <section class="celula c-habitos" data-anima style="--i:4">
+    <header class="cel-topo"><span class="micro">04 — HÁBITOS</span><span class="micro" id="habitosPe"></span></header>
+    <ul class="habitos" id="listaHabitos"></ul>
+    <footer class="cel-pe"><span class="micro">SÉRIE EM DIA</span><button class="abrir" data-aviso="Hábitos abre na etapa 2.">ABRIR ↗</button></footer>
+  </section>
+
+  <section class="celula c-dinheiro" data-anima style="--i:5">
+    <header class="cel-topo"><span class="micro">05 — DINHEIRO</span><span class="micro alerta" id="metasPe"></span></header>
+    <b class="num num-p" id="saldo"></b>
+    <ul class="tracos" id="metas"></ul>
+    <footer class="cel-pe"><span class="micro">+ <b id="entrou"></b> · − <b id="saiu"></b></span><button class="abrir" data-aviso="Dinheiro abre na etapa 2.">ABRIR ↗</button></footer>
+  </section>
+</main>
+
+<footer class="base" data-anima style="--i:6">
+  <form class="campo" id="campo" autocomplete="off">
+    <span class="micro">N.</span>
+    <input id="entrada" placeholder="ESCREVA UMA ANOTAÇÃO · EX.: LIGAR PARA O BANCO AMANHÃ 9H" aria-label="Nova anotação">
+    <span class="leitura" id="leitura"></span>
+    <kbd>N</kbd>
+  </form>
+  <div class="semana" id="semana"></div>
+</footer>
+
+<div class="aviso" id="aviso" hidden></div>
+<div class="lab"><span>Estilo G · Traço</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="../pontos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

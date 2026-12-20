@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo B · Bento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+
+<header class="topo">
+  <a class="marca" href="#"><span class="marca-icone"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4L16.5 6"/></svg></span>Anota</a>
+  <nav class="atalhos" aria-label="Módulos">
+    <button data-zoom="tarefas">Tarefas<kbd>1</kbd></button>
+    <button data-zoom="habitos">Hábitos<kbd>2</kbd></button>
+    <button data-zoom="agua">Água<kbd>3</kbd></button>
+    <button data-zoom="dinheiro">Dinheiro<kbd>4</kbd></button>
+    <button data-zoom="semana">Semana<kbd>5</kbd></button>
+  </nav>
+  <div class="topo-direita">
+    <span class="sync"><i></i>Tudo em sync</span>
+    <span class="eu">J</span>
+  </div>
+</header>
+
+<main class="grade" id="grade">
+
+  <section class="tile t-foco" data-modulo="tarefas" style="--i:0;--cor:#5b5bf0">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="tarefas"></span>para hoje</span>
+      <button class="abrir" data-zoom="tarefas" aria-label="Ampliar">⤢</button>
+    </header>
+    <div class="foco-num"><b id="focoNum">0</b><span id="focoSub"></span></div>
+    <ul class="tarefas" id="listaTarefas"></ul>
+    <footer class="foco-pe">
+      <div class="progresso"><i id="focoBarra"></i></div>
+      <span id="focoTexto"></span>
+    </footer>
+  </section>
+
+  <section class="tile t-relogio" data-modulo="relogio" style="--i:1;--cor:#8b5cf6">
+    <header class="tile-topo"><span class="rotulo"><span class="icone" data-ic="relogio"></span>agora</span></header>
+    <div class="relogio" id="relogio"><span class="dig"></span><span class="dig"></span><em>:</em><span class="dig"></span><span class="dig"></span></div>
+    <div class="relogio-pe"><span id="dataCurta"></span><span class="segs"><span class="dig dig-p" id="segundos"></span></span></div>
+    <div class="semana-pontos" id="semanaPontos"></div>
+  </section>
+
+  <section class="tile t-habitos" data-modulo="habitos" style="--i:2;--cor:#15b386">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="habitos"></span>hábitos</span>
+      <span class="conta" id="habitosConta"></span>
+    </header>
+    <ul class="habitos" id="listaHabitos"></ul>
+  </section>
+
+  <section class="tile t-agua" data-modulo="agua" style="--i:3;--cor:#2e9bff">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="agua"></span>água</span>
+      <span class="conta" id="aguaConta"></span>
+    </header>
+    <div class="copo"><div class="liquido" id="liquido"><i class="onda"></i><i class="onda onda-b"></i></div><span class="bolhas" id="bolhas"></span></div>
+    <div class="agua-pe">
+      <b id="aguaLitros"></b>
+      <div class="mais"><button data-ml="250">+250</button><button data-ml="500">+500</button></div>
+    </div>
+  </section>
+
+  <section class="tile t-dinheiro" data-modulo="dinheiro" style="--i:4;--cor:#f2a516">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="dinheiro"></span>saldo</span>
+      <span class="conta conta-pct" id="metasConta"></span>
+    </header>
+    <p class="saldo" id="saldo"></p>
+    <p class="saldo-pe">no mês · <b class="verde">+<span id="entrou"></span></b> <b class="vermelho">−<span id="saiu"></span></b></p>
+    <ul class="barras" id="barras"></ul>
+  </section>
+
+  <section class="tile t-semana" data-modulo="semana" style="--i:5;--cor:#ec4899">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="semana"></span>sua semana</span>
+      <span class="conta" id="semanaConta"></span>
+    </header>
+    <div class="colunas" id="colunas"></div>
+  </section>
+
+  <section class="tile t-inbox" data-modulo="inbox" style="--i:6;--cor:#64748b">
+    <header class="tile-topo">
+      <span class="rotulo"><span class="icone" data-ic="inbox"></span>inbox</span>
+      <span class="conta" id="inboxConta"></span>
+    </header>
+    <div class="pilha" id="pilha"></div>
+    <p class="inbox-pe">sem lugar definido</p>
+  </section>
+</main>
+
+<button class="comando" id="abrirComando">
+  <svg viewBox="0 0 20 20"><path d="M8.5 8.5L14 3M4 16l1-4 8.5-8.5a2.1 2.1 0 0 1 3 3L8 15l-4 1z"/></svg>
+  <span>Procure ou anote algo</span><kbd>⌘K</kbd>
+</button>
+
+<div class="veu" id="veuZoom" hidden></div>
+<div class="zoom" id="zoom" hidden></div>
+
+<div class="veu" id="veuPaleta" hidden></div>
+<div class="paleta" id="paleta" hidden>
+  <div class="paleta-campo"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg><input id="paletaEntrada" placeholder="Escreva um comando ou uma anotação" autocomplete="off"></div>
+  <ul class="paleta-lista" id="paletaLista"></ul>
+  <p class="paleta-pe"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>enter</kbd> escolher</span><span><kbd>esc</kbd> fechar</span></p>
+</div>
+
+<div class="aviso" id="aviso" hidden></div>
+
+<div class="lab"><span>Estilo B · Bento</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

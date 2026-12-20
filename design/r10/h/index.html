@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo H · Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="crt" aria-hidden="true"><i class="faixa"></i></div>
+
+<header class="topo" data-anima style="--i:0">
+  <span class="marca">ANOTA</span><i class="ponto-vermelho"></i>
+  <span class="micro">DECK v1.0 · SÃO PAULO UTC−3</span>
+  <span class="micro topo-meio" id="dataMicro"></span>
+  <span class="micro"><i class="led"></i>ON-LINE</span>
+  <span class="hora" id="hora"></span>
+</header>
+
+<main class="deck">
+  <section class="console" data-anima style="--i:1">
+    <canvas class="titulo" id="titulo" aria-live="polite"></canvas>
+    <p class="micro sub" id="subtitulo"></p>
+    <form class="prompt" autocomplete="off">
+      <span class="seta">&gt;</span>
+      <input id="comando" spellcheck="false" aria-label="Comando">
+      <i class="cursor"></i>
+    </form>
+    <ol class="log" id="log"></ol>
+    <p class="micro ajuda">T TAREFAS · H HÁBITOS · A ÁGUA · D DINHEIRO · I INÍCIO · +250 · OU ESCREVA UMA ANOTAÇÃO</p>
+  </section>
+
+  <section class="tela" id="tela" data-anima style="--i:2" tabindex="-1"></section>
+</main>
+
+<footer class="status" data-anima style="--i:3">
+  <span class="micro" id="statusEsq">SEL 01/06</span>
+  <span class="micro meio">↑ ↓ SELECIONA · ENTER MARCA · ← → TROCA DE MÓDULO · ESC LIMPA</span>
+  <span class="micro" id="statusDir"></span>
+</footer>
+
+<div class="aviso" id="aviso" hidden></div>
+<div class="lab"><span>Estilo H · Deck</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="../pontos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

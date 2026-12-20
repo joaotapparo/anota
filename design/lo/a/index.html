@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="carbono">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Layout A · painel de controle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5L9.5 3.5"/></symbol>
+  <symbol id="i-repete" viewBox="0 0 12 12"><path d="M2 4.5h6.5L6.5 2.5M10 7.5H3.5l2 2"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/><path d="M4 5h4M4 7h2.5"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 12 12"><path d="M5 2.5L2.5 5 5 7.5"/><path d="M2.5 5H8a2 2 0 0 1 0 4H5"/></symbol>
+</svg>
+
+<div class="grade" aria-hidden="true"></div>
+<div class="grao" aria-hidden="true"></div>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="topo" data-anim style="--i:0">
+    <a class="brand" href="#"><i class="brand-quadrado"></i>ANOTA</a>
+    <form class="comando" id="comando" autocomplete="off">
+      <span class="prefixo">&gt;</span>
+      <div class="campo">
+        <div class="espelho" id="espelho" aria-hidden="true"></div>
+        <input id="entrada" type="text" spellcheck="false" aria-label="Linha de comando">
+      </div>
+      <span class="analise" id="analise" hidden></span>
+      <span class="dica-tecla"><kbd>enter</kbd> captura</span>
+      <span class="dica-tecla"><kbd>n</kbd> foco</span>
+      <span class="dica-tecla" id="aguardando" hidden><kbd>g</kbd> →</span>
+      <div class="aviso" id="aviso" hidden></div>
+    </form>
+    <div class="topo-direita">
+      <div class="peles" title="Paleta (teclas 1 a 6)">
+        <button class="pele is-ativa" data-pele="carbono" style="--p:#FF5B1C;--q:#0B0B0C" aria-label="Paleta carbono"></button>
+        <button class="pele" data-pele="sinal" style="--p:#E4002B;--q:#0B0B0C" aria-label="Paleta sinal"></button>
+        <button class="pele" data-pele="navy" style="--p:#4D9FFF;--q:#081426" aria-label="Paleta navy"></button>
+        <button class="pele" data-pele="mare" style="--p:#E4002B;--q:#081426" aria-label="Paleta maré"></button>
+        <button class="pele" data-pele="terminal" style="--p:#B6FF6E;--q:#090E0B" aria-label="Paleta terminal"></button>
+        <button class="pele" data-pele="papel" style="--p:#FF5A1F;--q:#F1F0EC" aria-label="Paleta papel"></button>
+      </div>
+      <span class="fuso">são paulo · utc−3</span>
+      <button class="sair" type="button">sair</button>
+    </div>
+  </header>
+
+  <aside class="coluna" data-anim style="--i:1">
+    <div class="coluna-cabeca">
+      <h1 class="coluna-titulo"><span class="cerq">##</span>hoje<b class="coluna-num" id="hojeNum">00</b></h1>
+      <i class="coluna-traco"></i>
+      <p class="coluna-contas" id="hojeContas"></p>
+    </div>
+    <ul class="coluna-lista" id="colunaLista"></ul>
+  </aside>
+
+  <main class="centro" data-anim style="--i:2">
+    <div class="centro-cabeca">
+      <h1 class="centro-titulo"><span id="tituloTexto">início</span><span class="cursor-bloco"></span></h1>
+      <span class="centro-hora" id="relogio">00:00:00</span>
+    </div>
+    <p class="sobrelinha" id="sobrelinha"></p>
+    <div class="grade-cartoes" id="grade"></div>
+    <div class="modulo" id="modulo" hidden></div>
+  </main>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-cabeca">
+      <span class="drawer-id" id="drawerId">--</span>
+      <span class="salvo" id="salvoDrawer" hidden>✓ salvo</span>
+      <button class="drawer-fechar" type="button" data-fechar="1" aria-label="Fechar ficha">×</button>
+    </div>
+    <div class="drawer-corpo" id="drawerCorpo"></div>
+  </aside>
+
+  <footer class="status" data-anim style="--i:3">
+    <div class="status-esq"><span class="led"></span><span id="syncTexto">sync ok</span></div>
+    <div class="ticker"><div class="fita" id="fita"></div></div>
+    <div class="status-dir">
+      <span class="segmentos" id="segmentos"></span><span id="andamento">0/0</span>
+      <span class="atalhos"><kbd>g</kbd><kbd>i</kbd><kbd>t</kbd><kbd>h</kbd><kbd>a</kbd><kbd>d</kbd> módulo</span>
+      <span class="atalhos"><kbd>↑</kbd><kbd>↓</kbd> navegam</span>
+      <span class="atalhos"><kbd>enter</kbd> conclui</span>
+    </div>
+  </footer>
+</div>
+
+<div class="lab">
+  <span>Layout A · painel de controle</span>
+  <button id="btnRepetir">repetir abertura</button>
+</div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

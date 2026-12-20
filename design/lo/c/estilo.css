@@ -1,0 +1,248 @@
+/* Anota · Layout C · Estações.
+   O dia inteiro num ponto só: um anel central de progresso (tarefas + hábitos) com quatro badges
+   ligadas por linhas finas — hoje, hábitos, água e dinheiro. Régua da semana logo acima do dock
+   de cinco estações, que trocam com deslize horizontal. Tomo escuro, destaque leve e grande.
+   Tudo na primeira tela em 1440×900. O núcleo comum está em ../../comum/nucleo.js. */
+
+:root {
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --display: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --sair: cubic-bezier(.23, 1, .32, 1);
+  --duro: cubic-bezier(.86, 0, .07, 1);
+  --d1: .25s;
+}
+html[data-pele="carbono"] {
+  --fundo: #0B0B0C; --painel: #0F0F11; --linha: #222224; --linha-2: #3C3C3F;
+  --texto: #ECEBE6; --dim: #8C8B86; --apagado: #55544F;
+  --acento: #FF5B1C; --no-acento: #0B0B0C; --ok: #62D987; --perigo: #FF4D4D;
+  --realce: rgba(255, 91, 28, .13); --grade: rgba(255, 255, 255, .04); --grao: .04;
+}
+html[data-pele="terminal"] {
+  --fundo: #090E0B; --painel: #0C120E; --linha: #1B2620; --linha-2: #2C3C32;
+  --texto: #DDF2E3; --dim: #7E9687; --apagado: #4C5F53;
+  --acento: #B6FF6E; --no-acento: #090E0B; --ok: #6FE3A5; --perigo: #FF5A4E;
+  --realce: rgba(182, 255, 110, .11); --grade: rgba(182, 255, 110, .045); --grao: .04;
+}
+html[data-pele="papel"] {
+  --fundo: #E9E8E3; --painel: #F1F0EC; --linha: #CFCEC7; --linha-2: #B3B2AB;
+  --texto: #141414; --dim: #6C6B66; --apagado: #A5A49E;
+  --acento: #FF5A1F; --no-acento: #141414; --ok: #1E8E4E; --perigo: #D8322A;
+  --realce: rgba(255, 90, 31, .12); --grade: rgba(0, 0, 0, .05); --grao: .03;
+}
+html[data-pele="sinal"] {
+  --fundo: #0B0B0C; --painel: #0F0F11; --linha: #242226; --linha-2: #3E3A40;
+  --texto: #F2ECEE; --dim: #948E92; --apagado: #5A5559;
+  --acento: #E4002B; --no-acento: #FFFFFF; --ok: #3DDC84; --perigo: #FFB020;
+  --realce: rgba(228, 0, 43, .16); --grade: rgba(255, 255, 255, .04); --grao: .04;
+}
+html[data-pele="navy"] {
+  --fundo: #081426; --painel: #0B1B33; --linha: #1B2C4A; --linha-2: #2C4370;
+  --texto: #EAF0FA; --dim: #8FA3C4; --apagado: #55688A;
+  --acento: #4D9FFF; --no-acento: #061224; --ok: #4ADE80; --perigo: #FF6B6B;
+  --realce: rgba(77, 159, 255, .16); --grade: rgba(143, 163, 196, .06); --grao: .04;
+}
+html[data-pele="mare"] {
+  --fundo: #081426; --painel: #0B1B33; --linha: #1B2C4A; --linha-2: #2C4370;
+  --texto: #EAF0FA; --dim: #8FA3C4; --apagado: #55688A;
+  --acento: #E4002B; --no-acento: #FFFFFF; --ok: #4ADE80; --perigo: #FFB020;
+  --realce: rgba(228, 0, 43, .18); --grade: rgba(143, 163, 196, .06); --grao: .04;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { background: var(--fundo); }
+body { overflow: hidden; color: var(--texto); font: 400 13px/1.5 var(--mono); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+::selection { background: var(--acento); color: var(--no-acento); }
+:focus-visible { outline: 1px dashed var(--acento); outline-offset: 3px; }
+h1, h2, h3, p, ul { margin: 0; }
+svg { display: block; }
+kbd { padding: 2px 5px; border: 1px solid var(--linha-2); color: var(--dim); font: 500 9.5px var(--mono); letter-spacing: .06em; }
+
+/* ---------- camadas de textura ---------- */
+.grade {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(var(--grade) 1px, transparent 1px), linear-gradient(90deg, var(--grade) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+.grao {
+  position: fixed; inset: -50%; z-index: 41; pointer-events: none; opacity: var(--grao);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.pixels { position: fixed; inset: 0; z-index: 42; width: 100%; height: 100%; pointer-events: none; }
+.cortina { position: fixed; inset: 0; z-index: 55; background: var(--c, var(--acento)); transform: scaleX(0); transform-origin: right; pointer-events: none; }
+.cortina.abrir { transform: scaleX(1); transform-origin: left; transition: transform var(--d1) var(--duro); }
+.cortina.fechar { transform: scaleX(0); transform-origin: right; transition: transform .32s var(--duro); }
+
+/* ---------- entrada ---------- */
+[data-anim] { opacity: 0; }
+.pronto [data-anim] { opacity: 1; animation: entrar .4s var(--sair) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes entrar { from { opacity: 0; transform: translate(0, var(--dy, 10px)); } to { opacity: 1; transform: none; } }
+
+/* ---------- grade do app ---------- */
+.app {
+  position: relative; z-index: 1; height: 100vh;
+  display: grid; grid-template-rows: 44px minmax(0, 1fr) 64px;
+}
+
+/* ---------- topo fino ---------- */
+.topo { grid-row: 1; display: flex; align-items: stretch; border-bottom: 1px solid var(--linha); background: var(--fundo); }
+.brand {
+  display: flex; align-items: center; gap: 10px; padding: 0 16px; border-right: 1px solid var(--linha);
+  color: var(--texto); text-decoration: none; font-size: 12px; font-weight: 700; letter-spacing: .16em;
+}
+.brand-quadrado { width: 9px; height: 9px; background: var(--acento); animation: respirar 2.8s ease-in-out infinite; }
+.comando {
+  position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border-right: 1px solid var(--linha);
+}
+.comando::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--acento); transform: scaleX(0); transform-origin: left; transition: transform var(--d1) var(--sair); }
+.comando:focus-within::after { transform: scaleX(1); }
+.comando.ok::after { background: var(--ok); transform: scaleX(1); }
+.prefixo { color: var(--acento); font-weight: 700; animation: piscar 1.06s steps(1) infinite; }
+.comando:focus-within .prefixo { animation: none; }
+.campo { position: relative; flex: 1; min-width: 0; height: 28px; }
+.espelho, .campo input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; font: 500 13px/28px var(--mono); white-space: pre; overflow: hidden; }
+.espelho { pointer-events: none; }
+.campo input { background: none; outline: 0; color: transparent; caret-color: var(--acento); }
+.campo input::placeholder { color: var(--dim); opacity: 1; }
+.campo input::selection { background: var(--realce); }
+.espelho mark { background: var(--acento); color: var(--no-acento); padding: 2px 4px; margin: -2px -4px; }
+.analise { color: var(--acento); font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; animation: saltar var(--d1) var(--sair) both; }
+.analise.ok { color: var(--ok); }
+.dica-tecla { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--apagado); white-space: nowrap; }
+.topo-direita { display: flex; align-items: center; gap: 14px; padding: 0 14px; }
+.peles { display: flex; gap: 7px; }
+.pele { width: 15px; height: 15px; padding: 0; border: 1px solid var(--linha-2); background: linear-gradient(135deg, var(--p) 58%, var(--q) 58%); transition: transform var(--d1) var(--sair); }
+.pele:hover { transform: scale(1.25); }
+.pele.is-ativa { outline: 1px solid var(--texto); outline-offset: 2px; }
+.fuso { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.sair { padding: 4px 10px; border: 1px solid var(--linha-2); background: none; color: var(--dim); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; transition: color .12s linear, border-color .12s linear; }
+.sair:hover { color: var(--texto); border-color: var(--texto); }
+
+/* aviso (desliza sobre a linha de comando) */
+.aviso {
+  position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  background: var(--texto); color: var(--fundo); font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+}
+.aviso .sinal { color: var(--acento); font-weight: 700; }
+.aviso button { margin-left: auto; padding: 3px 9px; border: 1px solid currentColor; background: none; color: inherit; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.aviso button:hover { background: var(--acento); border-color: var(--acento); color: var(--no-acento); }
+.aviso.entrar { animation: entrar-aviso .45s var(--sair) both; }
+.aviso.sair { animation: sair-aviso .3s var(--duro) both; }
+
+/* ---------- palco: janela que desliza + régua da semana ---------- */
+.palco { grid-row: 2; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.janela { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.trilho { position: absolute; inset: 0; display: flex; transition: transform .55s var(--sair); will-change: transform; }
+.estacao { flex: 0 0 100%; position: relative; min-width: 0; overflow: hidden; }
+
+/* estação início */
+.est-inicio { display: flex; flex-direction: column; align-items: center; padding: 12px 0 4px; }
+.sobrelinha { align-self: center; width: 760px; display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.sobrelinha::before { content: ''; flex: none; width: 24px; height: 1px; background: var(--acento); }
+.constelacao { position: relative; width: 760px; height: 560px; margin: auto 0; }
+.constelacao svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fio { stroke: var(--linha-2); stroke-width: 1; }
+.no { fill: var(--acento); }
+.anel-fundo { fill: none; stroke: var(--linha); stroke-width: 1.5; }
+.anel-arco { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .6s var(--sair); }
+.anel-centro {
+  position: absolute; left: 380px; top: 280px; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
+}
+.anel-centro b { font: 300 46px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.anel-centro span { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.badge {
+  position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transform: translate(-50%, -50%); cursor: pointer;
+}
+.badge-n { left: 380px; top: 40px; }
+.badge-l { left: 655px; top: 280px; }
+.badge-s { left: 380px; top: 520px; }
+.badge-o { left: 100px; top: 280px; }
+.badge-dado { display: block; font: 300 26px/1.1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color .12s linear; }
+.badge:hover .badge-dado { color: var(--acento); }
+.badge-rotulo { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.badge-habito { display: flex; align-items: center; gap: 8px; margin-top: 2px; max-width: 220px; }
+.habito-titulo { font-size: 11.5px; font-weight: 500; max-width: 130px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.habito-freq { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--apagado); white-space: nowrap; }
+.habito-vazio { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ok); }
+.badge .chip { height: 24px; margin-top: 5px; }
+
+/* caixa de marcar (badge de hábitos) */
+.caixa {
+  display: grid; place-items: center; width: 16px; height: 16px; padding: 0; flex: none;
+  border: 1px solid var(--texto); background: none; color: transparent;
+  transition: color .12s linear, background-color .18s linear, border-color .18s linear;
+}
+.caixa:hover { border-color: var(--linha-2); }
+.caixa svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset .22s var(--sair); }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--linha-2); background: none; color: var(--dim); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; transition: color .12s linear, border-color .12s linear, background-color .12s linear; }
+.chip:hover { border-color: var(--texto); color: var(--texto); }
+.chip.is-on { background: var(--acento); border-color: var(--acento); color: var(--no-acento); }
+
+/* estações vazias (etapa 2) */
+.est-vazia { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 72px; }
+.titulo-gigante { font: 300 92px/1.02 var(--display); letter-spacing: -.045em; }
+.titulo-gigante::after { content: ''; display: block; width: 44px; height: 2px; margin-top: 18px; background: var(--acento); }
+.etapa { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--apagado); }
+.cursor-bloco { display: inline-block; flex: none; width: 8px; height: 14px; background: var(--acento); animation: piscar 1.06s steps(1) infinite; }
+
+/* régua da semana */
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; width: min(900px, calc(100% - 48px)); margin: 0 auto; padding: 0 0 12px; }
+.dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border: 1px solid var(--linha); background: none; transition: color .12s linear, border-color .12s linear, background-color .12s linear; }
+.dia:hover { border-color: var(--linha-2); }
+.dia .d { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.dia .n { font: 300 17px/1 var(--display); font-variant-numeric: tabular-nums; }
+.dia .q { font-size: 9px; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.dia.is-hoje { border-color: var(--acento); }
+.dia.is-hoje .d { color: var(--acento); }
+.dia.is-sel { background: var(--texto); border-color: var(--texto); }
+.dia.is-sel .d, .dia.is-sel .n, .dia.is-sel .q { color: var(--fundo); }
+.dia.futuro { opacity: .35; pointer-events: none; }
+
+/* ---------- dock de estações ---------- */
+.dock { grid-row: 3; display: flex; align-items: stretch; gap: 14px; padding: 0 14px; border-top: 1px solid var(--linha); background: var(--fundo); }
+.dock-esq, .dock-dir { display: flex; align-items: center; gap: 14px; color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.dock-esq { color: var(--apagado); }
+.atalhos { display: flex; align-items: center; gap: 4px; }
+.estacoes { display: flex; align-items: stretch; margin: 0 auto; }
+.est { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 18px; border: 0; background: none; color: var(--dim); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; transition: color .12s linear; }
+.est:hover { color: var(--texto); }
+.est.is-ativa { color: var(--acento); }
+.est.is-ativa::after { content: ''; position: absolute; top: -1px; left: 12px; right: 12px; height: 2px; background: var(--acento); }
+.est-c { display: inline-block; min-width: 3ch; text-align: center; font: 300 15px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--apagado); transition: color .12s linear; }
+.est:hover .est-c { color: var(--dim); }
+.est.is-ativa .est-c { color: inherit; }
+.led { position: relative; flex: none; width: 7px; height: 7px; background: var(--ok); }
+.led::after { content: ''; position: absolute; inset: -1px; border: 1px solid var(--ok); animation: ping 2.4s var(--sair) infinite; }
+.segmentos { display: flex; gap: 3px; }
+.segmentos i { width: 7px; height: 7px; border: 1px solid var(--linha-2); transition: background-color var(--d1) var(--sair), border-color var(--d1) var(--sair); }
+.segmentos i.on { background: var(--acento); border-color: var(--acento); }
+#andamento { font-variant-numeric: tabular-nums; color: var(--dim); }
+.badge-dado.bump, .est-c.bump { animation: pulsar .32s var(--sair); }
+
+/* ---------- barra de revisão ---------- */
+.lab { position: fixed; left: 16px; bottom: 76px; z-index: 45; display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; background: var(--texto); color: var(--fundo); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.lab button { padding: 4px 9px; border: 1px solid currentColor; background: none; color: inherit; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.lab button:hover { background: var(--acento); border-color: var(--acento); color: var(--no-acento); }
+
+/* ---------- movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- keyframes ---------- */
+@keyframes piscar { 50% { opacity: .2; } }
+@keyframes respirar { 50% { transform: scale(.5); opacity: .6; } }
+@keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes pulsar { 40% { transform: scale(1.14); } }
+@keyframes saltar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes entrar-aviso { from { transform: translateY(-110%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sair-aviso { from { transform: none; opacity: 1; } to { transform: translateY(-110%); opacity: 0; } }

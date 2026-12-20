@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 11 · Sprawl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { background: #0a0a0a; color: #ecebe6; overflow: auto; }
+  #ruido { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .08; image-rendering: pixelated; }
+  .hub { position: relative; max-width: 1180px; margin: 0 auto; padding: 96px 40px 80px; }
+  .hub > .mono { color: #8f8e88; }
+  h1 { margin: 18px 0 0; font: 500 clamp(56px, 8vw, 120px)/.9 var(--sans); letter-spacing: -.055em; }
+  h1 em { font: italic 400 1.04em/1 var(--serifa); letter-spacing: -.02em; }
+  h1 .cinza { color: #4c4b48; }
+  .sobre { max-width: 58ch; margin: 28px 0 56px; font-size: 18px; color: #a9a8a2; }
+  .sobre b { color: #ecebe6; font-weight: 500; }
+  .telas { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .tela-link { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 220px; padding: 22px; border-radius: 22px; border: 1px solid #222; background: #111; color: inherit; text-decoration: none; overflow: hidden; isolation: isolate; transition: transform .6s var(--mola), border-color .3s, color .4s; }
+  .tela-link::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: circle(0 at var(--x, 90%) var(--y, 10%)); transition: clip-path .8s var(--corte); }
+  .tela-link:hover { transform: translateY(-6px); border-color: var(--c); color: var(--t, #111); }
+  .tela-link:hover::before { clip-path: circle(150% at var(--x, 90%) var(--y, 10%)); }
+  .tela-link .n { font: 900 44px/1 var(--ponto); }
+  .tela-link b { font: 500 28px var(--sans); letter-spacing: -.035em; }
+  .tela-link p { margin: 0; color: #8f8e88; transition: color .4s; }
+  .tela-link:hover p { color: inherit; opacity: .75; }
+  .tela-link .mono { margin-top: auto; display: flex; justify-content: space-between; }
+  .seta { transition: transform .6s var(--mola); }
+  .tela-link:hover .seta { transform: rotate(45deg) scale(1.3); }
+  .hub-estrela { position: absolute; top: 40px; right: 0; width: min(440px, 38vw); aspect-ratio: 1; cursor: pointer; }
+  @media (max-width: 900px) { .hub-estrela { display: none; } }
+  .nota { margin-top: 48px; color: #6c6b66; font-size: 11px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<canvas id="ruido"></canvas>
+<div class="hub">
+  <span class="estrela hub-estrela" id="hubEstrela" title="clique para girar"></span>
+  <p class="mono" data-entra>anota · rodada 11 · <span data-decifra>sprawl</span></p>
+  <h1><span class="linha" style="--d:0"><span>O dia como</span></span><span class="linha" style="--d:1"><span><em>estrela</em> <span class="cinza">de sinal.</span></span></span></h1>
+  <p class="sobre" data-entra>Uma direção só, em quatro telas web, uma de iPhone e a marca: a estrela de quatro pontas. Papel claro contra painéis pretos, <b>mono técnica</b>, fonte de pontos para números vivos e uma abertura de TV fora do ar. Tudo o que flutua usa um só material, o <b>console</b>: preto quadriculado com uma faixa clara. O <b>vidro líquido</b> fica só num objeto: a cápsula de água. Tudo navega entre si com transição: os números dos módulos viram o título da tela que abrem.</p>
+  <div class="telas">
+    <a class="tela-link" href="web/index.html#inicio" style="--c:#ecebe6" data-entra><span class="n">01</span><b>Início</b><p>O dia em grade: a próxima tarefa em destaque, água como bilhete, gastos, calendário, inbox, atrasadas, hábitos e o plano do dia. A versão anterior está em web-split/.</p><span class="mono"><span>web · 1–4 navega</span><span class="seta">↗</span></span></a>
+    <a class="tela-link" href="web/index.html#tarefas" style="--c:#ff5a1f" data-entra><span class="n">02</span><b>Tarefas</b><p>Contador grande, progresso em onda e a ficha de foco em console que entra pela direita. Teclado: ↑ ↓ enter x.</p><span class="mono"><span>web · ficha</span><span class="seta">↗</span></span></a>
+    <a class="tela-link" href="web/index.html#corpo" style="--c:#3d63ff;--t:#fff" data-entra><span class="n">03</span><b>Corpo</b><p>Água numa cápsula de vidro com líquido vivo, ritmo do dia em traços e hábitos em ladrilhos que se pintam ao toque.</p><span class="mono"><span>web · água e hábitos</span><span class="seta">↗</span></span></a>
+    <a class="tela-link" href="web/index.html#dinheiro" style="--c:#161616;--t:#fff" data-entra><span class="n">04</span><b>Dinheiro</b><p>Saldo em manchete, medidor de metas em traços e o extrato em console sobre fitas de grão.</p><span class="mono"><span>web · l lança</span><span class="seta">↗</span></span></a>
+    <a class="tela-link" href="ios/index.html" style="--c:#6a6a67;--t:#fff" data-entra><span class="n">05</span><b>iPhone</b><p>Hoje, água ao vivo e dinheiro com folha arrastável. Barra de abas em console e captura com o botão laranja.</p><span class="mono"><span>ios · três aparelhos</span><span class="seta">↗</span></span></a>
+    <a class="tela-link" href="marca.html" style="--c:#0b0b0b;--t:#fff" data-entra><span class="n">06</span><b>Marca</b><p>A estrela de quatro pontas do pingente, em 3D: gira, balança e reflete a luz. Ícones, favicon, assinaturas e estados.</p><span class="mono"><span>marca · clique gira</span><span class="seta">↗</span></span></a>
+  </div>
+  <p class="mono nota" data-entra>dados fictícios · chrome recomendado (a refração da cápsula usa filtro svg) · ?sem-abertura pula a abertura</p>
+</div>
+<script src="marca.js"></script>
+<script src="base.js"></script>
+<script>
+  R11.estatica(document.getElementById('ruido'), { escala: 3, alfa: 1 });
+  const hubEstrela = Estrela.criar(document.getElementById('hubEstrela'), { ponteiro: true });
+  document.getElementById('hubEstrela').addEventListener('click', () => hubEstrela.girar());
+  document.querySelectorAll('.tela-link').forEach(a => a.addEventListener('pointerenter', e => {
+    const r = a.getBoundingClientRect();
+    a.style.setProperty('--x', `${e.clientX - r.left}px`);
+    a.style.setProperty('--y', `${e.clientY - r.top}px`);
+  }));
+  requestAnimationFrame(() => R11.revela(document.body));
+</script>
+</body>
+</html>

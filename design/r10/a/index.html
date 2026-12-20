@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo A · Caderno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="grao" aria-hidden="true"></div>
+
+
+<header class="cabeca" data-anima style="--i:0">
+  <a class="marca" href="#"><span class="marca-nome">anota</span><span class="marca-ponto">.</span></a>
+  <p class="cabeca-data"><span id="dataLonga"></span><span class="cabeca-sep">·</span><span class="cabeca-hora" id="hora"></span></p>
+  <div class="cabeca-direita">
+    <span class="sync"><i class="sync-ponto"></i>em sync há 4 s</span>
+    <span class="eu" title="João">J</span>
+  </div>
+</header>
+
+<div class="pagina">
+  <nav class="indice" aria-label="Índice" data-anima style="--i:1">
+    <p class="indice-titulo">nesta página</p>
+    <a class="indice-item" href="#hoje"><b>01</b><span>para hoje</span><i></i><em id="ixHoje"></em></a>
+    <a class="indice-item" href="#habitos"><b>02</b><span>hábitos</span><i></i><em id="ixHabitos"></em></a>
+    <a class="indice-item" href="#agua"><b>03</b><span>água</span><i></i><em id="ixAgua"></em></a>
+    <a class="indice-item" href="#dinheiro"><b>04</b><span>dinheiro</span><i></i><em id="ixDinheiro"></em></a>
+    <a class="indice-item" href="#semana"><b>05</b><span>a semana</span><i></i><em></em></a>
+    <p class="indice-nota"><span class="margem">5 na inbox,<br>esperando triagem</span><a class="link" href="#" data-abrir="inbox">triar →</a></p>
+  </nav>
+
+  <main class="miolo">
+    <section class="abertura" aria-labelledby="titulo">
+      <p class="olho" data-anima style="--i:2"><span class="olho-traco"></span>edição de <span id="dataCurta"></span></p>
+      <h1 class="titulo" id="titulo">
+        <span class="linha"><span class="linha-dentro" data-anima="mascara" style="--i:3" id="saudacao">Bom dia.</span></span>
+        <span class="linha"><span class="linha-dentro" data-anima="mascara" style="--i:4">São <b class="titulo-num" id="tituloNum">0</b> coisas</span></span>
+        <span class="linha"><span class="linha-dentro" data-anima="mascara" style="--i:5">para <em class="titulo-italico">fazer</em> hoje.</span></span>
+      </h1>
+      <p class="entradela" data-anima style="--i:6" id="entradela"></p>
+    </section>
+
+    <div class="grade">
+      <section class="bloco bloco-hoje" id="hoje" data-anima style="--i:7">
+        <header class="bloco-cabeca">
+          <h2><span class="bloco-n">01</span>para hoje</h2>
+          <a class="link" href="#" data-abrir="tarefas">abrir tarefas →</a>
+        </header>
+        <ul class="tarefas" id="listaTarefas"></ul>
+        <button class="concluidas-gatilho" id="gatilhoConcluidas" hidden></button>
+        <ul class="tarefas concluidas" id="listaConcluidas" hidden></ul>
+      </section>
+
+      <aside class="bloco bloco-semana" id="semana" data-anima style="--i:8">
+        <header class="bloco-cabeca"><h2><span class="bloco-n">05</span>a semana</h2></header>
+        <ol class="semana" id="diasSemana"></ol>
+        <p class="semana-pe">A água subiu depois da quarta. Os hábitos de quinta ficaram pelo caminho.</p>
+      </aside>
+
+      <section class="bloco bloco-habitos" id="habitos" data-anima style="--i:9">
+        <header class="bloco-cabeca"><h2><span class="bloco-n">02</span>hábitos</h2><span class="bloco-valor" id="habitosValor"></span></header>
+        <ul class="habitos" id="listaHabitos"></ul>
+      </section>
+
+      <section class="bloco bloco-agua" id="agua" data-anima style="--i:10">
+        <header class="bloco-cabeca"><h2><span class="bloco-n">03</span>água</h2><span class="bloco-valor" id="aguaValor"></span></header>
+        <div class="caneta">
+          <div class="caneta-vidro">
+            <div class="caneta-liquido" id="liquido"><i class="onda onda-a"></i><i class="onda onda-b"></i></div>
+            <span class="caneta-meta"></span>
+          </div>
+          <p class="caneta-legenda"><span id="aguaResumo"></span> de 2,00 L</p>
+        </div>
+        <div class="copos">
+          <button class="copo" data-ml="250">beber um copo <b>+250 ml</b></button>
+          <button class="copo" data-ml="500">garrafa <b>+500 ml</b></button>
+        </div>
+      </section>
+
+      <section class="bloco bloco-dinheiro" id="dinheiro" data-anima style="--i:11">
+        <header class="bloco-cabeca"><h2><span class="bloco-n">04</span>dinheiro</h2><a class="link" href="#" data-abrir="dinheiro">ver lançamentos →</a></header>
+        <p class="saldo" id="saldo"></p>
+        <p class="saldo-nota">entrou <b class="verde" id="entrou"></b> · saiu <b class="vermelho" id="saiu"></b> neste mês</p>
+        <ul class="metas" id="metas"></ul>
+      </section>
+    </div>
+
+    <footer class="rodape">
+      <span>metas das categorias em <b id="metasPct"></b> do limite</span>
+      <span class="rodape-marca">anota. a página do seu dia</span>
+    </footer>
+  </main>
+</div>
+
+<button class="escrever" id="botaoEscrever">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z"/></svg>
+  <span>escrever uma anotação</span><kbd>N</kbd>
+</button>
+
+<div class="veu" id="veu" hidden></div>
+<div class="cartao-captura" id="captura" hidden>
+  <p class="captura-olho">nova anotação</p>
+  <textarea id="capturaTexto" rows="2" placeholder="O que precisa acontecer? Tente “ligar para a banca amanhã 9h”"></textarea>
+  <div class="captura-pe">
+    <p class="captura-leitura" id="leitura"></p>
+    <span class="captura-dica"><kbd>enter</kbd> guardar · <kbd>esc</kbd> fechar</span>
+  </div>
+</div>
+
+<div class="aviso" id="aviso" hidden></div>
+
+<div class="lab"><span>Estilo A · Caderno</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

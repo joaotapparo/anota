@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR" data-pele="carbono">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Layout C · Estações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="grade" aria-hidden="true"></div>
+<div class="grao" aria-hidden="true"></div>
+<canvas class="pixels" id="pixels" aria-hidden="true"></canvas>
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="topo" data-anim style="--i:0">
+    <a class="brand" href="#"><i class="brand-quadrado"></i>ANOTA</a>
+    <form class="comando" id="comando" autocomplete="off">
+      <span class="prefixo">&gt;</span>
+      <div class="campo">
+        <div class="espelho" id="espelho" aria-hidden="true"></div>
+        <input id="entrada" type="text" spellcheck="false" aria-label="Linha de comando">
+      </div>
+      <span class="analise" id="analise" hidden></span>
+      <span class="dica-tecla"><kbd>enter</kbd> captura</span>
+      <span class="dica-tecla"><kbd>n</kbd> foco</span>
+      <span class="dica-tecla" id="aguardando" hidden><kbd>g</kbd> →</span>
+      <div class="aviso" id="aviso" hidden></div>
+    </form>
+    <div class="topo-direita">
+      <div class="peles" title="Paleta (teclas 1 a 6)">
+        <button class="pele is-ativa" data-pele="carbono" style="--p:#FF5B1C;--q:#0B0B0C" aria-label="Paleta carbono"></button>
+        <button class="pele" data-pele="sinal" style="--p:#E4002B;--q:#0B0B0C" aria-label="Paleta sinal"></button>
+        <button class="pele" data-pele="navy" style="--p:#4D9FFF;--q:#081426" aria-label="Paleta navy"></button>
+        <button class="pele" data-pele="mare" style="--p:#E4002B;--q:#081426" aria-label="Paleta maré"></button>
+        <button class="pele" data-pele="terminal" style="--p:#B6FF6E;--q:#090E0B" aria-label="Paleta terminal"></button>
+        <button class="pele" data-pele="papel" style="--p:#FF5A1F;--q:#F1F0EC" aria-label="Paleta papel"></button>
+      </div>
+      <span class="fuso">são paulo · utc−3</span>
+      <button class="sair" type="button">sair</button>
+    </div>
+  </header>
+
+  <main class="palco" data-anim style="--i:1">
+    <div class="janela">
+      <div class="trilho" id="trilho">
+
+        <section class="estacao est-inicio" data-estacao="inicio">
+          <p class="sobrelinha" id="sobrelinha" data-anim style="--i:3"></p>
+          <div class="constelacao" data-anim style="--i:2">
+            <svg viewBox="0 0 760 560" aria-hidden="true">
+              <line class="fio" x1="380" y1="130" x2="380" y2="76"/>
+              <line class="fio" x1="530" y1="280" x2="572" y2="280"/>
+              <line class="fio" x1="380" y1="430" x2="380" y2="478"/>
+              <line class="fio" x1="230" y1="280" x2="188" y2="280"/>
+              <circle class="no" cx="380" cy="130" r="3"/>
+              <circle class="no" cx="530" cy="280" r="3"/>
+              <circle class="no" cx="380" cy="430" r="3"/>
+              <circle class="no" cx="230" cy="280" r="3"/>
+              <circle class="anel-fundo" cx="380" cy="280" r="150"/>
+              <circle class="anel-arco" id="anelArco" cx="380" cy="280" r="150" transform="rotate(-90 380 280)"/>
+            </svg>
+            <div class="anel-centro">
+              <b id="anelFrac">0/0</b>
+              <span id="anelRot">para hoje</span>
+            </div>
+            <div class="badge badge-n" data-estacao="tarefas" title="Ir para tarefas">
+              <b class="badge-dado" id="dadoHoje">–</b>
+              <span class="badge-rotulo" id="rotHoje">hoje</span>
+            </div>
+            <div class="badge badge-l" data-estacao="habitos" title="Ir para hábitos">
+              <b class="badge-dado" id="dadoHabitos">–</b>
+              <span class="badge-rotulo">hábitos</span>
+              <span class="badge-habito" id="habitoProximo"></span>
+            </div>
+            <div class="badge badge-s" data-estacao="agua" title="Ir para água">
+              <b class="badge-dado" id="dadoAgua">–</b>
+              <span class="badge-rotulo">água</span>
+              <button type="button" class="chip" data-ml="250">+ 250 ml</button>
+            </div>
+            <div class="badge badge-o" data-estacao="dinheiro" title="Ir para dinheiro">
+              <b class="badge-dado" id="dadoDinheiro">–</b>
+              <span class="badge-rotulo">dinheiro</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="estacao est-vazia" data-estacao="tarefas">
+          <h1 class="titulo-gigante">tarefas</h1>
+          <p class="etapa"><span class="cursor-bloco"></span>na etapa 2</p>
+        </section>
+
+        <section class="estacao est-vazia" data-estacao="habitos">
+          <h1 class="titulo-gigante">hábitos</h1>
+          <p class="etapa"><span class="cursor-bloco"></span>na etapa 2</p>
+        </section>
+
+        <section class="estacao est-vazia" data-estacao="agua">
+          <h1 class="titulo-gigante">água</h1>
+          <p class="etapa"><span class="cursor-bloco"></span>na etapa 2</p>
+        </section>
+
+        <section class="estacao est-vazia" data-estacao="dinheiro">
+          <h1 class="titulo-gigante">dinheiro</h1>
+          <p class="etapa"><span class="cursor-bloco"></span>na etapa 2</p>
+        </section>
+
+      </div>
+    </div>
+    <div class="semana" id="semana" data-anim style="--i:3"></div>
+  </main>
+
+  <footer class="dock" data-anim style="--i:2">
+    <div class="dock-esq">
+      <span class="atalhos"><kbd>←</kbd><kbd>→</kbd> ou <kbd>g</kbd>+inicial trocam</span>
+      <span class="atalhos"><kbd>enter</kbd> marca</span>
+    </div>
+    <nav class="estacoes" id="dockEstacoes" aria-label="Estações">
+      <button class="est is-ativa" data-estacao="inicio"><span class="est-n">início</span></button>
+      <button class="est" data-estacao="tarefas"><span class="est-n">tarefas</span><b class="est-c">–</b></button>
+      <button class="est" data-estacao="habitos"><span class="est-n">hábitos</span><b class="est-c">–</b></button>
+      <button class="est" data-estacao="agua"><span class="est-n">água</span><b class="est-c">–</b></button>
+      <button class="est" data-estacao="dinheiro"><span class="est-n">dinheiro</span><b class="est-c">–</b></button>
+    </nav>
+    <div class="dock-dir">
+      <span class="led"></span><span id="syncTexto">sync ok</span>
+      <span class="segmentos" id="segmentos"></span><span id="andamento">0/0</span>
+    </div>
+  </footer>
+
+</div>
+
+<div class="lab">
+  <span>Layout C · Estações</span>
+  <button id="btnRepetir">repetir abertura</button>
+</div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

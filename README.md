@@ -24,6 +24,10 @@ Todas as versões de design continuam guardadas em [`design/`](design) como refe
 
 | Pasta | Nome | O que é | Situação |
 |---|---|---|---|
+| [`design/r11`](design/r11) | Sprawl | A direção nova, em revisão: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Em revisão** |
+| [`design/r11/marca.html`](design/r11/marca.html) | Marca | A estrela de quatro pontas, desenhada em 3D a cada quadro: balança, segue o mouse, gira no clique e brilha quando pega a luz. Tem ícones, favicon, assinaturas e uma versão em pontos para a abertura. | **Em revisão** |
+| [`design/r10`](design/r10) | Nove estilos de Início | Nove direções (A a I) para a tela Início, que deram origem à r11. | Referência |
+| [`design/lo`](design/lo) | Layouts | Dois estudos de layout: painel de controle (A) e estações (C). | Referência |
 | [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | **Aprovado** |
 | [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | **Escolhida para o produto** |
 | [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
@@ -31,7 +35,7 @@ Todas as versões de design continuam guardadas em [`design/`](design) como refe
 | [`design/r4`](design/r4) | Painel | Quadro de partidas em que cada letra é uma palheta mecânica. | Experimentado e deixado de lado |
 | [`design/r1`](design/r1) | Papel, Tinta e Vidro | As três primeiras direções, com troca de tema no rodapé. | Referência |
 
-Teclas nos mockups: `N` captura, `↑`/`↓` navegam, `Enter` conclui. No r5 as teclas `1` a `6` trocam a paleta.
+Teclas nos mockups: `N` captura, `↑`/`↓` navegam, `Enter` conclui. No r5 as teclas `1` a `6` trocam a paleta. Na r11, `1` a `4` trocam de tela, e `?sem-abertura` no endereço pula a abertura.
 
 O que os mockups compartilham (dados, vistas, parser pt-BR e captura) fica em [`design/comum/nucleo.js`](design/comum/nucleo.js).
 

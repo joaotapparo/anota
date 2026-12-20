@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Estilo I · Dial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800;900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <span class="marca"><i class="ponto-vermelho"></i>ANOTA</span>
+  <span class="micro">SÃO PAULO · UTC−3 · <span id="dataMicro"></span></span>
+  <span class="hora" id="hora"></span>
+</header>
+
+<main class="palco" id="palco">
+  <div class="orbital" id="orbital">
+    <div class="sat" data-m="tarefas" style="--a:72deg"><span class="sat-fora"><b class="doto" data-v="tarefas"></b><span class="micro">TAREFAS</span></span></div>
+    <div class="sat" data-m="habitos" style="--a:144deg"><span class="sat-fora"><b class="doto" data-v="habitos"></b><span class="micro">HÁBITOS</span></span></div>
+    <div class="sat" data-m="agua" style="--a:216deg"><span class="sat-fora"><b class="doto" data-v="agua"></b><span class="micro">ÁGUA</span></span></div>
+    <div class="sat" data-m="dinheiro" style="--a:288deg"><span class="sat-fora"><b class="doto" data-v="dinheiro"></b><span class="micro">DINHEIRO</span></span></div>
+    <div class="sat" data-m="inicio" style="--a:0deg"><span class="sat-fora"><b class="doto" data-v="inicio"></b><span class="micro">HOJE</span></span></div>
+  </div>
+  <div class="nucleo" id="nucleo"></div>
+</main>
+
+<footer class="base">
+  <div class="semana" id="semana"></div>
+  <form class="campo" autocomplete="off">
+    <span class="micro">N.</span>
+    <input id="entrada" placeholder="ESCREVA UMA ANOTAÇÃO · AMANHÃ 9H VAI PARA A DATA" aria-label="Nova anotação">
+    <span class="leitura" id="leitura"></span>
+  </form>
+  <span class="micro dica">← → OU ARRASTE O CÍRCULO</span>
+</footer>
+
+<div class="aviso" id="aviso" hidden></div>
+<div class="lab"><span>Estilo I · Dial</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="../pontos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

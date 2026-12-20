@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 11 · Sprawl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-rota="inicio">
+
+<header class="comando" id="comando">
+  <div class="comando-linha">
+    <button class="logo" data-ir="inicio" aria-label="Início"><span id="logo" class="estrela"></span></button>
+    <nav class="nav" id="nav">
+      <button data-ir="inicio" data-rola>Início</button>
+      <button data-ir="tarefas" data-rola>Tarefas</button>
+      <button data-ir="corpo" data-rola>Corpo</button>
+      <button data-ir="dinheiro" data-rola>Dinheiro</button>
+      <i class="nav-luz" id="navLuz"></i>
+    </nav>
+  </div>
+  <div class="letreiro"><div class="letreiro-trilho" id="letreiro"></div></div>
+</header>
+
+<main id="palco">
+
+  <!-- INÍCIO -->
+  <section class="tela" id="t-inicio" data-tela="inicio">
+    <header class="b-cab">
+      <div>
+        <p class="mono kicker" data-entra><span id="bData" data-decifra>domingo 20.12</span> — <span id="bHora">15:00:00</span> — sync ok</p>
+        <h1 class="b-titulo"><span class="linha" style="--d:0"><span><span class="cinza" id="bSaud">Boa tarde.</span> Hoje são <b class="caixa"><i id="bNum">9</i></b> coisas.</span></span></h1>
+      </div>
+      <div class="b-anota" data-entra>
+        <label class="b-seg cresce"><span class="mono">anota</span><input id="bEntrada" placeholder="comprar café amanhã 9h" autocomplete="off" spellcheck="false"></label>
+        <div class="b-seg"><span class="mono">quando</span><b id="bQuando">—</b></div>
+        <div class="b-seg"><span class="mono">vai para</span><b id="bDestino">inbox</b></div>
+        <button class="b-mais" id="bMais" aria-label="anotar">+</button>
+      </div>
+    </header>
+    <div class="bento">
+      <article class="card heroi" id="bHeroi" data-entra></article>
+      <article class="card gastos" data-entra>
+        <div class="card-cab"><div><b>Gastos</b><span class="mono">últimos 6 meses</span></div><strong id="bGastoTotal">R$ 4.682</strong></div>
+        <div class="g-barras" id="bBarras"></div>
+      </article>
+      <article class="card bilhete console" id="bAgua" data-entra></article>
+      <article class="card cal" data-entra>
+        <div class="card-cab"><b id="bMes">Dezembro 2026</b><span class="mono" id="bSemana">semana 14–20</span></div>
+        <div class="cal-sem mono"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div>
+        <div class="cal-grade" id="bCal"></div>
+      </article>
+      <div class="pilha" data-entra>
+        <button class="card inbox" data-vista-ir="inbox">
+          <div class="card-cab"><b>Inbox</b><span class="mono">triar ↗</span></div>
+          <b class="pilha-num" id="bInboxN">05</b>
+          <div class="notas" id="bNotas"></div>
+        </button>
+        <article class="card atraso console">
+          <div class="card-cab"><b>Atrasadas</b><span class="mono laranja" id="bAtrasoN">02</span></div>
+          <div id="bAtrasos"></div>
+        </article>
+      </div>
+      <article class="card habitos-c" data-entra>
+        <div class="card-cab"><b>Hábitos</b><span class="mono" id="bHabN">0/3</span></div>
+        <div id="bHabitos"></div>
+      </article>
+      <article class="card plano" data-entra>
+        <div class="card-cab"><b>Plano do dia</b><span class="mono" id="bPlanoN">2 de 8 feitas</span></div>
+        <div class="plano-lista" id="bPlano"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- TAREFAS -->
+  <section class="tela" id="t-tarefas" data-tela="tarefas" hidden>
+    <aside class="lat grao">
+      <p class="mono lat-rot" data-entra>vistas</p>
+      <ul class="vistas" id="vistas"></ul>
+      <div class="lat-semana" data-entra>
+        <p class="mono lat-rot">semana</p>
+        <div class="barrinhas" id="barrinhas"></div>
+      </div>
+    </aside>
+    <div class="lista-area">
+      <header class="contador">
+        <div class="contador-num">
+          <b id="tarNum">06</b>
+          <div class="mono contador-lado" data-entra>
+            <span id="tarRot">abertas</span>
+            <span id="tarDe">de 08 hoje</span>
+            <span class="laranja" id="tarAtraso">2 atrasadas</span>
+          </div>
+        </div>
+        <div class="onda-caixa" data-entra>
+          <svg class="onda" id="onda" viewBox="0 0 440 80" preserveAspectRatio="none"></svg>
+          <div class="mono onda-eixo"><span>0</span><span id="ondaFeitas">2 feitas</span><span id="ondaTotal">8</span></div>
+        </div>
+      </header>
+      <div class="lista" id="lista"></div>
+      <p class="mono dica-lista" data-entra><kbd>↑</kbd><kbd>↓</kbd> escolhe <kbd>enter</kbd> abre <kbd>x</kbd> conclui <kbd>esc</kbd> fecha</p>
+    </div>
+    <aside class="ficha console" id="ficha" aria-hidden="true"></aside>
+  </section>
+
+  <!-- CORPO -->
+  <section class="tela" id="t-corpo" data-tela="corpo" hidden>
+    <div class="corpo-agua">
+      <p class="mono kicker" data-entra>02 · água · <span data-decifra>hoje</span></p>
+      <div class="gigante-linha">
+        <b class="gigante" id="aguaNum">1,25</b>
+        <span class="mono gigante-lado" data-entra><span>litros</span><span id="aguaMeta">de 2,00</span></span>
+      </div>
+      <div class="tracejado" id="aguaTracos" data-entra></div>
+      <div class="mono tracejado-eixo" data-entra><span>0</span><span id="aguaCopos">5 copos de 250 ml</span><span>meta 2,00</span></div>
+      <div class="grafico" data-entra>
+        <svg id="aguaGrafico" viewBox="0 0 560 150" preserveAspectRatio="none"></svg>
+        <div class="mono grafico-eixo"><span>06:00</span><span>10:00</span><span>14:00</span><span>18:00</span><span>22:00</span></div>
+      </div>
+      <div class="agua-acoes" data-entra>
+        <button class="pilula" data-ml="250"><span class="pilula-ic">+</span><span data-rola>250 ml</span><span class="mono pilula-hora" id="ultimaHora">última 12:15</span></button>
+        <button class="circulo" data-ml="500" data-ima=".2"><span>+500</span></button>
+      </div>
+    </div>
+
+    <div class="corpo-garrafa" data-entra>
+      <div class="capsula vidro refrata" id="capsula">
+        <canvas id="aguaCanvas"></canvas>
+        <span class="capsula-brilho"></span>
+      </div>
+      <ol class="mono escala"><li>2,0</li><li>1,5</li><li>1,0</li><li>0,5</li><li>0</li></ol>
+    </div>
+
+    <div class="corpo-habitos">
+      <p class="mono kicker" data-entra>03 · hábitos · <span id="habConta">0/3</span></p>
+      <div class="tiles" id="tiles"></div>
+      <div class="semana-hab" data-entra>
+        <div class="mono semana-cab" id="semanaCab"></div>
+        <div id="semanaHab"></div>
+      </div>
+      <div class="recorde" data-entra>
+        <b id="recordeNum">12</b>
+        <div><em>dias seguidos</em><span class="mono" id="recordeNome">meditar 10 min · maior série</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DINHEIRO -->
+  <section class="tela" id="t-dinheiro" data-tela="dinheiro" hidden>
+    <div class="din-esq grao">
+      <div class="mono din-topo" data-entra><span>dinheiro anda devagar</span><span class="etiqueta" id="dinMes">12.2026</span><span class="cruzes">+&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;&nbsp;&nbsp;&nbsp;+</span></div>
+      <h2 class="saldo-grande">
+        <span class="linha" style="--d:0"><span>SALDO</span></span>
+        <span class="linha" style="--d:1"><span><span class="caixa-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b id="saldoNum">2.817</b><span class="centavos" id="saldoCent">,90</span></span></span>
+      </h2>
+      <p class="mono saldo-mes" data-entra>no mês · <span class="verde" id="dinEntrou">+r$ 7.500,00</span> · <span class="vermelho" id="dinSaiu">−r$ 4.682,10</span></p>
+
+      <div class="din-meio">
+        <div class="medidor" data-entra>
+          <svg id="medidor" viewBox="0 0 320 180"></svg>
+          <div class="medidor-centro">
+            <span class="mono pilula-mini">dezembro ▾</span>
+            <b id="metasNum">84%</b>
+            <span class="mono">das metas usadas</span>
+          </div>
+        </div>
+        <ul class="categorias" id="categorias"></ul>
+      </div>
+
+      <div class="din-acoes" data-entra>
+        <button class="cta" id="abrirLancar"><span data-rola>Lançar gasto</span><span class="cta-seta"><i>↗</i><i>↗</i></span></button>
+        <span class="divisor"></span>
+        <button class="cta-escuro mono" id="abrirAjuste"><span>ajustar <b>saldo</b> da conta</span><span class="cta-seta escura"><i>↙</i><i>↙</i></span></button>
+      </div>
+    </div>
+
+    <div class="din-dir">
+      <div class="holo" aria-hidden="true"><i class="fita f1"></i><i class="fita f2"></i><i class="fita f3"></i><i class="brilho"></i></div>
+      <p class="mono build">build r11.0</p>
+      <div class="extrato console" data-entra>
+        <header class="faixa"><span>lançamentos · <b>dezembro</b></span><button data-rola>ver tudo ›</button></header>
+        <div class="extrato-lista" id="extrato"></div>
+      </div>
+      <p class="mono codigo cod-e">||||||</p><p class="mono codigo cod-d">||||||</p>
+    </div>
+  </section>
+</main>
+
+<div class="captura console" id="captura" aria-hidden="true">
+  <div class="captura-linha">
+    <span class="mono captura-rot">anota ›</span>
+    <input id="capturaEntrada" placeholder="comprar café amanhã 9h" autocomplete="off" spellcheck="false">
+    <kbd>enter</kbd>
+  </div>
+  <div class="captura-analise faixa" id="capturaAnalise"><span>vai para a <b>inbox</b></span></div>
+</div>
+<div class="veu" id="veu"></div>
+
+<div class="lancar console" id="lancar" aria-hidden="true">
+  <p class="faixa"><span>novo lançamento</span><span>esc fecha</span></p>
+  <div class="lancar-valor"><span>R$</span><input id="lancarValor" inputmode="decimal" value="0,00"></div>
+  <input class="lancar-desc" id="lancarDesc" placeholder="o que foi?" autocomplete="off">
+  <div class="lancar-cats" id="lancarCats"></div>
+  <div class="lancar-acoes"><button class="btn claro" id="lancarCancelar">esc</button><button class="btn" id="lancarOk"><span data-rola>Lançar</span> ↗</button></div>
+</div>
+
+<div class="lab"><span>Rodada 11 · Sprawl</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="../marca.js"></script>
+<script src="../base.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

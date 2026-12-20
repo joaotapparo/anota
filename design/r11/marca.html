@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { margin: 0; background: var(--papel); color: var(--tinta); }
+  .heroi-m { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .m-esq { position: relative; display: flex; flex-direction: column; padding: 72px 56px 40px; background: radial-gradient(circle, rgba(22,22,22,.12) 1px, transparent 1.4px) 0 0 / 14px 14px, var(--papel); }
+  .m-esq .kicker { margin: 0; font: 12px var(--mono); text-transform: uppercase; color: var(--tinta-3); }
+  .m-esq h1 { margin: 22px 0 0; font: 500 clamp(40px, 4.4vw, 76px)/.95 var(--sans); letter-spacing: -.055em; }
+  .m-esq h1 em { font: italic 400 1.04em var(--serifa); letter-spacing: -.02em; color: #8d8b84; }
+  .m-esq p.txt { max-width: 440px; margin: 22px 0 0; font-size: 17px; line-height: 1.5; color: #4a4944; }
+  .construcao { position: relative; flex: 1; min-height: 320px; margin-top: 28px; }
+  .construcao svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .construcao .guia { fill: none; stroke: rgba(22,22,22,.28); stroke-width: .004; stroke-dasharray: .02 .02; }
+  .construcao .eixo { stroke: rgba(22,22,22,.5); stroke-width: .003; }
+  .construcao .contorno { fill: none; stroke: var(--tinta); stroke-width: .006; stroke-linejoin: round; }
+  .construcao .aresta { stroke: var(--tinta); stroke-width: .003; }
+  .construcao .med { font: .045px var(--mono); fill: var(--tinta); text-transform: uppercase; }
+  .construcao .med.sinal { fill: var(--sinal); }
+  .construcao .pt { fill: var(--sinal); }
+  .construcao .desenha { stroke-dasharray: 8; stroke-dashoffset: 8; animation: traca 2.4s var(--suave) forwards; }
+  @keyframes traca { to { stroke-dashoffset: 0; } }
+
+  .m-dir { position: relative; display: grid; place-items: center; overflow: hidden; background: #070707; color: #e9e8e2; cursor: pointer; }
+  .m-dir::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(255,255,255,.07), transparent), radial-gradient(circle, rgba(255,255,255,.07) 1px, transparent 1.5px) 0 0 / 6px 6px; }
+  .m-dir .estrela { position: relative; width: min(70%, 70vh); aspect-ratio: 1; }
+  .m-dir .canto { position: absolute; margin: 0; font: 11px var(--mono); text-transform: uppercase; color: #77766f; }
+  .m-dir .canto b { color: #e9e8e2; font-weight: 500; }
+  .m-dir .c1 { left: 28px; top: 28px; } .m-dir .c2 { right: 28px; top: 28px; text-align: right; }
+  .m-dir .c3 { left: 28px; bottom: 28px; } .m-dir .c4 { right: 28px; bottom: 28px; text-align: right; }
+  .m-dir .c4 b { color: var(--sinal); }
+
+  .secao { padding: 72px 56px; }
+  .secao h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 28px; padding-bottom: 14px; border-bottom: 1px solid var(--linha); font: 500 30px var(--sans); letter-spacing: -.035em; }
+  .secao h2 span { font: 12px var(--mono); text-transform: uppercase; color: var(--tinta-3); letter-spacing: 0; }
+  .icones { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .icone { display: flex; flex-direction: column; gap: 10px; }
+  .icone .q { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 22%; overflow: hidden; transition: transform .6s var(--mola); }
+  .icone .q:hover { transform: translateY(-6px) rotate(-3deg); }
+  .icone .q > * { width: 78%; height: 78%; }
+  .icone .q svg { display: block; width: 100%; height: 100%; }
+  .icone small { font: 11px var(--mono); text-transform: uppercase; color: var(--tinta-3); }
+  .q.preto { background: radial-gradient(circle at 50% 35%, #262626, #050505 72%); }
+  .q.papel { background: #f6f5f1; box-shadow: 0 0 0 1px var(--linha); }
+  .q.laranja { background: var(--sinal); }
+  .q.ponto { background: #0b0b0b; }
+  .q.ponto canvas { width: 82%; height: 82%; }
+  .q.mini { background: transparent; border-radius: 0; place-items: center; gap: 18px; grid-auto-flow: column; }
+  .fav { display: grid; place-items: center; border-radius: 5px; background: #0e0e0e; }
+  .icone .q.mini > .fav.f32 { width: 64px; height: 64px; border-radius: 12px; } .icone .q.mini > .fav.f16 { width: 32px; height: 32px; border-radius: 7px; }
+  .fav svg { width: 100%; height: 100%; }
+
+  .lockups { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; }
+  .lk { position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 220px; border-radius: 22px; overflow: hidden; }
+  .lk.claro { background: #f6f5f1; box-shadow: 0 0 0 1px var(--linha); }
+  .lk.escuro { background: #0b0b0b; color: #f2f1ec; }
+  .lk .estrela { width: 92px; height: 92px; }
+  .lk .palavra { font: 500 76px/1 var(--sans); letter-spacing: -.06em; }
+  .lk .palavra.ponto { font: 900 64px/1 var(--ponto); letter-spacing: .02em; }
+  .lk .rot { position: absolute; left: 18px; top: 16px; font: 11px var(--mono); text-transform: uppercase; color: var(--tinta-3); }
+  .lk.escuro .rot { color: #77766f; }
+  .pilula-m { display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; }
+  .pilula-m .logo-m { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #232323, #080808 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .pilula-m .logo-m .estrela { width: 40px; height: 40px; }
+  .pilula-m span { font: 400 17px var(--mono); text-transform: uppercase; color: #e9e8e2; }
+
+  .estados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .estado { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 18px; padding: 18px; border-radius: 18px; }
+  .estado .estrela { width: 96px; height: 96px; }
+  .estado b { display: block; font: 500 20px var(--sans); letter-spacing: -.03em; }
+  .estado span { font: 11px var(--mono); text-transform: uppercase; color: #8f8e88; }
+  .estado button { margin-top: 10px; }
+  .rodape { display: flex; justify-content: space-between; padding: 24px 56px 40px; font: 11px var(--mono); text-transform: uppercase; color: var(--tinta-3); }
+  .rodape a { color: var(--tinta); }
+  @media (max-width: 1000px) { .heroi-m, .lockups, .estados { grid-template-columns: 1fr; } .icones { grid-template-columns: repeat(3, 1fr); } .m-dir { min-height: 80vh; } }
+</style>
+</head>
+<body>
+<section class="heroi-m">
+  <div class="m-esq">
+    <p class="kicker">anota · marca · rodada 11</p>
+    <h1><span class="linha" style="--d:0"><span>Estrela de quatro</span></span><span class="linha" style="--d:1"><span>pontas, <em>do pingente</em></span></span><span class="linha" style="--d:2"><span><em>para a tela.</em></span></span></h1>
+    <p class="txt" data-entra>Braços lapidados com uma aresta no meio: um lado pega a luz, o outro fica na sombra. A ponta de baixo é a mais longa, como no pingente. Na tela ela é desenhada em 3D a cada quadro, então gira, balança e reflete de verdade.</p>
+    <div class="construcao" id="construcao"></div>
+  </div>
+  <div class="m-dir" id="palco" title="clique para girar">
+    <p class="canto c1">marca / <b>estrela</b></p>
+    <p class="canto c2">giro <b id="lGiro">0°</b><br>inclinação <b id="lIncl">0°</b></p>
+    <p class="canto c3">mova o mouse · clique para girar</p>
+    <p class="canto c4">16 faces · luz <b id="lLuz">ao vivo</b></p>
+    <span class="estrela" id="grande"></span>
+  </div>
+</section>
+
+<section class="secao">
+  <h2>Ícones <span>app · favicon · matriz de pontos</span></h2>
+  <div class="icones">
+    <div class="icone"><div class="q preto"><span class="estrela" id="ic1"></span></div><small>app · metal</small></div>
+    <div class="icone"><div class="q papel" id="ic2"></div><small>app · papel</small></div>
+    <div class="icone"><div class="q laranja" id="ic3"></div><small>app · sinal</small></div>
+    <div class="icone"><div class="q preto" id="ic4"></div><small>plana · escura</small></div>
+    <div class="icone"><div class="q ponto"><canvas id="ic5"></canvas></div><small>matriz · abertura</small></div>
+    <div class="icone"><div class="q mini"><span class="fav" id="fav32"></span><span class="fav f16" id="fav16"></span></div><small>favicon · 2× · 1×</small></div>
+  </div>
+</section>
+
+<section class="secao" style="padding-top:0">
+  <h2>Assinaturas <span>com o nome · no menu</span></h2>
+  <div class="lockups">
+    <div class="lk claro"><span class="rot">horizontal · papel</span><span class="estrela" id="lk1"></span><span class="palavra">anota</span></div>
+    <div class="lk escuro"><span class="rot">pontos · escuro</span><span class="estrela" id="lk2"></span><span class="palavra ponto">ANOTA</span></div>
+    <div class="lk escuro"><span class="rot">no menu</span><div class="pilula-m console"><span class="logo-m"><span class="estrela" id="lk3"></span></span><span>início</span></div></div>
+  </div>
+</section>
+
+<section class="secao" style="padding-top:0">
+  <h2>Estados <span>a marca reage ao app</span></h2>
+  <div class="estados">
+    <div class="estado console"><span class="estrela" id="es1"></span><div><b>Ocioso</b><span>balança como pendurada</span></div></div>
+    <div class="estado console"><span class="estrela" id="es2"></span><div><b>Sincronizando</b><span>gira sem parar</span></div></div>
+    <div class="estado console"><span class="estrela" id="es3"></span><div><b>Tarefa concluída</b><span>uma volta e um brilho</span><br><button class="btn claro" id="concluir">concluir</button></div></div>
+  </div>
+</section>
+
+<footer class="rodape"><span>anota · rodada 11</span><a href="index.html">← voltar para a rodada</a></footer>
+
+<script src="marca.js"></script>
+<script src="base.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const grande = Estrela.criar($('#grande'), { ponteiro: true });
+  $('#palco').addEventListener('click', () => grande.girar());
+  const graus = r => Math.round(((r * 180 / Math.PI) % 360 + 540) % 360 - 180) + '°';
+  setInterval(() => { $('#lGiro').textContent = graus(grande.estado.ry); $('#lIncl').textContent = graus(grande.estado.rx); }, 100);
+
+  Estrela.criar($('#ic1'));
+  $('#ic2').innerHTML = `<span>${Estrela.plana({ claro: '#3a3a38', escuro: '#161616' })}</span>`;
+  $('#ic3').innerHTML = `<span>${Estrela.plana({ claro: '#fff4ec', escuro: '#161616' })}</span>`;
+  $('#ic4').innerHTML = `<span>${Estrela.plana({ claro: '#f2f1ec', escuro: '#6f6e69', sinal: '#ff5a1f' })}</span>`;
+  Estrela.matriz($('#ic5'), { colunas: 21 });
+  const fav = Estrela.plana({ fundo: '#0e0e0e', claro: '#f2f1ec', escuro: '#6f6e69' });
+  $('#fav32').innerHTML = fav; $('#fav16').innerHTML = fav;
+
+  Estrela.criar($('#lk1'), { tema: 'claro' });
+  Estrela.criar($('#lk2'));
+  Estrela.criar($('#lk3'), { balanco: false });
+  Estrela.criar($('#es1'));
+  Estrela.criar($('#es2'), { giraSempre: true, balanco: false });
+  const es3 = Estrela.criar($('#es3'), { balanco: false });
+  $('#concluir').addEventListener('click', () => es3.girar());
+
+  const pc = Estrela.BRACOS;
+  const sil = Estrela.silhueta();
+  const linhas = [];
+  linhas.push('<circle class="guia desenha" r=".70"/><circle class="guia desenha" r=".80"/><circle class="guia desenha" r="1"/>');
+  linhas.push('<line class="eixo desenha" x1="-1.1" y1="0" x2="1.1" y2="0"/><line class="eixo desenha" x1="0" y1="-1" x2="0" y2="1.12"/>');
+  linhas.push('<line class="eixo desenha" x1="-.75" y1="-.75" x2=".85" y2=".85" style="opacity:.4"/><line class="eixo desenha" x1=".75" y1="-.75" x2="-.85" y2=".85" style="opacity:.4"/>');
+  linhas.push(`<path class="contorno desenha" d="${sil}"/>`);
+  pc.forEach(b => linhas.push(`<line class="aresta desenha" x1="0" y1="0" x2="${b.dir[0] * b.L}" y2="${b.dir[1] * b.L}"/>`));
+  pc.forEach(b => linhas.push(`<circle class="pt" cx="${b.dir[0] * b.L}" cy="${b.dir[1] * b.L}" r=".014"/>`));
+  linhas.push('<circle class="pt" r=".02"/>');
+  linhas.push('<text class="med" x=".03" y="-.83">N 0,80</text><text class="med sinal" x=".03" y="1.06">S 1,00 · ponta longa</text><text class="med" x=".72" y="-.03">L 0,70</text><text class="med" x="-.98" y="-.03">O 0,70</text>');
+  linhas.push('<text class="med" x=".1" y=".32">aresta · h 0,22</text><text class="med" x="-.62" y=".55">ø 1,40 · 1,60 · 2,00</text>');
+  $('#construcao').innerHTML = `<svg viewBox="-1.15 -1.05 2.3 2.25" preserveAspectRatio="xMidYMid meet">${linhas.join('')}</svg>`;
+  document.querySelectorAll('.construcao .desenha').forEach((el, i) => {
+    const L = el.getTotalLength ? el.getTotalLength() : 8;
+    el.style.strokeDasharray = el.classList.contains('guia') ? '' : L;
+    el.style.strokeDashoffset = L;
+    el.style.animationDelay = (.2 + i * .08) + 's';
+    if (el.classList.contains('guia')) { el.style.strokeDasharray = `.02 .02`; el.style.strokeDashoffset = 0; el.style.animation = 'none'; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 200 + i * 80, fill: 'backwards' }); }
+  });
+  R11.revela(document.body);
+})();
+</script>
+</body>
+</html>

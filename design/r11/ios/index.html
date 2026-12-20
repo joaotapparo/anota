@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 11 · iPhone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="ios.css">
+</head>
+<body class="grao">
+<header class="cab">
+  <p class="mono">anota · ios · rodada 11</p>
+  <h1 class="linha"><span>Três telas, <em>um bolso.</em></span></h1>
+  <p class="mono cab-dica">toque em tudo · arraste a folha do dinheiro · + abre a captura</p>
+</header>
+
+<main class="mesa" id="mesa">
+
+  <!-- 1 · HOJE -->
+  <figure class="aparelho" style="--i:0">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="f1">
+        <i class="ilha"></i>
+        <div class="status"><b id="hora1">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="f1-topo">
+          <div><span class="mono">boa tarde</span><b id="f1Data">Domingo, 20</b></div>
+          <span class="f1-botoes"><button class="bolha" aria-label="calendário"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="3"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></button><button class="bolha" aria-label="avisos"><svg viewBox="0 0 20 20"><path d="M5 13V9a5 5 0 0 1 10 0v4l1.5 2h-13zM8.5 17.5h3"/></svg></button></span>
+        </div>
+        <div class="f1-heroi">
+          <canvas id="miniEspiral"></canvas>
+          <div class="f1-num"><b id="f1Num">9</b><span>coisas hoje</span></div>
+        </div>
+        <div class="tracos-f" id="f1Tracos"></div>
+        <div class="mono eixo-f"><span>0</span><span id="f1Meta">2 de 8 feitas</span></div>
+        <div class="f1-sec"><b>Próximas</b><button class="mini-pilula">Tarefas</button></div>
+        <ul class="f1-lista" id="f1Lista"></ul>
+        <div class="f1-tiles">
+          <button class="ft escuro"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><b id="f1Agua">1,25</b><span>litros</span></button>
+          <button class="ft laranja"><svg viewBox="0 0 20 20"><path d="M3 10h3l2-5 4 10 2-5h3"/></svg><b id="f1Hab">0/3</b><span>hábitos</span></button>
+          <button class="ft contorno"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7M8 8.5h3a1.5 1.5 0 0 1 0 3H9"/></svg><b>84%</b><span>metas</span></button>
+        </div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" id="f1Mais" aria-label="anotar">+</button>
+        </nav>
+        <div class="folha-captura console" id="f1Captura">
+          <span class="mono">anota ›</span>
+          <p id="f1Digita"></p>
+          <div class="mono f1-chips"><span class="chip">amanhã · 09:00</span><span>vai para a inbox</span></div>
+          <div class="teclado"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">01 · hoje</figcaption>
+  </figure>
+
+  <!-- 2 · ÁGUA -->
+  <figure class="aparelho alto" style="--i:1">
+    <div class="fone" data-inclina>
+      <div class="tela" id="f2">
+        <i class="ilha"></i>
+        <div class="f2-topo">
+          <canvas id="f2Onda"></canvas>
+          <div class="status escuro-t"><b id="hora2">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+          <div class="f2-nav"><button aria-label="voltar">←</button><b>Água</b><button aria-label="compartilhar"><svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="15" cy="15" r="2"/><path d="M7 9l6-3M7 11l6 3"/></svg></button></div>
+          <div class="f2-num"><b id="f2Num">1,25</b><span>litros<br>de 2,00</span></div>
+        </div>
+        <div class="f2-baixo">
+          <div class="f2-linha"><span class="f2-rot"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg>Ritmo</span><span class="f2-media"><b id="f2Pct">63</b><small>% da meta</small></span></div>
+          <svg class="f2-grafico" id="f2Grafico" viewBox="0 0 300 110" preserveAspectRatio="none"></svg>
+          <div class="mono f2-eixo"><span>06:00</span><span>10:00</span><span>14:00</span><span>18:00</span><span>22:00</span></div>
+          <div class="f2-stats">
+            <div><b id="f2Copos">3</b><span>copos</span></div>
+            <div><b id="f2Ultima">12:15</b><span>último</span></div>
+            <div><b>6</b><span>dias série</span></div>
+            <div><b>2,0</b><span>meta</span></div>
+          </div>
+          <button class="f2-botao" id="f2Beber"><span>+ 250 ml</span></button>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">02 · água ao vivo</figcaption>
+  </figure>
+
+  <!-- 3 · DINHEIRO -->
+  <figure class="aparelho" style="--i:2">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="f3">
+        <i class="ilha"></i>
+        <div class="f3-fundo"><i></i><i></i></div>
+        <div class="status claro-t"><b id="hora3">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="f3-topo"><button class="mono f3-mes">dezembro ›</button><button class="bolha escura" aria-label="buscar"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/></svg></button></div>
+        <div class="f3-saldo"><span>R$</span><b id="f3Saldo">2.817,90</b></div>
+        <div class="f3-acoes"><button class="console" id="f3Lancar">+ Lançar</button><button class="console">↗ Metas 84%</button></div>
+        <div class="f3-folha" id="f3Folha">
+          <i class="pega"></i>
+          <div class="f3-folha-topo"><b>Lançamentos</b><svg viewBox="0 0 20 20"><path d="M4 6h12M6 10h8M8 14h4"/></svg></div>
+          <div class="f3-lista" id="f3Lista"></div>
+        </div>
+        <nav class="abas-f3 console"><button class="ativa"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg></button><button><svg viewBox="0 0 20 20"><path d="M10 3l6 7-6 7-6-7z"/></svg></button><button><svg viewBox="0 0 20 20"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg></button></nav>
+      </div>
+    </div>
+    <figcaption class="mono">03 · dinheiro</figcaption>
+  </figure>
+</main>
+
+<div class="lab"><span>Rodada 11 · iPhone</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../dados.js"></script>
+<script src="../marca.js"></script>
+<script src="../base.js"></script>
+<script src="ios.js"></script>
+</body>
+</html>
