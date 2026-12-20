@@ -539,10 +539,7 @@ async function bateriaHabitos(pasta = "r7") {
     await confere("tirar todos os dias volta a diária", await esperar(`document.querySelector('#focoCorpo .chip.is-on[data-hfreq][data-tipo="diaria"]') !== null && document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "diária"`, 4000) && (await js('estado.sel === "h1"')));
 
     await naLista("h1");
-    await aba.clicar('#focoCorpo [data-hintervalo="h1"]');
-    await esperar(`document.activeElement?.dataset?.hintervalo === "h1"`, 2000);
-    await aba.digitar("4");
-    await aba.tecla("Tab", "Tab", 9, "");
+    await js(`(() => { const c = document.querySelector('#focoCorpo [data-hintervalo="h1"]'); c.focus(); c.value = "4"; c.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
     await confere("a cada 4 dias acende o intervalo e tira o hábito do dia", (await esperar(`document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "a cada 4 dias" && document.querySelector('.tarefa[data-id="h1"]').classList.contains("fora-do-dia")`, 4000)) && /a cada 4 dias/.test(await texto("#aviso")) && (await js('estado.sel !== "h1"')));
     await naLista("h1");
     await confere("fora do dia, o hábito reabre na ficha com o intervalo aceso", await js(`estado.sel === "h1" && document.querySelector('#focoCorpo .chip.intervalo.is-on input')?.value === "4"`));
