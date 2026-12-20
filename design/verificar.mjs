@@ -540,6 +540,7 @@ async function bateriaHabitos(pasta = "r7") {
 
     await naLista("h1");
     await aba.clicar('#focoCorpo [data-hintervalo="h1"]');
+    await esperar(`document.activeElement?.dataset?.hintervalo === "h1"`, 2000);
     await aba.digitar("4");
     await aba.tecla("Tab", "Tab", 9, "");
     await confere("a cada 4 dias acende o intervalo e tira o hábito do dia", (await esperar(`document.querySelector('.tarefa[data-id="h1"] .ficha:not(.serie)').textContent === "a cada 4 dias" && document.querySelector('.tarefa[data-id="h1"]').classList.contains("fora-do-dia")`, 4000)) && /a cada 4 dias/.test(await texto("#aviso")) && (await js('estado.sel !== "h1"')));
