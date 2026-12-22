@@ -223,6 +223,8 @@ test("a ficha muda a data, o destino, a repetição e o hoje, com desfazer", asy
   await expect(page.getByRole("status")).toContainText("15 · 15:00");
   await desfazer(page).click();
   await expect(page.locator(".quando-valor")).toHaveText("18/12/2026");
+  await expect(page.locator(".foco-titulo")).toHaveText("tarefa da data");
+  await expect(page.locator(".foco-corpo.saindo")).toHaveCount(0);
 
   await page.locator('.chip[data-destino="inbox"]').click();
   await expect(page.locator('.chip[data-destino="inbox"]')).toHaveClass(/is-on/);
