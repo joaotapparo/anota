@@ -226,11 +226,16 @@ test("a ficha muda a data, o destino, a repetição e o hoje, com desfazer", asy
   await expect(page.locator(".foco-titulo")).toHaveText("tarefa da data");
   await expect(page.locator(".foco-corpo.saindo")).toHaveCount(0);
 
-  await page.locator('.chip[data-destino="inbox"]').click();
-  await expect(page.locator('.chip[data-destino="inbox"]')).toHaveClass(/is-on/);
-  await expect(page.getByRole("status")).toContainText("movida para inbox");
+  await expect(tarefa(page, "tarefa da data").locator(".tri-ar").first()).toBeVisible();
+  await page.locator(`.painel .chip[data-destino="${PESSOAL}"]`).click();
+  await expect(page.getByRole("status")).toContainText("movida para Pessoal");
+  await expect(tarefa(page, "tarefa da data").locator(".tri-ar")).toHaveCount(0);
   await desfazer(page).click();
-  await expect(page.locator('.chip[data-destino="inbox"]')).not.toHaveClass(/is-on/);
+  await expect(tarefa(page, "tarefa da data").locator(".tri-ar").first()).toBeVisible();
+  await expect(page.locator(".foco-titulo")).toHaveText("tarefa da data");
+  await expect(page.locator(".foco-corpo.saindo")).toHaveCount(0);
+  await expect(page.locator(`.painel .chip[data-destino="${PESSOAL}"]`)).not.toHaveClass(/is-on/);
+  await expect(page.locator('.painel .chip[data-destino="inbox"]')).not.toHaveClass(/is-on/);
 
   await page.locator('.chip[data-valor="semanal"]').click();
   await expect(tarefa(page, "tarefa da data").locator('[title="Repete semanal"]')).toBeVisible();
