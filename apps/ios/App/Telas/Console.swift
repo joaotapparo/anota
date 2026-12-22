@@ -68,7 +68,7 @@ struct BarraAbas: View {
     var body: some View {
         HStack(spacing: 0) {
             item(.hoje, "hoje", "calendar")
-            item(.habitos, "hábitos", "repeat", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
+            item(.habitos, "corpo", "drop", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
             item(.inbox, "inbox", "tray", bolha: loja.painel.inbox.count)
             item(.areas, "áreas", "square.grid.2x2")
             item(.ajustes, "ajustes", "slider.horizontal.3")

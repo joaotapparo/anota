@@ -41,8 +41,31 @@ public struct ResultadoSync: Equatable, Sendable {
 }
 
 struct Meta: Decodable { let schema: Int }
-struct Pull: Decodable { let cursor: String; let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck] }
-struct Push: Encodable { let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck] }
+struct Pull: Decodable {
+    let cursor: String
+    let areas: [Area]
+    let projects: [Projeto]
+    let tasks: [Tarefa]
+    let habits: [Habito]
+    let habit_checks: [HabitoCheck]
+    let registros: [Registro]
+    let registro_metas: [RegistroMeta]
+
+    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        cursor = try c.decode(String.self, forKey: .cursor)
+        areas = try c.decode([Area].self, forKey: .areas)
+        projects = try c.decode([Projeto].self, forKey: .projects)
+        tasks = try c.decode([Tarefa].self, forKey: .tasks)
+        habits = try c.decodeIfPresent([Habito].self, forKey: .habits) ?? []
+        habit_checks = try c.decodeIfPresent([HabitoCheck].self, forKey: .habit_checks) ?? []
+        registros = try c.decodeIfPresent([Registro].self, forKey: .registros) ?? []
+        registro_metas = try c.decodeIfPresent([RegistroMeta].self, forKey: .registro_metas) ?? []
+    }
+}
+struct Push: Encodable { let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta] }
 struct Falha: Decodable { let erro: String }
 
 public actor SyncEngine {
@@ -103,10 +126,12 @@ public actor SyncEngine {
                 projects: try Projeto.fetchAll(db, keys: try Fila.ids(db, .projeto)),
                 tasks: try Tarefa.fetchAll(db, keys: try Fila.ids(db, .tarefa)),
                 habits: try Habito.fetchAll(db, keys: try Fila.ids(db, .habito)),
-                habit_checks: try HabitoCheck.fetchAll(db, keys: try Fila.ids(db, .habitoCheck))
+                habit_checks: try HabitoCheck.fetchAll(db, keys: try Fila.ids(db, .habitoCheck)),
+                registros: try Registro.fetchAll(db, keys: try Fila.ids(db, .registro)),
+                registro_metas: try RegistroMeta.fetchAll(db, keys: try Fila.ids(db, .registroMeta))
             )
         }
-        let total = lote.areas.count + lote.projects.count + lote.tasks.count + lote.habits.count + lote.habit_checks.count
+        let total = lote.areas.count + lote.projects.count + lote.tasks.count + lote.habits.count + lote.habit_checks.count + lote.registros.count + lote.registro_metas.count
         if total == 0 { return 0 }
         _ = try await pedir("v1/sync", metodo: "POST", corpo: try JSONEncoder().encode(lote), consulta: [URLQueryItem(name: "tz", value: String(relogio.offset()))])
         try await banco.escritor.write { db in
@@ -115,6 +140,8 @@ public actor SyncEngine {
             for t in lote.tasks { try Fila.tirar(db, .tarefa, t.id, seAinda: t.updatedAt) }
             for h in lote.habits { try Fila.tirar(db, .habito, h.id, seAinda: h.updatedAt) }
             for c in lote.habit_checks { try Fila.tirar(db, .habitoCheck, c.id, seAinda: c.updatedAt) }
+            for r in lote.registros { try Fila.tirar(db, .registro, r.id, seAinda: r.updatedAt) }
+            for m in lote.registro_metas { try Fila.tirar(db, .registroMeta, m.id, seAinda: m.updatedAt) }
         }
         return total
     }
@@ -139,6 +166,16 @@ public actor SyncEngine {
             }
             for c in pull.habit_checks where try HabitoCheck.fetchOne(db, key: c.id).map({ c.updatedAt > $0.updatedAt }) ?? true {
                 try c.save(db); aplicadas += 1
+            }
+            for r in pull.registros where try Registro.fetchOne(db, key: r.id).map({ r.updatedAt > $0.updatedAt }) ?? true {
+                try r.save(db); aplicadas += 1
+            }
+            for m in pull.registro_metas where try RegistroMeta.fetchOne(db, key: m.id).map({ m.updatedAt > $0.updatedAt }) ?? true {
+                for outra in try RegistroMeta.fetchAll(db, sql: "SELECT * FROM registro_metas WHERE kind = ? AND id != ?", arguments: [m.kind, m.id]) {
+                    try outra.delete(db)
+                    try db.execute(sql: "DELETE FROM pendentes WHERE tipo = ? AND id = ?", arguments: [Tipo.registroMeta.rawValue, outra.id])
+                }
+                try m.save(db); aplicadas += 1
             }
             try Estado.gravar(db, "cursor", pull.cursor)
             return aplicadas

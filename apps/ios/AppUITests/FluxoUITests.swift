@@ -18,8 +18,19 @@ final class FluxoUITests: XCTestCase {
     private func capturar(_ app: XCUIApplication, _ texto: String) {
         let campo = app.textFields["captura"]
         XCTAssertTrue(campo.waitForExistence(timeout: 10))
-        campo.tap()
+        for _ in 0..<3 {
+            campo.tap()
+            let foco = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: campo)
+            if XCTWaiter().wait(for: [foco], timeout: 3) == .completed { break }
+        }
         campo.typeText(texto + "\n")
+    }
+
+    private func trazer(_ app: XCUIApplication, _ elemento: XCUIElement) {
+        let limite = app.textFields["captura"].frame.minY - 12
+        for _ in 0..<6 where elemento.frame.maxY > limite {
+            app.swipeUp(velocity: .slow)
+        }
     }
 
     private func substituir(_ campo: XCUIElement, _ texto: String) {
@@ -108,7 +119,9 @@ final class FluxoUITests: XCTestCase {
         XCTAssertEqual(linha.value as? String, "aberto")
         XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/1")
         XCTAssertEqual(app.staticTexts["bolha-habitos"].label, "01")
+        XCTAssertEqual(app.descendants(matching: .any)["habitos-sobrelinha"].firstMatch.label, "1 hábito · 0 fora do dia")
 
+        trazer(app, linha.buttons["habito-caixa"])
         linha.buttons["habito-caixa"].tap()
         esperar(linha, "value == 'feito'")
         XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "1/1")
@@ -116,6 +129,24 @@ final class FluxoUITests: XCTestCase {
         linha.buttons["habito-caixa"].tap()
         esperar(linha, "value == 'aberto'")
         XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/1")
+    }
+
+    func testAguaBeberApagarEMeta() {
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "habitos"])
+        let total = app.staticTexts["agua-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        let antes = total.label
+        app.buttons["agua-beber"].tap()
+        esperar(total, "label != '\(antes)'")
+        let depois = total.label
+        app.buttons["Beber 500 ml"].tap()
+        esperar(total, "label != '\(depois)'")
+        app.buttons["Meta de 3.0 litros"].tap()
+        esperar(app.buttons["Meta de 3.0 litros"], "isSelected == true")
+        let gole = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Apagar 500 ml'")).firstMatch
+        XCTAssertTrue(gole.waitForExistence(timeout: 5))
+        gole.tap()
+        esperar(total, "label == '\(depois)'")
     }
 
     private func sincrono(_ pedido: URLRequest) -> (Data, URLResponse)? {

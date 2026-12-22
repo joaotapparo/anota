@@ -285,6 +285,33 @@ final class Loja {
         }
     }
 
+    func beber(_ ml: Double) {
+        let total = painel.agua.totalMl + ml, meta = painel.agua.metaMl
+        agir { [self] in
+            let r = try await repo.beber(ml)
+            acenderIlha("+ \(Int(ml)) ml")
+            avisar("+", "\(Int(ml)) ml · \(litros(total)) de \(litros(meta)) l") { [weak self] in
+                self?.agir { [weak self] in _ = try await self?.repo.apagarGole(r.id) }
+            }
+        }
+    }
+
+    func apagarGole(_ gole: Gole) {
+        agir { [self] in
+            try await repo.apagarGole(gole.id)
+            avisar("×", "\(Int(gole.ml)) ml apagados") { [weak self] in
+                self?.agir { [weak self] in _ = try await self?.repo.restaurarGole(gole.id) }
+            }
+        }
+    }
+
+    func definirMetaAgua(_ ml: Double) {
+        agir { [self] in
+            try await repo.definirMetaAgua(ml)
+            avisar("→", "meta de água · \(litros(ml)) l")
+        }
+    }
+
     func criarHabito(_ texto: String) async -> Bool {
         let limpo = texto.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: #"^(anota|>)\s+"#, with: "", options: .regularExpression)

@@ -14,6 +14,7 @@ public struct Painel: Equatable, Sendable {
     public var hoje = Hoje()
     public var inbox: [Tarefa] = []
     public var habitos: [HabitoDoDia] = []
+    public var agua = AguaDoDia()
     public var areas: [Area] = []
     public var projetos: [Projeto] = []
     public var abertasPorArea: [String: Int] = [:]
@@ -73,6 +74,11 @@ public enum Vistas {
         p.hoje = try hoje(db, agora: agora, offset: offset)
         p.inbox = try inbox(db)
         p.habitos = try habitosDoDia(db, dia: DiaLocal.de(agora, offsetMin: offset))
+        p.agua = AguaVista.doDia(
+            try Registro.fetchAll(db, sql: "SELECT * FROM registros WHERE kind = 'agua' AND \(vivas)"),
+            metas: try RegistroMeta.fetchAll(db, sql: "SELECT * FROM registro_metas WHERE kind = 'agua' AND \(vivas) ORDER BY updated_at DESC"),
+            dia: DiaLocal.de(agora, offsetMin: offset), offsetMin: offset
+        )
         p.areas = try Area.fetchAll(db, sql: "SELECT * FROM areas WHERE \(vivas) ORDER BY sort, name")
         p.projetos = try Projeto.fetchAll(db, sql: "SELECT * FROM projects WHERE \(vivas) AND archived = 0 ORDER BY name")
         for linha in try Row.fetchAll(db, sql: """

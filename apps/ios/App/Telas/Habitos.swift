@@ -70,7 +70,9 @@ struct HabitosTela: View {
         ListaConsole {
             VStack(alignment: .leading, spacing: 0) {
                 LinhaSync()
-                Sobrelinha(texto: "\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \\(fora.count) fora do dia").padding(.top, 4)
+                AguaCartao()
+                Sobrelinha(texto: "\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \(fora.count) fora do dia").padding(.top, 18)
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \(fora.count) fora do dia").accessibilityIdentifier("habitos-sobrelinha")
                 HStack(alignment: .lastTextBaseline) {
                     TituloGrande(texto: "hábitos")
                     Spacer()
