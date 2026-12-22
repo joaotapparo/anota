@@ -10,11 +10,17 @@ public struct Hoje: Equatable, Sendable {
     public init() {}
 }
 
+public struct AguaDia: Equatable, Sendable {
+    public var dia: String
+    public var ml: Double
+}
+
 public struct Painel: Equatable, Sendable {
     public var hoje = Hoje()
     public var inbox: [Tarefa] = []
     public var habitos: [HabitoDoDia] = []
     public var agua = AguaDoDia()
+    public var aguaSemana: [AguaDia] = []
     public var areas: [Area] = []
     public var projetos: [Projeto] = []
     public var abertasPorArea: [String: Int] = [:]
@@ -69,6 +75,28 @@ public enum Vistas {
             """, arguments: [area])
     }
 
+    public static func doProjeto(_ db: Database, _ projeto: String) throws -> [Tarefa] {
+        try Tarefa.fetchAll(db, sql: """
+            SELECT * FROM tasks WHERE \(vivas) AND status = 'open' AND project_id = ?
+            ORDER BY due_at IS NULL, due_at, created_at
+            """, arguments: [projeto])
+    }
+
+    public static func historicoHabito(_ db: Database, _ habito: String, ate dia: String, dias: Int) throws -> [String] {
+        guard let desde = DiaLocal.somar(dia, -(dias - 1)) else { return [] }
+        return try String.fetchAll(db, sql: "SELECT day FROM habit_checks WHERE habit_id = ? AND deleted_at IS NULL AND day >= ? AND day <= ? ORDER BY day", arguments: [habito, desde, dia])
+    }
+
+    public static func aguaSemana(_ db: Database, ate dia: String) throws -> [AguaDia] {
+        let dias = (0..<7).reversed().compactMap { DiaLocal.somar(dia, -$0) }
+        guard let primeiro = dias.first else { return [] }
+        var soma: [String: Double] = [:]
+        for linha in try Row.fetchAll(db, sql: "SELECT day, SUM(value) AS ml FROM registros WHERE kind = 'agua' AND \(vivas) AND day >= ? AND day <= ? GROUP BY day", arguments: [primeiro, dia]) {
+            soma[linha["day"]] = linha["ml"]
+        }
+        return dias.map { AguaDia(dia: $0, ml: soma[$0] ?? 0) }
+    }
+
     public static func painel(_ db: Database, agora: Int64, offset: Int) throws -> Painel {
         var p = Painel()
         p.hoje = try hoje(db, agora: agora, offset: offset)
@@ -79,6 +107,7 @@ public enum Vistas {
             metas: try RegistroMeta.fetchAll(db, sql: "SELECT * FROM registro_metas WHERE kind = 'agua' AND \(vivas) ORDER BY updated_at DESC"),
             dia: DiaLocal.de(agora, offsetMin: offset), offsetMin: offset
         )
+        p.aguaSemana = try aguaSemana(db, ate: DiaLocal.de(agora, offsetMin: offset))
         p.areas = try Area.fetchAll(db, sql: "SELECT * FROM areas WHERE \(vivas) ORDER BY sort, name")
         p.projetos = try Projeto.fetchAll(db, sql: "SELECT * FROM projects WHERE \(vivas) AND archived = 0 ORDER BY name")
         for linha in try Row.fetchAll(db, sql: """

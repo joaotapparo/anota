@@ -1,6 +1,84 @@
 import AnotaKit
 import SwiftUI
 
+struct CorpoTela: View {
+    @Environment(Loja.self) private var loja
+    @Environment(\.paleta) private var p
+    let painel: Painel
+
+    var body: some View {
+        let todos = painel.habitos
+        let deHoje = todos.filter(\.cabe), fora = todos.filter { !$0.cabe }
+        let feitas = deHoje.filter(\.feito).count
+        let resumo = "\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \(fora.count) fora do dia"
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Topo(kicker: "corpo · \(diasSemanaLongo[Calendar.current.component(.weekday, from: .now) - 1])", titulo: "Corpo") {
+                    Bolha(icone: "chart.bar", rotulo: "Água em detalhe", id: "agua-detalhe") { loja.aguaAberta = true }
+                }
+                AguaFaixa().padding(.horizontal, 16).padding(.top, 14)
+                Semana(semana: painel.aguaSemana, agua: painel.agua).padding(.horizontal, 16).padding(.top, 12)
+
+                HStack(alignment: .lastTextBaseline) {
+                    Text("Hábitos").font(Fonte.sans(19, .medium)).tracking(-0.4).foregroundStyle(p.texto)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Text("\(feitas)/\(deHoje.count)").accessibilityIdentifier("habitos-andamento")
+                        Text("hoje")
+                    }
+                    .font(Fonte.mono(10.5)).textCase(.uppercase).foregroundStyle(p.apagado)
+                }
+                .padding(.horizontal, 22).padding(.top, 18)
+                Text(resumo).rotulo(p, tamanho: 10)
+                    .padding(.horizontal, 22).padding(.top, 2).padding(.bottom, 6)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(resumo).accessibilityIdentifier("habitos-sobrelinha")
+
+                VStack(spacing: 0) {
+                    if todos.isEmpty { Vazio(texto: "nenhum hábito. toque no + para criar.") }
+                    if deHoje.isEmpty && !todos.isEmpty { Vazio(texto: "nada para hoje.") }
+                    ForEach(deHoje) { h in LinhaHabito(linha: h) }
+                    if !fora.isEmpty {
+                        CabecaGrupo(titulo: "fora do dia", n: fora.count)
+                        ForEach(fora) { h in LinhaHabito(linha: h, fora: true) }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .animation(.smooth, value: todos)
+            }
+            .padding(.bottom, 130)
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
+private struct Semana: View {
+    @Environment(\.paleta) private var p
+    let semana: [AguaDia]
+    let agua: AguaDoDia
+
+    var body: some View {
+        let meta = max(agua.metaMl, 1)
+        HStack(spacing: 4) {
+            ForEach(Array(semana.enumerated()), id: \.element.dia) { i, d in
+                let hoje = i == semana.count - 1
+                let partes = DiaLocal.partes(d.dia)
+                let ds = DiaLocal.numero(d.dia).map { ($0 + 4) % 7 } ?? 0
+                VStack(spacing: 5) {
+                    Text(diasSemanaCurto[ds]).font(Fonte.mono(10)).textCase(.uppercase).foregroundStyle(hoje ? Color.hex(0x9A9891) : p.apagado)
+                    Text("\(partes?.dia ?? 0)").font(Fonte.sans(16, .medium)).foregroundStyle(hoje ? p.fundo : p.texto)
+                    Anel(fracao: (hoje ? agua.totalMl : d.ml) / meta, cor: p.acento).frame(width: 18, height: 18)
+                        .foregroundStyle(hoje ? p.fundo : p.texto)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(hoje ? p.texto : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("água nos últimos sete dias")
+    }
+}
+
 struct LinhaHabito: View {
     @Environment(Loja.self) private var loja
     @Environment(\.paleta) private var p
@@ -8,49 +86,40 @@ struct LinhaHabito: View {
     var fora = false
 
     private var h: Habito { linha.habito }
-    private var atenuada: Bool { fora || linha.feito }
 
     var body: some View {
-        HStack(spacing: 12) {
-            if fora {
-                Rectangle().fill(p.linha2).frame(width: 6, height: 6).padding(.horizontal, 8)
-                    .accessibilityHidden(true)
-            } else {
-                Button { loja.alternarHabito(linha) } label: {
-                    ZStack {
-                        Rectangle().fill(linha.feito ? p.ok : .clear).frame(width: 22, height: 22)
-                            .overlay(Rectangle().stroke(linha.feito ? p.ok : p.texto, lineWidth: 1.5))
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(p.fundo)
-                            .opacity(linha.feito ? 1 : 0).scaleEffect(linha.feito ? 1 : 0.4)
-                    }
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        HStack(spacing: 10) {
+            Button { if !fora { loja.alternarHabito(linha) } } label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(linha.feito ? p.acento : .clear).frame(width: 30, height: 30)
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(linha.feito ? p.acento : p.texto, lineWidth: 1.5))
+                    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .scaleEffect(linha.feito ? 1 : 0.2).opacity(linha.feito ? 1 : 0)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(linha.feito ? "Desmarcar" : "Marcar") \(h.title)")
-                .accessibilityIdentifier("habito-caixa")
+                .rotationEffect(.degrees(linha.feito ? -6 : 0))
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .disabled(fora)
+            .animation(.spring(duration: 0.45, bounce: 0.5), value: linha.feito)
+            .sensoryFeedback(.success, trigger: linha.feito) { _, novo in novo }
+            .accessibilityLabel("\(linha.feito ? "Desmarcar" : "Marcar") \(h.title)")
+            .accessibilityIdentifier("habito-caixa")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(h.title).font(Fonte.mono(15, linha.feito ? .regular : .medium)).foregroundStyle(atenuada ? p.dim : p.texto)
-                    .strikethrough(linha.feito && !fora, color: p.dim).lineLimit(1)
-                HStack(spacing: 6) {
-                    if linha.serie > 0 && !fora { Text("↑ \(linha.serie)").foregroundStyle(p.acento).monospacedDigit() }
-                    Text(Frequencia(h.frequency)?.rotulo ?? h.frequency)
-                    if let a = loja.nomeDaArea(h.areaId) { Text(a.lowercased()) }
-                    if !h.notes.isEmpty { Image(systemName: "note.text") }
-                }
-                .font(Fonte.mono(10, .medium))
-                .tracking(1)
-                .textCase(.uppercase)
-                .foregroundStyle(fora ? p.apagado : p.dim)
-                .imageScale(.small)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(h.title).font(Fonte.sans(15)).foregroundStyle(linha.feito ? p.apagado : p.texto).lineLimit(1)
+                Text(([Frequencia(h.frequency)?.rotulo ?? h.frequency] + [loja.nomeDaArea(h.areaId)?.lowercased()].compactMap { $0 }).joined(separator: " · "))
+                    .font(Fonte.mono(10.5)).textCase(.uppercase).foregroundStyle(p.apagado).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(String(format: "%02d", linha.serie)).font(Fonte.ponto(18)).foregroundStyle(linha.feito ? p.acento : p.apagado)
+                .contentTransition(.numericText(value: Double(linha.serie)))
+                .accessibilityLabel("série de \(linha.serie)")
         }
-        .padding(.vertical, 6)
-        .padding(.leading, fora ? 10 : -10)
+        .padding(.horizontal, 10).padding(.vertical, 3)
+        .opacity(fora ? 0.45 : 1)
         .contentShape(Rectangle())
         .onTapGesture { loja.focoHabito = h.id }
         .accessibilityElement(children: .contain)
@@ -59,57 +128,11 @@ struct LinhaHabito: View {
     }
 }
 
-struct HabitosTela: View {
-    @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
-
-    var body: some View {
-        let todos = loja.painel.habitos
-        let deHoje = todos.filter(\.cabe), fora = todos.filter { !$0.cabe }
-        let feitas = deHoje.filter(\.feito).count
-        ListaConsole {
-            VStack(alignment: .leading, spacing: 0) {
-                LinhaSync()
-                AguaCartao()
-                Sobrelinha(texto: "\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \(fora.count) fora do dia").padding(.top, 18)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(todos.count) hábito\(todos.count == 1 ? "" : "s") · \(fora.count) fora do dia").accessibilityIdentifier("habitos-sobrelinha")
-                HStack(alignment: .lastTextBaseline) {
-                    TituloGrande(texto: "hábitos")
-                    Spacer()
-                    Relogio()
-                }
-                .padding(.top, 6)
-                HStack(spacing: 10) {
-                    Segmentos(feitas: feitas, total: deHoje.count)
-                    Text("\(feitas)/\(deHoje.count)").font(Fonte.mono(10, .medium)).foregroundStyle(p.texto).monospacedDigit()
-                        .accessibilityIdentifier("habitos-andamento")
-                }
-                .padding(.vertical, 14)
-            }
-        } conteudo: {
-            if todos.isEmpty { Vazio(texto: "nenhum hábito · escreva abaixo para criar um") }
-            if deHoje.isEmpty && !todos.isEmpty { Vazio(texto: "nada para hoje.") }
-            if !deHoje.isEmpty { secao("de hoje", deHoje) }
-            if !fora.isEmpty { secao("fora do dia", fora, cor: p.dim, fora: true) }
-        }
-    }
-
-    private func secao(_ titulo: String, _ hs: [HabitoDoDia], cor: Color? = nil, fora: Bool = false) -> some View {
-        Section {
-            ForEach(hs) { linha in
-                LinhaHabito(linha: linha, fora: fora).modifier(EstiloLinha())
-            }
-        } header: {
-            CabecaGrupo(titulo: titulo, n: hs.count, cor: cor).listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-        }
-        .listSectionSeparator(.hidden)
-    }
-}
-
-struct FocoHabito: View {
+struct FichaHabito: View {
     @Environment(Loja.self) private var loja
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var fechar
+
     @Observable
     final class Rascunho {
         var titulo = ""
@@ -126,8 +149,6 @@ struct FocoHabito: View {
             areaId = h.areaId
         }
 
-        var selecao: String { areaId ?? "" }
-
         func alternarDia(_ d: Int) {
             guard case let .semanal(dias) = frequencia else { frequencia = .semanal([d]); return }
             let novo = dias.contains(d) ? dias.filter { $0 != d } : dias + [d]
@@ -140,6 +161,8 @@ struct FocoHabito: View {
         }
     }
 
+    private enum Tipo: Hashable { case diaria, semanal, intervalo }
+
     let h: Habito
     @State private var rascunho: Rascunho
 
@@ -148,98 +171,166 @@ struct FocoHabito: View {
         _rascunho = State(initialValue: Rascunho(h))
     }
 
+    private var tipo: Tipo {
+        switch rascunho.frequencia {
+        case .semanal: .semanal
+        case .intervalo: .intervalo
+        default: .diaria
+        }
+    }
+
     private var semanal: [Int] { if case let .semanal(dias) = rascunho.frequencia { return dias }; return [] }
-    private var eSemanal: Bool { if case .semanal = rascunho.frequencia { return true }; return false }
-    private var eIntervalo: Bool { if case .intervalo = rascunho.frequencia { return true }; return false }
 
     var body: some View {
+        let linha = loja.painel.habitos.first { $0.id == h.id }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Button { fechar() } label: { Label("voltar", systemImage: "chevron.left") }
-                    .rotulo(p, cor: p.acento, tamanho: 11).padding(.vertical, 12)
-                HStack(spacing: 8) {
-                    Rectangle().fill(p.acento).frame(width: 7, height: 7)
-                    Text("hábito · " + rascunho.final.rotulo).rotulo(p, cor: p.acento)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(String(format: "%02d", linha?.serie ?? 0)).font(Fonte.ponto(120)).foregroundStyle(p.acento)
+                        .shadow(color: p.acento.opacity(0.45), radius: 18)
+                        .contentTransition(.numericText(value: Double(linha?.serie ?? 0)))
+                        .accessibilityIdentifier("habito-serie")
+                    Text("dias seguidos").rotulo(p, cor: Color.hex(0xBDBCB6), tamanho: 11)
                 }
-                .padding(.top, 22)
-                Rectangle().fill(p.acento).frame(width: 110, height: 1).padding(.vertical, 14)
-                TextField("título", text: Binding(get: { rascunho.titulo }, set: { rascunho.titulo = $0 }), axis: .vertical)
-                    .font(Fonte.display(38)).tracking(-1.2).foregroundStyle(p.texto).frame(minHeight: 110, alignment: .top)
-                    .accessibilityIdentifier("habito-titulo")
-                TextField("sem nota · toque para escrever", text: Binding(get: { rascunho.notas }, set: { rascunho.notas = $0 }), axis: .vertical)
-                    .font(Fonte.mono(12.5)).foregroundStyle(p.dim).lineSpacing(5).padding(.vertical, 16)
-                    .accessibilityIdentifier("habito-notas")
+                .padding(.horizontal, 24)
+                .padding(.top, 34)
+                .padding(.bottom, 26)
 
-                Text("frequência").rotulo(p, tamanho: 9).padding(.bottom, 8)
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        chip("diária", ligado: rascunho.frequencia == .diaria, id: "habito-freq-diaria") { rascunho.frequencia = .diaria }
-                        chip("dias da semana", ligado: eSemanal, id: "habito-freq-semanal") { rascunho.frequencia = .semanal([1, 3, 5]) }
-                        chip("a cada N dias", ligado: eIntervalo, id: "habito-freq-intervalo") { rascunho.frequencia = .intervalo(max(2, rascunho.intervalo)) }
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text("\(rascunho.final.rotulo) · \(loja.nomeDaArea(rascunho.areaId)?.lowercased() ?? "sem área")").rotulo(p, cor: p.acento, tamanho: 10.5)
+                        Spacer()
+                        Text("hábito").rotulo(p, tamanho: 10.5)
                     }
-                    if eSemanal {
-                        HStack(spacing: 6) {
-                            ForEach([1, 2, 3, 4, 5, 6, 0], id: \.self) { d in
-                                chip(["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d], ligado: semanal.contains(d), id: "habito-dia-\(d)") { rascunho.alternarDia(d) }
+                    .padding(.top, 22)
+
+                    TextField("título", text: Binding(get: { rascunho.titulo }, set: { rascunho.titulo = $0 }), axis: .vertical)
+                        .font(Fonte.sans(28, .medium)).tracking(-1).foregroundStyle(p.texto).padding(.top, 10)
+                        .accessibilityIdentifier("habito-titulo")
+                    TextField("", text: Binding(get: { rascunho.notas }, set: { rascunho.notas = $0 }), prompt: Text("+ adicionar nota").foregroundStyle(p.apagado), axis: .vertical)
+                        .font(Fonte.sans(13.5)).foregroundStyle(p.dim)
+                        .padding(.horizontal, 12).padding(.vertical, 10).frame(minHeight: 40, alignment: .topLeading)
+                        .background(p.papel2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("habito-notas")
+
+                    Campo(rotulo: "frequência", centro: true) {
+                        Segmento(opcoes: [(Tipo.diaria, "todo dia"), (.semanal, "semana"), (.intervalo, "intervalo")], atual: tipo, prefixo: "habito-freq") { novo in
+                            switch novo {
+                            case .diaria: rascunho.frequencia = .diaria
+                            case .semanal: rascunho.frequencia = .semanal([1, 3, 5])
+                            case .intervalo: rascunho.frequencia = .intervalo(max(2, rascunho.intervalo))
                             }
                         }
                     }
-                    if eIntervalo {
-                        Stepper(value: Binding(get: { rascunho.intervalo }, set: { rascunho.intervalo = max(2, $0) }), in: 2...999) {
-                            Text("a cada \(rascunho.intervalo) dias").font(Fonte.mono(12.5, .medium)).foregroundStyle(p.texto).monospacedDigit()
+                    if tipo == .semanal {
+                        HStack(spacing: 4) {
+                            ForEach([1, 2, 3, 4, 5, 6, 0], id: \.self) { d in
+                                let on = semanal.contains(d)
+                                Button { rascunho.alternarDia(d) } label: {
+                                    Text(diasSemanaCurto[d]).font(Fonte.mono(10, .medium)).textCase(.uppercase)
+                                        .foregroundStyle(on ? p.noAcento : p.texto)
+                                        .frame(maxWidth: .infinity, minHeight: 30)
+                                        .background(on ? p.acento : p.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(on ? .isSelected : [])
+                                .accessibilityIdentifier("habito-dia-\(d)")
+                            }
                         }
-                        .accessibilityIdentifier("habito-intervalo")
+                        .padding(.leading, 86).padding(.top, 8)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
-                }
-                .padding(.bottom, 18)
+                    if tipo == .intervalo {
+                        HStack(spacing: 10) {
+                            passo("−", -1)
+                            Text("\(rascunho.intervalo)").font(Fonte.ponto(26)).foregroundStyle(p.texto).frame(minWidth: 28)
+                                .contentTransition(.numericText(value: Double(rascunho.intervalo)))
+                            passo("+", 1)
+                            Text("dias").font(Fonte.sans(14)).foregroundStyle(p.dim)
+                        }
+                        .padding(.leading, 86).padding(.top, 8)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("habito-intervalo")
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
 
-                Text("área").rotulo(p, tamanho: 9).padding(.bottom, 8)
-                Picker("área", selection: Binding(get: { rascunho.selecao }, set: { rascunho.areaId = $0.isEmpty ? nil : $0 })) {
-                    Text("sem área").tag("")
-                    ForEach(loja.painel.areas) { a in Text(a.name).tag(a.id) }
+                    Campo(rotulo: "onde") {
+                        FluxoChips {
+                            ForEach(loja.painel.areas) { a in
+                                Chip(texto: a.codigo, ligado: rascunho.areaId == a.id, id: "habito-area-\(a.codigo)", rotulo: a.name) { rascunho.areaId = a.id }
+                            }
+                            Chip(texto: "sem área", ligado: rascunho.areaId == nil, id: "habito-area-nenhuma") { rascunho.areaId = nil }
+                        }
+                    }
+
+                    Text("últimas 10 semanas").rotulo(p, tamanho: 10).padding(.top, 18).padding(.bottom, 6)
+                    Mapa(dias: Set(loja.historico(h, dias: 70)), feitoHoje: linha?.feito ?? false)
+
+                    HStack {
+                        Text("criado \(criado)").rotulo(p, tamanho: 10)
+                        Spacer()
+                        Button(h.archived ? "reabrir" : "arquivar") { loja.arquivarHabito(h); fechar() }
+                            .font(Fonte.mono(10, .medium)).textCase(.uppercase).underline().foregroundStyle(p.dim)
+                            .accessibilityIdentifier("habito-arquivar")
+                        Button("excluir") { loja.excluirHabito(h); fechar() }
+                            .font(Fonte.mono(10, .medium)).textCase(.uppercase).underline().foregroundStyle(p.perigo)
+                            .padding(.leading, 14)
+                            .accessibilityIdentifier("habito-excluir")
+                    }
+                    .padding(.top, 16)
                 }
-                .pickerStyle(.menu)
-                .font(Fonte.mono(12.5, .medium))
-                .foregroundStyle(p.texto)
-                .tint(p.texto)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14).frame(minHeight: 52)
-                .background(p.painel).overlay(Rectangle().stroke(p.linha2))
-                .accessibilityIdentifier("habito-area")
-
-                VStack(spacing: 8) {
-                    Button("salvar") { salvar() }.buttonStyle(BotaoConsole(principal: true))
-                        .accessibilityIdentifier("habito-salvar")
-                    Button(h.archived ? "reabrir hábito" : "arquivar") { loja.arquivarHabito(h); fechar() }.buttonStyle(BotaoConsole())
-                        .accessibilityIdentifier("habito-arquivar")
-                    Button("excluir", role: .destructive) { loja.excluirHabito(h); fechar() }.buttonStyle(BotaoConsole(cor: p.perigo))
-                        .accessibilityIdentifier("habito-excluir")
-                }
-                .padding(.top, 18)
+                .background(p.fundo, in: UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous))
+                .animation(.spring(duration: 0.4, bounce: 0.2), value: tipo)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 40)
         }
-        .background(p.fundo)
+        .scrollIndicators(.hidden)
+        .background(alignment: .bottom) { p.fundo.frame(height: 300) }
         .onDisappear { loja.salvarHabito(h, titulo: rascunho.titulo, notas: rascunho.notas, frequencia: rascunho.final, areaId: rascunho.areaId) }
     }
 
-    private func salvar() {
-        loja.salvarHabito(h, titulo: rascunho.titulo, notas: rascunho.notas, frequencia: rascunho.final, areaId: rascunho.areaId)
-        fechar()
+    private var criado: String {
+        guard let ms = doIso(h.createdAt) else { return "" }
+        let d = partesLocais(ms, offsetLocal())
+        return String(format: "%02d/%02d", d.dia, d.mes)
     }
 
-    private func chip(_ texto: String, ligado: Bool, id: String, _ acao: @escaping () -> Void) -> some View {
-        Button(action: acao) {
-            Text(texto)
-                .font(Fonte.mono(10.5, .medium)).tracking(1).textCase(.uppercase)
-                .foregroundStyle(ligado ? p.noAcento : p.texto)
-                .padding(.horizontal, 12).frame(minHeight: 36)
-                .background(ligado ? p.acento : .clear)
-                .overlay(Rectangle().stroke(ligado ? p.acento : p.linha2))
+    private func passo(_ texto: String, _ delta: Int) -> some View {
+        Button { rascunho.intervalo = max(2, min(999, rascunho.intervalo + delta)) } label: {
+            Text(texto).font(Fonte.sans(16)).foregroundStyle(p.texto)
+                .frame(width: 30, height: 30).background(p.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(ligado ? .isSelected : [])
-        .accessibilityIdentifier(id)
+        .buttonStyle(Mola())
+        .accessibilityLabel(delta > 0 ? "Aumentar intervalo" : "Diminuir intervalo")
+    }
+}
+
+private struct Mapa: View {
+    @Environment(\.paleta) private var p
+    let dias: Set<String>
+    let feitoHoje: Bool
+
+    var body: some View {
+        let hoje = DiaLocal.de(agoraMs(), offsetMin: offsetLocal())
+        let lista = (0..<70).reversed().compactMap { DiaLocal.somar(hoje, -$0) }
+        HStack(alignment: .top, spacing: 3) {
+            ForEach(0..<10, id: \.self) { semana in
+                VStack(spacing: 3) {
+                    ForEach(0..<7, id: \.self) { d in
+                        let i = semana * 7 + d
+                        let dia = i < lista.count ? lista[i] : ""
+                        let ehHoje = dia == hoje
+                        let on = ehHoje ? feitoHoje : dias.contains(dia)
+                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(on ? p.acento : Color.hex(0xDEDCD5)).frame(height: 12)
+                            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(ehHoje ? p.texto : .clear, lineWidth: 1.5))
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(dias.count) dias marcados nas últimas 10 semanas")
     }
 }

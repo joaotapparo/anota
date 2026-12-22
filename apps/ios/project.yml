@@ -46,11 +46,11 @@ targets:
         UILaunchScreen:
           UIColorName: Fundo
         UIAppFonts:
-          - JetBrainsMono-Regular.ttf
-          - JetBrainsMono-Medium.ttf
-          - JetBrainsMono-Bold.ttf
-          - SpaceGrotesk-Light.ttf
-          - SpaceGrotesk-Regular.ttf
+          - Geist.ttf
+          - GeistMono.ttf
+          - Doto.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSerif-Regular.ttf
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
           - CFBundleURLSchemes: [anota]
@@ -83,11 +83,11 @@ targets:
       properties:
         CFBundleDisplayName: Anota
         UIAppFonts:
-          - JetBrainsMono-Regular.ttf
-          - JetBrainsMono-Medium.ttf
-          - JetBrainsMono-Bold.ttf
-          - SpaceGrotesk-Light.ttf
-          - SpaceGrotesk-Regular.ttf
+          - Geist.ttf
+          - GeistMono.ttf
+          - Doto.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSerif-Regular.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   AnotaTests:

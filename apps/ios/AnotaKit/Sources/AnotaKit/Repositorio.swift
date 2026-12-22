@@ -113,6 +113,23 @@ public struct Repositorio: Sendable {
     }
 
     @discardableResult
+    public func agendar(_ id: String, dueAt: String?) async throws -> Tarefa {
+        try await alterar(id) { t in
+            t.dueAt = dueAt
+            t.pinned = false
+        }
+    }
+
+    @discardableResult
+    public func repetir(_ id: String, _ regra: String?) async throws -> Tarefa {
+        try await alterar(id) { t in
+            t.recurrence = regra
+            t.seriesId = regra == nil ? nil : (t.seriesId ?? t.id)
+            t.seriesIdx = regra == nil ? nil : (t.seriesIdx ?? 0)
+        }
+    }
+
+    @discardableResult
     public func editar(_ id: String, titulo: String? = nil, notas: String? = nil) async throws -> Tarefa {
         try await alterar(id) { t in
             if let titulo, !titulo.trimmingCharacters(in: .whitespaces).isEmpty { t.title = titulo }

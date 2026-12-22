@@ -158,7 +158,7 @@ export function criarEstrela(raiz: HTMLElement, { entrada = true, balanco = true
   brilho.setAttribute("fill", "#fff");
   const halo = document.createElementNS(NS, "circle");
   halo.setAttribute("r", ".09");
-  halo.setAttribute("fill", "rgba(255,90,31,.45)");
+  halo.setAttribute("fill", "rgba(245,16,63,.45)");
   faiscaIn.append(halo, brilho);
   faiscaIn.style.cssText = "transform-box: fill-box; transform-origin: center; opacity: 0";
   faisca.append(faiscaIn);

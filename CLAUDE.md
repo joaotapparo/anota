@@ -40,6 +40,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Decisões do usuário: Dinheiro fica para depois do iOS; o deploy do web leva junto o schema 3 e o iPhone fica sem sync até o iOS ganhar a migração v3.
 - `src/auth.test.ts` do servidor às vezes estoura os 5 s quando roda junto com os outros arquivos; sozinho passa.
 
+## iOS r12 e cor cereja (22/12/2026)
+- Mockup aprovado em `design/r12/ios/` (oito telas). A cor oficial passou a ser o cereja `#f5103f`, no web (`--sinal` em `sprawl.css`) e no iOS (`Tema.swift`, paleta única). O seletor de cores do mockup só aparece com `?cores`.
+- iOS: quatro abas (Hoje, Tarefas, Corpo, Dinheiro); Inbox e Áreas são vistas de Tarefas; Ajustes abrem pelo sino do Hoje. Fontes Geist, Geist Mono, Doto e Instrument Serif (OFL) em `App/Fontes`.
+- Água: botão "+250" na faixa e toque na faixa abre o detalhe (o mockup dizia segurar).
+- As telas das abas recebem o `Painel` do `Console` por parâmetro: lendo `loja.painel` dentro delas, a aba Tarefas às vezes deixava de redesenhar depois de uma captura.
+- Testes de interface: o iOS mostra "Salvar senha?" depois do login; o teste offline o dispensa pelo springboard.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 12 · iPhone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/ios/ios.css">
+<link rel="stylesheet" href="ios.css">
+</head>
+<body class="grao">
+<header class="cab12">
+  <p class="mono">anota · ios · rodada 12</p>
+  <h1 class="linha"><span>O resto do <em>bolso.</em></span></h1>
+  <p class="mono cab-dica">as oito telas que faltavam, no material da r11 · tudo conversa: tocar numa tarefa abre a ficha ao lado, triar na inbox muda as áreas, + abre a captura</p>
+  <nav class="mono cab-links"><a href="../../r11/ios/">r11 · hoje, água e dinheiro ↗</a></nav>
+</header>
+
+<main class="mesa12" id="mesa">
+
+  <!-- 1 · TAREFAS -->
+  <figure class="aparelho" style="--i:0">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="t1">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="topo12">
+          <div><span class="mono" id="t1Kicker">tarefas · hoje</span><b id="t1Titulo">Hoje</b></div>
+          <div class="t1-num"><b id="t1Num">6</b><span class="mono">abertas</span></div>
+        </div>
+        <div class="vistas" id="t1Vistas"></div>
+        <div class="t1-lista" id="t1Lista"></div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" id="t1Mais" aria-label="anotar">+</button>
+        </nav>
+        <div class="folha-captura console" id="t1Captura">
+          <span class="mono">anota ›</span>
+          <p id="t1Digita"></p>
+          <div class="mono f1-chips" id="t1Leitura"><span class="chip">amanhã · 09:00</span><span>vai para a inbox</span></div>
+          <div class="teclado"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="torrada console" id="t1Torrada"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+      </div>
+    </div>
+    <figcaption class="mono">01 · tarefas · arraste → conclui, ← adia</figcaption>
+  </figure>
+
+  <!-- 2 · FICHA DA TAREFA -->
+  <figure class="aparelho" style="--i:1">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="t2">
+        <i class="ilha"></i>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="t2-fundo" id="t2Fundo"></div>
+        <div class="folha12" id="t2Folha">
+          <i class="pega"></i>
+          <div class="t2-cab"><span class="mono" id="t2Onde">trabalho · hoje 14:00</span><span class="mono t2-id" id="t2Id">#t3</span></div>
+          <h2 class="t2-titulo" id="t2Titulo" contenteditable="true" spellcheck="false">Fechar proposta da consultoria</h2>
+          <div class="t2-nota" id="t2Nota"></div>
+          <div class="campo12"><span class="mono">quando</span>
+            <div class="chips12" id="t2Quando"></div>
+          </div>
+          <div class="cal12" id="t2Cal"></div>
+          <div class="campo12"><span class="mono">onde</span><div class="chips12" id="t2Area"></div></div>
+          <div class="campo12"><span class="mono">repete</span><div class="seg12" id="t2Repete"></div></div>
+          <div class="campo12 linha12"><span class="mono">fixar</span><button class="interruptor" id="t2Fixar" aria-pressed="false"><i></i></button></div>
+          <div class="t2-acoes"><button class="pilula12 cheia" id="t2Concluir"><span>Concluir</span></button><button class="pilula12" id="t2Adiar">Adiar → amanhã</button></div>
+          <div class="mono t2-pe"><span>criada 18/12</span><span><button>duplicar</button><button class="perigo">excluir</button></span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">02 · ficha da tarefa · toque numa tarefa à esquerda</figcaption>
+  </figure>
+
+  <!-- 3 · INBOX -->
+  <figure class="aparelho" style="--i:2">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="t3">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="topo12">
+          <div><span class="mono">tarefas · inbox</span><b>Triagem</b></div>
+          <div class="t1-num"><b id="t3Num">5</b><span class="mono">sem área</span></div>
+        </div>
+        <p class="t3-dica">Um toque no código manda a tarefa para a área. <em>Zerar a inbox</em> é o objetivo.</p>
+        <div class="t3-lista" id="t3Lista"></div>
+        <div class="t3-zero" id="t3Zero"><b>00</b><span>inbox zerada.</span></div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" aria-label="anotar">+</button>
+        </nav>
+        <div class="torrada console" id="t3Torrada"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+      </div>
+    </div>
+    <figcaption class="mono">03 · inbox · triagem por código</figcaption>
+  </figure>
+
+  <!-- 4 · ÁREAS -->
+  <figure class="aparelho" style="--i:3">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="t4">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="topo12">
+          <div><span class="mono">tarefas · áreas</span><b>Onde está tudo</b></div>
+        </div>
+        <div class="t4-grade" id="t4Grade"></div>
+        <div class="t4-projeto console" id="t4Projeto"></div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" aria-label="anotar">+</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption class="mono">04 · áreas e projetos · toque abre a vista em 01</figcaption>
+  </figure>
+
+  <!-- 5 · CORPO -->
+  <figure class="aparelho" style="--i:4">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="t5">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="topo12">
+          <div><span class="mono" id="t5Kicker">corpo · domingo</span><b>Corpo</b></div>
+          <button class="bolha" aria-label="histórico"><svg viewBox="0 0 20 20"><path d="M4 15V9M8 15V5M12 15v-4M16 15V7"/></svg></button>
+        </div>
+        <button class="t5-agua" id="t5Agua">
+          <canvas id="t5Onda"></canvas>
+          <span class="t5-agua-txt"><span class="mono">água</span><b id="t5Litros">1,25</b><small id="t5Meta">de 2,00 l</small></span>
+          <span class="t5-gota" id="t5Gota">+250</span>
+        </button>
+        <div class="t5-semana" id="t5Semana"></div>
+        <div class="t5-sec"><b>Hábitos</b><span class="mono" id="t5Feitos">0/4 hoje</span></div>
+        <div class="t5-lista" id="t5Lista"></div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" aria-label="anotar">+</button>
+        </nav>
+      </div>
+    </div>
+    <figcaption class="mono">05 · corpo · água em cima, hábitos embaixo</figcaption>
+  </figure>
+
+  <!-- 6 · FICHA DO HÁBITO -->
+  <figure class="aparelho" style="--i:5">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="t6">
+        <i class="ilha"></i>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="t6-serie"><b id="t6Serie">12</b><span class="mono">dias seguidos</span></div>
+        <div class="folha12 baixa" id="t6Folha">
+          <i class="pega"></i>
+          <div class="t2-cab"><span class="mono" id="t6Freq">todo dia · pessoal</span><span class="mono t2-id">hábito</span></div>
+          <h2 class="t2-titulo" id="t6Titulo" contenteditable="true" spellcheck="false">meditar 10 min</h2>
+          <div class="campo12"><span class="mono">frequência</span><div class="seg12" id="t6Tipo"></div></div>
+          <div class="t6-dias" id="t6Dias"></div>
+          <div class="t6-intervalo" id="t6Intervalo"><span>a cada</span><button data-passo="-1">−</button><b id="t6N">2</b><button data-passo="1">+</button><span>dias</span></div>
+          <div class="campo12"><span class="mono">onde</span><div class="chips12" id="t6Area"></div></div>
+          <div class="campo12 coluna"><span class="mono">últimas 10 semanas</span><div class="t6-mapa" id="t6Mapa"></div></div>
+          <div class="mono t2-pe"><span>criado 02/11</span><span><button>arquivar</button><button class="perigo">excluir</button></span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">06 · ficha do hábito · toque num hábito em 05</figcaption>
+  </figure>
+
+  <!-- 7 · AJUSTES -->
+  <figure class="aparelho" style="--i:6">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="t7">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="t7-nav"><button aria-label="voltar">←</button><b>Ajustes</b><span></span></div>
+        <div class="t7-sync console" id="t7Sync">
+          <div class="t7-sync-topo"><span class="mono"><i class="t7-led"></i><span id="t7Estado">sincronizado</span></span><button class="mono" id="t7Agora">sincronizar</button></div>
+          <div class="t7-sync-num"><b id="t7Ha">há 12 s</b><span class="mono">00 na fila · são paulo · −03:00</span></div>
+          <div class="t7-barras" id="t7Barras"></div>
+        </div>
+        <div class="t7-grupo">
+          <span class="mono">lembretes</span>
+          <div class="t7-item"><span><b>Resumo das 9h</b><small>o que vence hoje, numa notificação</small></span><button class="interruptor ligado" aria-pressed="true"><i></i></button></div>
+          <div class="t7-item"><span><b>No horário</b><small>avisa na hora de cada tarefa com hora</small></span><button class="interruptor ligado" aria-pressed="true"><i></i></button></div>
+        </div>
+        <div class="t7-grupo">
+          <span class="mono">conta</span>
+          <div class="t7-item"><span><b>Servidor</b><small class="mono">anota.joaotapparo.workers.dev</small></span><span class="mono t7-ok">ok</span></div>
+          <div class="t7-item"><span><b>Token</b><small class="mono">guardado no keychain</small></span><button class="mini-pilula">trocar</button></div>
+        </div>
+        <button class="t7-sair">Sair deste iPhone</button>
+        <div class="t7-assina"><span class="t7-estrela" id="t7Estrela"></span><span class="mono">anota 1.0 · rodada 12</span></div>
+      </div>
+    </div>
+    <figcaption class="mono">07 · ajustes · pelo sino do hoje</figcaption>
+  </figure>
+
+  <!-- 8 · ACESSO -->
+  <figure class="aparelho" style="--i:7">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="t8">
+        <i class="ilha"></i>
+        <canvas class="t8-ruido" id="t8Ruido"></canvas>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="t8-marca"><span class="t8-estrela" id="t8Estrela"></span><strong>ANOTA</strong><em>o canal do seu dia</em></div>
+        <form class="t8-form console" id="t8Form">
+          <label class="mono">servidor<input id="t8Url" value="anota.joaotapparo.workers.dev" spellcheck="false"></label>
+          <label class="mono">token<input id="t8Token" type="password" placeholder="cole o token" spellcheck="false"></label>
+          <p class="mono t8-erro" id="t8Erro" role="alert"></p>
+          <button class="pilula12 cheia laranja" id="t8Entrar"><span>Entrar</span></button>
+        </form>
+        <p class="mono t8-pe">o token fica só no keychain deste iPhone</p>
+      </div>
+    </div>
+    <figcaption class="mono">08 · acesso · tente “errado”, depois qualquer outro</figcaption>
+  </figure>
+</main>
+
+<div class="lab"><span>Rodada 12 · iPhone</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../../r11/dados.js"></script>
+<script src="../../r11/marca.js"></script>
+<script src="../../r11/base.js"></script>
+<script src="ios.js"></script>
+</body>
+</html>

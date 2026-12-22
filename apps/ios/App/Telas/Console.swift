@@ -6,12 +6,11 @@ struct Raiz: View {
 
     var body: some View {
         ZStack {
-            loja.paleta.fundo.ignoresSafeArea()
-            Grade()
+            (loja.conexao == nil ? Color.hex(0x0B0B0B) : loja.paleta.fundo).ignoresSafeArea()
             if loja.conexao == nil { AcessoTela().transition(.opacity) } else { Console().transition(.opacity) }
         }
         .environment(\.paleta, loja.paleta)
-        .preferredColorScheme(loja.paleta.escura ? .dark : .light)
+        .preferredColorScheme(loja.conexao == nil ? .dark : .light)
         .tint(loja.paleta.acento)
         .animation(.smooth, value: loja.conexao == nil)
     }
@@ -29,34 +28,49 @@ struct Console: View {
                     Vitrine()
                 } else {
                     switch loja.aba {
-                    case .hoje: HojeTela()
-                    case .habitos: HabitosTela()
-                    case .inbox: InboxTela()
-                    case .areas: AreasTela()
-                    case .ajustes: AjustesTela()
+                    case .hoje: HojeTela(painel: loja.painel)
+                    case .tarefas: TarefasTela(painel: loja.painel, v: loja.vista)
+                    case .corpo: CorpoTela(painel: loja.painel)
+                    case .dinheiro: DinheiroTela()
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .transition(.opacity.combined(with: .offset(y: 8)))
             .id(loja.aba)
+            .ignoresSafeArea(.keyboard)
+
+            if loja.capturando {
+                Color.black.opacity(0.18).ignoresSafeArea()
+                    .onTapGesture { withAnimation(.spring(duration: 0.45)) { loja.capturando = false } }
+                    .transition(.opacity)
+            }
 
             VStack(spacing: 10) {
-                if let aviso = loja.aviso { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                if loja.aba == .hoje || loja.aba == .habitos || loja.aba == .inbox { CapturaBarra(habitos: loja.aba == .habitos) }
+                if let aviso = loja.aviso, !loja.capturando { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                if loja.capturando { CapturaFolha(habitos: loja.aba == .corpo).transition(.opacity.combined(with: .offset(y: 24))) }
                 BarraAbas()
             }
-            .background(alignment: .bottom) {
-                LinearGradient(colors: [p.fundo.opacity(0), p.fundo], startPoint: .top, endPoint: .init(x: 0.5, y: 0.25)).ignoresSafeArea()
-            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 4)
         }
         .sheet(item: Binding(get: { loja.habito(loja.focoHabito) }, set: { loja.focoHabito = $0?.id })) { h in
-            FocoHabito(h: h).environment(loja).environment(\.paleta, p).presentationBackground(p.fundo).presentationDragIndicator(.visible)
+            FichaHabito(h: h).environment(loja).environment(\.paleta, p)
+                .presentationBackground(Color.hex(0x0B0B0B)).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
+        .sheet(item: Binding(get: { loja.tarefa(loja.foco) }, set: { loja.foco = $0?.id })) { t in
+            FichaTarefa(t: t).environment(loja).environment(\.paleta, p)
+                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
+        .sheet(isPresented: $loja.ajustes) {
+            AjustesTela().environment(loja).environment(\.paleta, p)
+                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
+        .sheet(isPresented: $loja.aguaAberta) {
+            AguaTela().environment(loja).environment(\.paleta, p)
+                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
         }
         .animation(.smooth(duration: 0.3), value: loja.aba)
-        .sheet(item: Binding(get: { loja.tarefa(loja.foco) }, set: { loja.foco = $0?.id })) { t in
-            FocoTela(t: t).environment(loja).environment(\.paleta, p).presentationBackground(p.fundo).presentationDragIndicator(.visible)
-        }
     }
 }
 
@@ -66,41 +80,60 @@ struct BarraAbas: View {
     @Namespace private var barra
 
     var body: some View {
-        HStack(spacing: 0) {
-            item(.hoje, "hoje", "calendar")
-            item(.habitos, "corpo", "drop", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
-            item(.inbox, "inbox", "tray", bolha: loja.painel.inbox.count)
-            item(.areas, "áreas", "square.grid.2x2")
-            item(.ajustes, "ajustes", "slider.horizontal.3")
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                item(.hoje, "Hoje", "house")
+                item(.tarefas, "Tarefas", "checkmark", bolha: loja.painel.inbox.count, bolhaId: "bolha-inbox")
+                item(.corpo, "Corpo", "drop", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
+                item(.dinheiro, "Dinheiro", "circle")
+            }
+            .padding(6)
+            .frame(height: 70)
+            .console()
+
+            Button {
+                withAnimation(.spring(duration: 0.5, bounce: 0.3)) { loja.capturando.toggle() }
+            } label: {
+                Text("+").font(Fonte.sans(36, .light)).foregroundStyle(p.noAcento)
+                    .frame(width: 66, height: 66)
+                    .background(p.acento, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: p.acento.opacity(0.55), radius: 14, y: 10)
+                    .rotationEffect(.degrees(loja.capturando ? 45 : 0))
+            }
+            .buttonStyle(Mola(escala: 0.9))
+            .accessibilityLabel(loja.capturando ? "Fechar captura" : (loja.aba == .corpo ? "Novo hábito" : "Anotar"))
+            .accessibilityIdentifier("anotar")
         }
-        .frame(height: 52)
-        .overlay(alignment: .top) { Rectangle().fill(p.linha).frame(height: 1) }
-        .background(p.fundo)
     }
 
-    private func item(_ aba: Aba, _ rotulo: String, _ icone: String, bolha: Int = 0, bolhaId: String = "bolha-inbox") -> some View {
+    private func item(_ aba: Aba, _ rotulo: String, _ icone: String, bolha: Int = 0, bolhaId: String = "") -> some View {
         let ativa = loja.aba == aba
-        return Button { loja.aba = aba } label: {
-            VStack(spacing: 5) {
-                Image(systemName: icone).font(.system(size: 16, weight: .regular))
+        return Button {
+            loja.capturando = false
+            loja.aba = aba
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: icone).font(.system(size: 17, weight: .regular))
                     .overlay(alignment: .topTrailing) {
                         if bolha > 0 {
                             Text(String(format: "%02d", bolha)).font(Fonte.mono(8.5, .bold)).foregroundStyle(p.noAcento)
-                                .padding(.horizontal, 3).frame(minWidth: 16, minHeight: 14).background(p.acento).offset(x: 14, y: -7)
+                                .fixedSize()
+                                .padding(.horizontal, 4).frame(minHeight: 14).background(p.acento, in: Capsule())
+                                .offset(x: 14, y: -6)
                                 .contentTransition(.numericText()).accessibilityIdentifier(bolhaId)
                         }
                     }
-                Text(rotulo).rotulo(p, cor: ativa ? p.texto : p.dim, tamanho: 9.5)
+                Text(rotulo).font(Fonte.sans(10.5))
             }
+            .foregroundStyle(ativa ? Color.hex(0x111111) : p.claroConsole)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) {
-                if ativa { Rectangle().fill(p.acento).frame(width: 44, height: 2).matchedGeometryEffect(id: "barra", in: barra) }
+            .background {
+                if ativa { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(p.claroConsole).matchedGeometryEffect(id: "aba", in: barra) }
             }
-            .foregroundStyle(ativa ? p.texto : p.dim)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .animation(.spring(duration: 0.4), value: loja.aba)
+        .buttonStyle(Mola())
+        .animation(.spring(duration: 0.45, bounce: 0.25), value: loja.aba)
         .accessibilityLabel(rotulo)
         .accessibilityIdentifier("aba-\(aba.rawValue)")
         .accessibilityAddTraits(ativa ? .isSelected : [])
@@ -114,19 +147,19 @@ struct AvisoBarra: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(aviso.sinal).font(Fonte.mono(12, .bold)).foregroundStyle(p.acento)
-            Text(aviso.texto).font(Fonte.mono(11, .medium)).tracking(0.9).textCase(.uppercase).foregroundStyle(p.fundo)
-            Spacer()
+            Circle().fill(p.acento).frame(width: 7, height: 7)
+            Text(aviso.texto).font(Fonte.mono(11.5, .medium)).textCase(.uppercase).lineLimit(1)
+            Spacer(minLength: 4)
             if let desfazer = aviso.desfazer {
                 Button("desfazer") { desfazer(); loja.aviso = nil }
-                    .font(Fonte.mono(10, .medium)).tracking(1).textCase(.uppercase).foregroundStyle(p.fundo)
-                    .padding(.horizontal, 12).frame(height: 32).overlay(Rectangle().stroke(p.fundo))
+                    .font(Fonte.mono(11.5, .medium)).foregroundStyle(Color.hex(0x111111))
+                    .padding(.horizontal, 12).frame(height: 34)
+                    .background(p.claroConsole, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityIdentifier("desfazer")
             }
         }
-        .padding(.leading, 14).padding(.trailing, 6).frame(height: 44)
-        .background(p.texto)
-        .padding(.horizontal, 14)
+        .padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 46)
+        .console(14)
         .task(id: aviso.id) {
             try? await Task.sleep(for: .seconds(4))
             if loja.aviso?.id == aviso.id { withAnimation(.smooth) { loja.aviso = nil } }
@@ -134,79 +167,78 @@ struct AvisoBarra: View {
     }
 }
 
-struct CapturaBarra: View {
+struct CapturaFolha: View {
     @Environment(Loja.self) private var loja
     @Environment(\.paleta) private var p
     var habitos = false
     @State private var texto = ""
-    @State private var confirmacao: String?
-    @State private var ok = false
     @FocusState private var focado: Bool
 
     var body: some View {
         let c = texto.isEmpty || habitos ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
-        HStack(spacing: 10) {
-            Text(">").font(Fonte.mono(14, .bold)).foregroundStyle(p.acento)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(habitos ? "novo hábito ›" : "anota ›").font(Fonte.mono(11, .medium)).foregroundStyle(p.acento)
             ZStack(alignment: .leading) {
-                Text(espelho(c)).font(Fonte.mono(14, .medium)).lineLimit(1).allowsHitTesting(false)
-                TextField("", text: $texto, prompt: Text(habitos ? "novo hábito" : "anota \"…\"").foregroundStyle(p.dim))
-                    .font(Fonte.mono(14, .medium)).foregroundStyle(.clear).tint(p.acento)
-                    .focused($focado).submitLabel(.done).autocorrectionDisabled()
-                    .onSubmit { enviar() }
-                    .onChange(of: texto) { confirmacao = nil }
+                Text(espelho(c)).font(Fonte.sans(22)).tracking(-0.4).lineLimit(2).allowsHitTesting(false)
+                TextField("", text: $texto, prompt: Text(habitos ? "meditar 10 min" : "ligar para o síndico amanhã 9h").foregroundStyle(Color.white.opacity(0.3)), axis: .vertical)
+                    .font(Fonte.sans(22)).tracking(-0.4).foregroundStyle(.clear).tint(p.acento)
+                    .lineLimit(1...2)
+                    .focused($focado).submitLabel(.done).autocorrectionDisabled().textContentType(nil)
+                    .onChange(of: texto) { _, novo in if novo.contains("\n") { texto = novo.replacingOccurrences(of: "\n", with: ""); enviar() } }
                     .accessibilityIdentifier("captura")
                     .accessibilityLabel(habitos ? "Criar hábito" : "Capturar tarefa")
             }
-            if let rotulo = confirmacao ?? c.flatMap(rotuloData) {
-                Text(rotulo).font(Fonte.mono(9.5, .bold)).tracking(1.1).textCase(.uppercase)
-                    .foregroundStyle(confirmacao == nil ? p.acento : p.ok).lineLimit(1).fixedSize()
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityIdentifier("captura-leitura")
+            HStack(spacing: 8) {
+                if let r = c.flatMap(rotuloData) {
+                    Text(r).font(Fonte.mono(10, .medium)).textCase(.uppercase).foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 3).background(p.acento, in: RoundedRectangle(cornerRadius: 5))
+                        .accessibilityIdentifier("captura-leitura")
+                }
+                Text(destino(c)).font(Fonte.mono(10, .medium)).textCase(.uppercase).foregroundStyle(Color.hex(0xA9A8A2))
+                Spacer()
             }
+            .animation(.smooth(duration: 0.25), value: c?.dueAt)
         }
-        .padding(.horizontal, 14).frame(height: 50)
-        .background(p.painel)
-        .overlay(Rectangle().stroke(focado ? p.acento : p.linha2))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(ok ? p.ok : p.acento).frame(height: 2).scaleEffect(x: focado || ok ? 1 : 0, anchor: .leading)
-                .animation(.smooth(duration: 0.5), value: focado)
-        }
-        .padding(.horizontal, 14)
-        .animation(.smooth(duration: 0.25), value: confirmacao)
-        .sensoryFeedback(.success, trigger: ok) { _, novo in novo }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .console()
+        .onAppear { focado = true }
     }
 
     private func espelho(_ c: Captura?) -> AttributedString {
         var a = AttributedString(texto)
-        a.foregroundColor = p.texto
+        a.foregroundColor = Color.hex(0xF1F0EC)
         guard let r = c?.expressao, let faixa = Range(r, in: texto), let inicio = AttributedString.Index(faixa.lowerBound, within: a),
               let fim = AttributedString.Index(faixa.upperBound, within: a) else { return a }
-        a[inicio..<fim].backgroundColor = p.acento
-        a[inicio..<fim].foregroundColor = p.noAcento
+        a[inicio..<fim].foregroundColor = p.acento
         return a
     }
 
     private func rotuloData(_ c: Captura) -> String? {
-        c.dueAt == nil ? nil : quando(dueAt: c.dueAt, pinned: false)
+        c.dueAt.map { quando(dueAt: $0, pinned: false) }
+    }
+
+    private func destino(_ c: Captura?) -> String {
+        if habitos { return "todo dia · edite na ficha" }
+        guard let c else { return "enter para anotar" }
+        return c.inbox ? "vai para a inbox" : "entra no seu hoje"
     }
 
     private func enviar() {
         let bruto = texto.trimmingCharacters(in: .whitespaces)
-        guard !bruto.isEmpty else { focado = false; return }
+        guard !bruto.isEmpty else { return }
         Task {
             if habitos {
                 guard await loja.criarHabito(bruto) else { return }
-                texto = ""
-                confirmacao = "✓ hábito"
+                loja.avisar("✓", "hábito criado")
             } else {
                 guard let t = await loja.capturar(bruto) else { return }
-                texto = ""
-                confirmacao = t.inbox ? "✓ inbox" : "✓ hoje\(horaLocal(t.dueAt).map { " · \($0)" } ?? "")"
+                loja.avisar("✓", t.inbox ? "capturada · inbox" : "capturada · hoje\(horaLocal(t.dueAt).map { " · \($0)" } ?? "")")
             }
-            ok = true
-            focado = true
-            try? await Task.sleep(for: .milliseconds(700))
-            ok = false
+            texto = ""
+            focado = false
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(.spring(duration: 0.45, bounce: 0.2)) { loja.capturando = false }
         }
     }
 }

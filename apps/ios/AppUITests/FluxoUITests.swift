@@ -17,6 +17,10 @@ final class FluxoUITests: XCTestCase {
 
     private func capturar(_ app: XCUIApplication, _ texto: String) {
         let campo = app.textFields["captura"]
+        if !campo.exists {
+            XCTAssertTrue(app.buttons["anotar"].waitForExistence(timeout: 10))
+            app.buttons["anotar"].tap()
+        }
         XCTAssertTrue(campo.waitForExistence(timeout: 10))
         for _ in 0..<3 {
             campo.tap()
@@ -24,10 +28,11 @@ final class FluxoUITests: XCTestCase {
             if XCTWaiter().wait(for: [foco], timeout: 3) == .completed { break }
         }
         campo.typeText(texto + "\n")
+        esperar(campo, "exists == false", 5)
     }
 
     private func trazer(_ app: XCUIApplication, _ elemento: XCUIElement) {
-        let limite = app.textFields["captura"].frame.minY - 12
+        let limite = app.buttons["anotar"].frame.minY - 12
         for _ in 0..<6 where elemento.frame.maxY > limite {
             app.swipeUp(velocity: .slow)
         }
@@ -67,11 +72,12 @@ final class FluxoUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["bolha-inbox"].label, "01")
         esperar(app.descendants(matching: .any)["sync"].firstMatch, "label CONTAINS[c] 'offline'")
 
-        app.buttons["aba-ajustes"].tap()
-        XCTAssertEqual(app.staticTexts["fila"].label, "02")
+        app.buttons["abrir-ajustes"].tap()
+        let filaOffline = app.staticTexts["fila"]
+        XCTAssertTrue(filaOffline.waitForExistence(timeout: 5))
+        XCTAssertEqual(filaOffline.label, "02")
         let sair = app.buttons["sair"]
-        let abas = app.buttons["aba-ajustes"]
-        for _ in 0..<6 where !(sair.isHittable && sair.frame.maxY < abas.frame.minY - 8) { app.swipeUp() }
+        for _ in 0..<6 where !sair.isHittable { app.swipeUp() }
         sair.tap()
 
         let url = app.textFields["acesso-url"]
@@ -81,9 +87,16 @@ final class FluxoUITests: XCTestCase {
         app.secureTextFields["acesso-token"].tap()
         app.secureTextFields["acesso-token"].typeText(token)
         app.buttons["acesso-entrar"].tap()
-
+        let ajustes = app.buttons["abrir-ajustes"]
+        XCTAssertTrue(ajustes.waitForExistence(timeout: 10))
         let fila = app.staticTexts["fila"]
-        XCTAssertTrue(fila.waitForExistence(timeout: 10))
+        let sistema = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<8 where !fila.exists {
+            for agoraNao in [app.buttons["Not Now"], sistema.buttons["Not Now"]] where agoraNao.exists { agoraNao.tap() }
+            if ajustes.isHittable { ajustes.tap() }
+            _ = fila.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(fila.exists)
         esperar(fila, "label == '00'")
 
         let pedido = URLRequest(url: URL(string: "\(servidor)/v1/sync")!).comToken(token)
@@ -107,9 +120,9 @@ final class FluxoUITests: XCTestCase {
     }
 
     func testHabitoCriarMarcarEDesmarcar() {
-        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "habitos"])
-        XCTAssertTrue(app.buttons["aba-habitos"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["aba-habitos"].isSelected)
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "corpo"])
+        XCTAssertTrue(app.buttons["aba-corpo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["aba-corpo"].isSelected)
         XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/0")
 
         capturar(app, "meditar")
@@ -132,12 +145,16 @@ final class FluxoUITests: XCTestCase {
     }
 
     func testAguaBeberApagarEMeta() {
-        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "habitos"])
-        let total = app.staticTexts["agua-total"]
-        XCTAssertTrue(total.waitForExistence(timeout: 10))
-        let antes = total.label
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "corpo"])
+        let faixa = app.staticTexts["agua-total"]
+        XCTAssertTrue(faixa.waitForExistence(timeout: 10))
+        let antes = faixa.label
         app.buttons["agua-beber"].tap()
-        esperar(total, "label != '\(antes)'")
+        esperar(faixa, "label != '\(antes)'")
+        app.buttons["agua-detalhe"].tap()
+        let total = app.staticTexts["agua-total-detalhe"]
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertEqual(total.label, faixa.label)
         let depois = total.label
         app.buttons["Beber 500 ml"].tap()
         esperar(total, "label != '\(depois)'")
@@ -147,6 +164,83 @@ final class FluxoUITests: XCTestCase {
         XCTAssertTrue(gole.waitForExistence(timeout: 5))
         gole.tap()
         esperar(total, "label == '\(depois)'")
+    }
+
+    func testFichaMudaDataRepeteEMove() {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas"])
+        capturar(app, "pagar conta hoje 15h")
+        let titulo = app.staticTexts["pagar conta"]
+        XCTAssertTrue(titulo.waitForExistence(timeout: 10))
+        titulo.tap()
+
+        let semanal = app.buttons["repete-semanal"]
+        XCTAssertTrue(semanal.waitForExistence(timeout: 5))
+        semanal.tap()
+        esperar(semanal, "isSelected == true", 5)
+        let fixar = app.switches["foco-fixar"]
+        fixar.tap()
+        esperar(fixar, "value == '1'", 5)
+        app.buttons["onde-inbox"].tap()
+        esperar(app.buttons["onde-inbox"], "isSelected == true", 5)
+        app.buttons["quando-amanhã"].tap()
+        esperar(app.buttons["quando-amanhã"], "isSelected == true", 5)
+        esperar(fixar, "value == '0'", 5)
+        app.swipeDown(velocity: .fast)
+
+        esperar(app.buttons["Concluir pagar conta"], "exists == false", 5)
+        app.buttons["vista-Inbox"].tap()
+        XCTAssertTrue(app.staticTexts["pagar conta"].waitForExistence(timeout: 5))
+    }
+
+    func testZGaleria() throws {
+        guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { throw XCTSkip("defina ANOTA_FOTOS para gravar as telas") }
+        let app = abrir(["-anota-url", servidor, "-anota-token", token])
+        func foto(_ nome: String) {
+            Thread.sleep(forTimeInterval: 1.2)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: pasta).appendingPathComponent("\(nome).png"))
+        }
+        for texto in ["pagar conta hoje 15h", "responder review do PR hoje 10h", "comprar café amanhã", "ler artigo sobre GRDB", "ligar para o síndico"] { capturar(app, texto) }
+        app.buttons["Concluir responder review do PR"].tap()
+        foto("01-hoje")
+        app.buttons["anotar"].tap()
+        let campo = app.textFields["captura"]
+        XCTAssertTrue(campo.waitForExistence(timeout: 5))
+        campo.typeText("regar plantas amanhã 9h")
+        foto("02-captura")
+        app.buttons["anotar"].tap()
+        app.buttons["aba-tarefas"].tap()
+        foto("03-tarefas")
+        app.staticTexts["pagar conta"].firstMatch.tap()
+        foto("04-ficha")
+        app.buttons["quando-calendario"].tap()
+        foto("05-calendario")
+        app.swipeDown(velocity: .fast)
+        app.buttons["vista-Inbox"].tap()
+        foto("06-inbox")
+        app.buttons["vista-Áreas"].tap()
+        foto("07-areas")
+        app.buttons["aba-corpo"].tap()
+        for texto in ["meditar 10 min", "lavar louça"] { capturar(app, texto) }
+        app.buttons["agua-beber"].tap()
+        app.buttons["agua-beber"].tap()
+        app.buttons["habito-caixa"].firstMatch.tap()
+        foto("08-corpo")
+        app.staticTexts["meditar 10 min"].firstMatch.tap()
+        foto("09-ficha-habito")
+        app.swipeDown(velocity: .fast)
+        app.buttons["agua-detalhe"].tap()
+        foto("10-agua")
+        app.swipeDown(velocity: .fast)
+        app.buttons["aba-dinheiro"].tap()
+        foto("11-dinheiro")
+        app.buttons["aba-hoje"].tap()
+        app.buttons["abrir-ajustes"].tap()
+        foto("12-ajustes")
+        let sair = app.buttons["sair"]
+        for _ in 0..<4 where !sair.isHittable { app.swipeUp() }
+        sair.tap()
+        XCTAssertTrue(app.textFields["acesso-url"].waitForExistence(timeout: 5))
+        foto("13-acesso")
     }
 
     private func sincrono(_ pedido: URLRequest) -> (Data, URLResponse)? {

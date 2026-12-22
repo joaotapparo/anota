@@ -24,7 +24,13 @@ struct Aviso: Identifiable {
 }
 
 enum Aba: String, CaseIterable {
-    case hoje, habitos, inbox, areas, ajustes
+    case hoje, tarefas, corpo, dinheiro
+}
+
+enum Vista: Hashable {
+    case hoje, inbox, areas
+    case area(String)
+    case projeto(String)
 }
 
 @MainActor
@@ -34,10 +40,14 @@ final class Loja {
     private(set) var sync: EstadoSync = .nunca
     private(set) var conexao: Conexao?
     var aba: Aba = .hoje
+    var vista: Vista = .hoje
+    var ajustes = false
+    var capturando = false
+    var aguaAberta = false
     var foco: Tarefa.ID?
     var focoHabito: Habito.ID?
     var aviso: Aviso?
-    var paleta: Paleta
+    let paleta: Paleta
     var ilha: String?
     let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
     var resumoDiario: Bool { didSet { UserDefaults.standard.set(resumoDiario, forKey: "anota.resumo"); aoMudarLembretes() } }
@@ -71,7 +81,7 @@ final class Loja {
         try? Compartilhado.migrarBancoAntigo(de: pasta.appending(path: "anota.sqlite"), para: Compartilhado.caminhoBanco)
         banco = (try? Compartilhado.banco()) ?? (try! Banco.emMemoria())
         repo = Repositorio(banco: banco)
-        paleta = Paleta.com(id: UserDefaults.standard.string(forKey: "anota.paleta") ?? Paleta.padrao.id)
+        paleta = Paleta.padrao
         resumoDiario = UserDefaults.standard.object(forKey: "anota.resumo") as? Bool ?? true
         noHorario = UserDefaults.standard.object(forKey: "anota.no-horario") as? Bool ?? true
         let lida = Loja.lerConexao()
@@ -116,17 +126,21 @@ final class Loja {
         caixaConexao.valor = nil
         conexao = nil
         sync = .nunca
-    }
-
-    func trocarPaleta(_ p: Paleta) {
-        withAnimation(.easeInOut(duration: 0.35)) { paleta = p }
-        UserDefaults.standard.set(p.id, forKey: "anota.paleta")
-        Compartilhado.preferencias.set(p.id, forKey: "anota.paleta")
-        WidgetCenter.shared.reloadAllTimelines()
+        ajustes = false
+        aguaAberta = false
+        capturando = false
+        foco = nil
+        focoHabito = nil
     }
 
     func abrir(_ url: URL) {
-        if let a = Aba(rawValue: url.host() ?? "") { foco = nil; aba = a }
+        foco = nil
+        switch url.host() ?? "" {
+        case "inbox": aba = .tarefas; vista = .inbox
+        case "habitos", "corpo": aba = .corpo
+        case "tarefas": aba = .tarefas
+        default: aba = .hoje
+        }
     }
 
     private func aoMudarLembretes() {
@@ -370,6 +384,22 @@ final class Loja {
         }
     }
 
+    func paraInbox(_ t: Tarefa) {
+        let anterior = t
+        agir { [self] in
+            try await repo.mover(t.id, area: nil)
+            avisar("→", "de volta à inbox") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func agendar(_ t: Tarefa, dueAt: String?) {
+        agir { [self] in try await repo.agendar(t.id, dueAt: dueAt) }
+    }
+
+    func repetir(_ t: Tarefa, _ regra: String?) {
+        agir { [self] in try await repo.repetir(t.id, regra) }
+    }
+
     func fixar(_ t: Tarefa) {
         agir { [self] in try await repo.fixar(t.id, !t.pinned) }
     }
@@ -396,6 +426,20 @@ final class Loja {
 
     func daArea(_ area: Area) -> [Tarefa] {
         (try? banco.escritor.read { try Vistas.daArea($0, area.id) }) ?? []
+    }
+
+    func doProjeto(_ id: String) -> [Tarefa] {
+        (try? banco.escritor.read { try Vistas.doProjeto($0, id) }) ?? []
+    }
+
+    func historico(_ h: Habito, dias: Int) -> [String] {
+        let dia = diaAtual()
+        return (try? banco.escritor.read { try Vistas.historicoHabito($0, h.id, ate: dia, dias: dias) }) ?? []
+    }
+
+    func area(_ id: String?) -> Area? {
+        guard let id else { return nil }
+        return painel.areas.first { $0.id == id }
     }
 
     func nomeDaArea(_ id: String?) -> String? {
