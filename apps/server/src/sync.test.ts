@@ -287,6 +287,23 @@ describe("hábitos no sync", () => {
     expect(antigo.corpo).toMatchObject({ registros: 0, registro_metas: 0 });
   });
 
+  it("meta com outro id para o mesmo kind atualiza a existente sem derrubar o lote (regressão)", async () => {
+    const existente: RegistroMeta = { id: uuidv7(), kind: "agua", goal: 2000, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
+    await push({ areas: [], projects: [], tasks: [], registro_metas: [existente] });
+
+    const doCelular: RegistroMeta = { id: uuidv7(), kind: "agua", goal: 3000, created_at: paraIso(T0 + 5), updated_at: paraIso(T0 + 5), deleted_at: null };
+    const t = tarefa();
+    const resposta = await push({ areas: [], projects: [], tasks: [t], registro_metas: [doCelular] });
+    expect(resposta.status).toBe(200);
+    const lido = (await get()).corpo;
+    expect(lido.tasks.map((x) => x.id)).toContain(t.id);
+    expect(lido.registro_metas).toEqual([{ ...existente, goal: 3000, updated_at: doCelular.updated_at }]);
+
+    const antiga: RegistroMeta = { ...doCelular, id: uuidv7(), goal: 1000, updated_at: paraIso(T0 + 1) };
+    expect((await push({ areas: [], projects: [], tasks: [], registro_metas: [antiga] })).status).toBe(200);
+    expect((await get()).corpo.registro_metas[0]?.goal).toBe(3000);
+  });
+
   it("recusa registro inválido sem gravar o lote", async () => {
     const r: Registro = { id: uuidv7(), kind: "agua", value: 250, unit: "ml", notes: "", day: "2026-12-19", recorded_at: null, created_at: paraIso(T0), updated_at: paraIso(T0), deleted_at: null };
     expect((await push({ areas: [], projects: [], tasks: [], registros: [{ ...r, value: -1 }] })).status).toBe(400);

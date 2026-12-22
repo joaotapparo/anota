@@ -42,9 +42,20 @@ const TABELAS: Tabela[] = [
 const COLUNAS_TAREFA_LISTA = COLUNAS_TAREFA.split(", ");
 const INSERIR_TAREFA_SE_FALTA = `INSERT INTO tasks (${COLUNAS_TAREFA}) VALUES (${COLUNAS_TAREFA_LISTA.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`;
 
+const UNICAS: Partial<Record<string, string>> = { registro_metas: "kind" };
+
 function sqlDeUpsert(colunas: string[], tabela: string): string {
   const atualizadas = colunas.filter((coluna) => coluna !== "id").map((coluna) => `${coluna} = excluded.${coluna}`);
-  return `INSERT INTO ${tabela} (${colunas.join(", ")}) VALUES (${colunas.map(() => "?").join(", ")}) ON CONFLICT (id) DO UPDATE SET ${atualizadas.join(", ")} WHERE excluded.updated_at > ${tabela}.updated_at`;
+  const porId = `ON CONFLICT (id) DO UPDATE SET ${atualizadas.join(", ")} WHERE excluded.updated_at > ${tabela}.updated_at`;
+  const unica = UNICAS[tabela];
+  const porUnica =
+    unica === undefined
+      ? ""
+      : ` ON CONFLICT (${unica}) DO UPDATE SET ${colunas
+          .filter((coluna) => coluna !== "id" && coluna !== "created_at" && coluna !== unica)
+          .map((coluna) => `${coluna} = excluded.${coluna}`)
+          .join(", ")} WHERE excluded.updated_at > ${tabela}.updated_at`;
+  return `INSERT INTO ${tabela} (${colunas.join(", ")}) VALUES (${colunas.map(() => "?").join(", ")}) ${porId}${porUnica}`;
 }
 
 function valoresDe(linha: LinhaGenerica, colunas: string[]): Valor[] {
