@@ -1,5 +1,5 @@
-// gravar-gifs.mjs — grava os GIFs do README a partir do mockup do iOS.
-// Uso: node design/gravar-gifs.mjs   (precisa do Google Chrome e do ffmpeg)
+// gravar-gifs.mjs — grava os GIFs do README a partir dos mockups da r11 (web e iPhone).
+// Uso: node design/gravar-gifs.mjs [nomes...]   (precisa do Google Chrome e do ffmpeg)
 import { abrir } from "./navegador.mjs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -8,66 +8,91 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const SAIDA = path.join(aqui, "gifs"), TMP = path.join(tmpdir(), "anota-gifs");
-const aba = await abrir("file://" + path.join(aqui, "ios", "index.html"), { largura: 1500, altura: 1000 });
-const { js, dormir } = aba;
+const BASE = "file://" + path.join(aqui, "r11");
+const SO = process.argv.slice(2);
+const LARGURA = 1440, ALTURA = 900;
+const DATA = "2026-12-21T09:40:00";
 mkdirSync(SAIDA, { recursive: true });
-for (let i = 0; i < 50 && !(await js(`document.documentElement.dataset.pronto === "1"`)); i++) await dormir(100);
-await dormir(1500);
-const T = (t, s = "") => `.tela[data-tela="${t}"] ${s}`.trim();
-const ver = async s => { await js(`document.querySelector(${JSON.stringify(s)}).scrollIntoView({block:"center"})`); await dormir(300); };
-const recorte = async ids => js(`(() => { const rs = ${JSON.stringify(ids)}.map(id => document.querySelector('.tela[data-tela="'+id+'"]').closest(".iphone").getBoundingClientRect()); const x = Math.min(...rs.map(r=>r.left)), y = Math.min(...rs.map(r=>r.top)), r = Math.max(...rs.map(r=>r.right)), b = Math.max(...rs.map(r=>r.bottom)); return {x:x+scrollX-8,y:y+scrollY-8,width:r-x+16,height:b-y+16}; })()`);
 
-async function gravar(nome, ids, roteiro, largura = 360) {
-  await js("location.reload()"); await dormir(500);
-  for (let i = 0; i < 50 && !(await js(`document.documentElement.dataset.pronto === "1"`)); i++) await dormir(100);
-  await dormir(1200);
-  await js(`(() => { document.querySelector("#palco-gif")?.remove(); const d = document.createElement("div"); d.id = "palco-gif"; d.className = "trilha"; d.style.cssText = "padding:24px 28px;flex-wrap:nowrap"; for (const id of ${JSON.stringify(ids)}) d.append(document.querySelector('.tela[data-tela="'+id+'"]').closest(".peca")); document.querySelector(".prancha-topo").after(d); scrollTo(0,0); })()`);
-  await dormir(400);
-  const clip = await recorte(ids);
-  const dir = `${TMP}/${nome}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  let rodando = true, n = 0; const t0 = Date.now();
-  const laco = (async () => { while (rodando) { await aba.foto(String(n++).padStart(4, "0"), dir, clip, 1, false); } })();
-  await roteiro();
-  rodando = false; await laco;
-  const fps = Math.max(4, Math.round(n / ((Date.now() - t0) / 1000)));
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", `${dir}/%04d.png`, "-vf", `scale=${largura}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, `${SAIDA}/${nome}.gif`]);
-  console.log(nome, n, "quadros", fps, "fps");
+async function esperar(js, dormir, seletor, limite = 200) {
+  for (let i = 0; i < limite && !(await js(`!!document.querySelector(${JSON.stringify(seletor)})`)); i++) await dormir(100);
 }
-const clicar = async s => { await aba.clicar(s); };
-const arrastar = (s, dx) => aba.arrastar(s, dx, 0, 20);
 
-await gravar("ios-hoje", ["hoje"], async () => {
-  await dormir(800);
-  await clicar(T("hoje", '[data-alternar="t1"]')); await dormir(1600);
-  await arrastar(T("hoje", '.linha[data-id="t4"] .titulo-linha'), 160); await dormir(1600);
-  await arrastar(T("hoje", '.linha[data-id="t5"] .titulo-linha'), -160); await dormir(1600);
-  await clicar(T("hoje", ".comando-ios input"));
-  for (const c of "pagar o boleto hoje 15h") { await aba.digitar(c); await dormir(60); }
-  await dormir(900);
-  await aba.tecla("Enter", "Enter", 13, "\r"); await dormir(1800);
-  await js("document.activeElement.blur()");
-});
-await gravar("ios-captura", ["captura"], async () => { await dormir(9000); });
-await gravar("ios-inbox", ["inbox"], async () => {
-  await dormir(600);
-  await arrastar(T("inbox", '.linha[data-id="i2"] .titulo-linha'), -220); await dormir(900);
-  await clicar(T("inbox", '[data-mover="i2"][data-destino="aprendizado"]')); await dormir(1500);
-  await arrastar(T("inbox", '.linha[data-id="i4"] .titulo-linha'), -220); await dormir(900);
-  await clicar(T("inbox", '[data-mover="i4"][data-destino="pessoal"]')); await dormir(1800);
-});
-await gravar("ios-widgets", ["inicio", "inicio2"], async () => {
-  await dormir(800);
-  await clicar(T("inicio", '[data-w-alternar="t3"]')); await dormir(1500);
-  await clicar(T("inicio2", '[data-w-alternar="t6"]')); await dormir(1500);
-  await clicar(T("inicio", '[data-w-alternar="t2"]')); await dormir(1800);
-}, 640);
-await gravar("ios-siri", ["bloqueio", "siri"], async () => { await dormir(7500); }, 640);
-await gravar("ios-offline", ["hoje", "ajustes"], async () => {
-  await dormir(600);
-  await clicar(T("ajustes", "[data-aviao]")); await dormir(1200);
-  await clicar(T("hoje", '[data-alternar="t6"]')); await dormir(1200);
-  await arrastar(T("hoje", '.linha[data-id="t3"] .titulo-linha'), 160); await dormir(1400);
-  await clicar(T("ajustes", "[data-aviao]")); await dormir(2200);
-}, 640);
-console.log("erros", JSON.stringify(aba.erros));
-aba.fechar();
+async function pronta(js, dormir) {
+  for (let i = 0; i < 80 && !(await js("document.readyState === 'complete' && !!document.body")); i++) await dormir(100);
+  await js("document.fonts && document.fonts.ready.then(() => true)");
+  await js("(() => { const l = document.querySelector('.lab'); if (l) l.style.display = 'none'; return true; })()");
+}
+
+for (const grupo of [["web/index.html", "web"], ["ios/index.html", "ios"]]) {
+  let aba = await abrir(null, { largura: LARGURA, altura: ALTURA, data: DATA });
+  let js = aba.js, dormir = aba.dormir;
+  const pasta = grupo[1];
+
+  async function gravar(nome, hash, roteiro, semAbertura = true) {
+    if (SO.length > 0 && !SO.includes(nome)) return;
+    aba?.fechar();
+    aba = await abrir(`${BASE}/${grupo[0]}${semAbertura ? "?sem-abertura" : ""}${hash}`, { largura: LARGURA, altura: ALTURA, data: DATA });
+    js = aba.js; dormir = aba.dormir;
+    await pronta(js, dormir);
+    const ruido = nome.includes("abertura");
+    const dir = `${TMP}/${nome}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+    let rodando = true, n = 0; const t0 = Date.now();
+    const laco = (async () => { while (rodando) { await aba.foto(String(n++).padStart(4, "0"), dir, { x: 0, y: 0, width: LARGURA, height: ALTURA }, 1, false, ruido ? "jpeg" : "png"); } })();
+    await roteiro();
+    rodando = false; await laco;
+    const fps = Math.max(4, Math.round(n / ((Date.now() - t0) / 1000)));
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", `${dir}/%04d.${ruido ? "jpg" : "png"}`, "-vf", `scale=${ruido || pasta === "ios" ? 600 : 720}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${ruido ? 64 : 96}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, `${SAIDA}/${nome}.gif`]);
+    console.log(nome, n, "quadros", fps, "fps", JSON.stringify(aba.erros));
+  }
+  const clicar = s => aba.clicar(s);
+  const tecla = (t, codigo, vk, texto) => aba.tecla(t, codigo, vk, texto);
+  const digitar = async (t, ms = 55) => { for (const c of t) { await aba.digitar(c); await dormir(ms); } };
+
+  if (pasta === "web") {
+    await gravar("web-abertura-inicio", "#inicio", async () => {
+      await esperar(js, dormir, "[data-concluir]"); await dormir(3500);
+      await clicar("[data-concluir]"); await dormir(3000);
+    }, false);
+    await gravar("web-tarefas", "#tarefas", async () => {
+      await dormir(2600);
+      await tecla("ArrowDown", "ArrowDown", 40); await dormir(500);
+      await tecla("ArrowDown", "ArrowDown", 40); await dormir(700);
+      await tecla("Enter", "Enter", 13, "\r"); await dormir(2600);
+      await clicar("#lista .tarefa [data-check]"); await dormir(2200);
+    });
+    await gravar("web-corpo", "#corpo", async () => {
+      await dormir(2600);
+      await clicar(".agua-acoes [data-ml]"); await dormir(1100);
+      await clicar(".agua-acoes [data-ml]"); await dormir(1300);
+      await clicar(".corpo-habitos [data-hab]"); await dormir(2400);
+    });
+    await gravar("web-captura", "#inicio", async () => {
+      await dormir(2600);
+      await tecla("n", "KeyN", 78, "n"); await dormir(1000);
+      await digitar("pagar o boleto amanhã 9h"); await dormir(1100);
+      await tecla("Enter", "Enter", 13, "\r"); await dormir(2800);
+    });
+    await gravar("web-dinheiro", "#dinheiro", async () => {
+      await dormir(2600);
+      await tecla("l", "KeyL", 76, "l"); await dormir(1000);
+      await digitar("4590", 90); await dormir(400);
+      await clicar("#lancarDesc"); await digitar("farmacia"); await dormir(700);
+      await clicar("#lancarOk"); await dormir(2600);
+    });
+  } else {
+    await gravar("ios-hoje", "", async () => {
+      await esperar(js, dormir, "#f1Lista li"); await dormir(2500);
+      await clicar("#f1Lista li:nth-child(1)"); await dormir(1600);
+      await clicar("#f1Mais"); await dormir(4800);
+    }, false);
+    await gravar("ios-agua-dinheiro", "", async () => {
+      await esperar(js, dormir, "#f1Lista li"); await dormir(2500);
+      await clicar("#f2Beber"); await dormir(1500);
+      await clicar("#f2Beber"); await dormir(1800);
+      await clicar("#f3Lancar"); await dormir(1600);
+      await aba.arrastar("#f3Folha", 0, 170, 16); await dormir(2200);
+    }, false);
+  }
+  aba.fechar();
+}

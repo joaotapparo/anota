@@ -4,21 +4,31 @@ Sistema pessoal de tarefas, hábitos e água: web fino, app iOS offline-first e 
 
 O web segue a direção Sprawl ([`design/r11`](design/r11)): Início em grade, Tarefas com a ficha de foco, Corpo com água e hábitos, e Dinheiro, que ainda não tem servidor. As teclas `1` a `4` trocam de tela.
 
+## Web
+
+A abertura de TV fora do ar e o Início em grade, com a próxima tarefa em destaque:
+
+![Abertura e Início](design/gifs/web-abertura-inicio.gif)
+
+| Tarefas: selecionar, abrir a ficha e concluir | Captura com o parser ao vivo |
+|---|---|
+| ![Tarefas](design/gifs/web-tarefas.gif) | ![Captura](design/gifs/web-captura.gif) |
+
+| Corpo: água na cápsula de vidro e hábitos | Dinheiro: lançar uma despesa |
+|---|---|
+| ![Corpo](design/gifs/web-corpo.gif) | ![Dinheiro](design/gifs/web-dinheiro.gif) |
+
+Nos GIFs, a tecla `n` abre a captura e a tecla `l` abre o lançamento.
+
 ## Design do iOS
 
-**Versão interativa:** [joaotapparo.github.io/anota/ios](https://joaotapparo.github.io/anota/ios/). Ela funciona no navegador do computador ou do celular, e as teclas `1` a `6` trocam a paleta. O código está em [`design/ios`](design/ios), e as outras versões estão em [joaotapparo.github.io/anota](https://joaotapparo.github.io/anota/).
+**Versão interativa:** [joaotapparo.github.io/anota/r11/ios](https://joaotapparo.github.io/anota/r11/ios/). Ela funciona no navegador do computador ou do celular: toque em tudo, arraste a folha de lançamentos do Dinheiro e abra a captura com o botão laranja. O código está em [`design/r11/ios`](design/r11/ios), e as outras versões estão em [joaotapparo.github.io/anota](https://joaotapparo.github.io/anota/).
 
-| Hoje: concluir, arrastar e capturar | Captura com o parser ao vivo | Triagem da inbox |
-|---|---|---|
-| ![Hoje](design/gifs/ios-hoje.gif) | ![Captura](design/gifs/ios-captura.gif) | ![Inbox](design/gifs/ios-inbox.gif) |
-
-| Widgets marcam feito sem abrir o app | Offline: as ações vão para a fila e sobem quando a rede volta |
+| Hoje: concluir uma tarefa e capturar | Água: beber um copo · Dinheiro: lançar e arrastar a folha |
 |---|---|
-| ![Widgets](design/gifs/ios-widgets.gif) | ![Offline](design/gifs/ios-offline.gif) |
+| ![Hoje](design/gifs/ios-hoje.gif) | ![Água e Dinheiro](design/gifs/ios-agua-dinheiro.gif) |
 
-| Tela bloqueada e Siri |
-|---|
-| ![Tela bloqueada e Siri](design/gifs/ios-siri.gif) |
+A direção anterior do iPhone, a Console com widgets, Siri e modo offline, continua em [`design/ios`](design/ios).
 
 ## Design
 
@@ -26,12 +36,12 @@ Todas as versões de design continuam guardadas em [`design/`](design) como refe
 
 | Pasta | Nome | O que é | Situação |
 |---|---|---|---|
-| [`design/r11`](design/r11) | Sprawl | A direção nova, em revisão: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Aprovado, no web** |
+| [`design/r11`](design/r11) | Sprawl | A direção nova: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Aprovado, no web** |
 | [`design/r11/marca.html`](design/r11/marca.html) | Marca | A estrela de quatro pontas, desenhada em 3D a cada quadro: balança, segue o mouse, gira no clique e brilha quando pega a luz. Tem ícones, favicon, assinaturas e uma versão em pontos para a abertura. | **Em revisão** |
 | [`design/r10`](design/r10) | Nove estilos de Início | Nove direções (A a I) para a tela Início, que deram origem à r11. | Referência |
 | [`design/lo`](design/lo) | Layouts | Dois estudos de layout: painel de controle (A) e estações (C). | Referência |
-| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | **Aprovado** |
-| [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | **Escolhida para o produto** |
+| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | Referência |
+| [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | Referência; substituída pela r11 |
 | [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
 | [`design/r3`](design/r3) | Palco | Tela dividida: relógio gigante e tarefa em foco à esquerda, lista à direita. | Referência |
 | [`design/r4`](design/r4) | Painel | Quadro de partidas em que cada letra é uma palheta mecânica. | Experimentado e deixado de lado |

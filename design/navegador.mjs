@@ -58,18 +58,18 @@ export async function abrir(url, { largura = 1440, altura = 900, data } = {}) {
   const api = {
     erros, js, dormir,
     acordar: () => enviar('Emulation.setFocusEmulationEnabled', { enabled: true }),
-    async foto(nome, dir, recorte, escala = 1, esperarQuadros = true) {
+    async foto(nome, dir, recorte, escala = 1, esperarQuadros = true, formato = 'png') {
       // Espera alguns quadros serem desenhados: senão a foto pega animações que ainda nem começaram.
       if (esperarQuadros) await Promise.race([
         js(`new Promise(r => { let n = 4; const f = () => (--n <= 0 ? r(true) : requestAnimationFrame(f)); requestAnimationFrame(f); })`),
         dormir(1500),
       ]);
-      const params = { format: 'png' };
+      const params = { format: formato, ...(formato === 'jpeg' ? { quality: 90 } : {}) };
       if (recorte) params.clip = { ...recorte, scale: escala };
       const r = await enviar('Page.captureScreenshot', params);
       const { mkdir, writeFile } = await import('node:fs/promises');
       await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, `${nome}.png`), Buffer.from(r.result.data, 'base64'));
+      await writeFile(path.join(dir, `${nome}.${formato === 'jpeg' ? 'jpg' : 'png'}`), Buffer.from(r.result.data, 'base64'));
     },
     async centro(seletor) {
       return js(`(() => { const e = document.querySelector(${JSON.stringify(seletor)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
