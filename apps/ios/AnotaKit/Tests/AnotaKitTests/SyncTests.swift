@@ -6,7 +6,11 @@ import Testing
 final class ServidorFalso: Transporte, @unchecked Sendable {
     private let trava = NSLock()
     var online = true
-    var schema = 3
+    var schema = 4
+    var lancamentos: [String: Lancamento] = [:]
+    var contas: [String: Conta] = [:]
+    var orcamentos: [String: Orcamento] = [:]
+    var ajustes: [String: Ajuste] = [:]
     var registros: [String: Registro] = [:]
     var metas: [String: RegistroMeta] = [:]
     var habitos: [String: Habito] = [:]
@@ -42,6 +46,12 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                     "habit_checks": try checks.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "registros": try registros.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "registro_metas": try metas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "accounts": try contas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "categories": [],
+                    "transactions": try lancamentos.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "budgets": try orcamentos.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
+                    "recurring_transactions": [],
+                    "balance_adjustments": try ajustes.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                 ]
                 return resposta(200, try JSONSerialization.data(withJSONObject: corpo))
             case ("POST", "/v1/sync"):
@@ -52,6 +62,9 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 for c in bruto["habit_checks"] as? [[String: Any]] ?? [] where c.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for r in bruto["registros"] as? [[String: Any]] ?? [] where r.count != 10 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for m in bruto["registro_metas"] as? [[String: Any]] ?? [] where m.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
+                for (chave, campos) in [("accounts", 7), ("categories", 8), ("transactions", 17), ("budgets", 6), ("recurring_transactions", 16), ("balance_adjustments", 8)] {
+                    for item in bruto[chave] as? [[String: Any]] ?? [] where item.count != campos { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
+                }
                 let tz = Int(consulta.first { $0.name == "tz" }?.value ?? "-180")!
                 let lote = try JSONDecoder().decode(PushRecebido.self, from: pedido.httpBody!)
                 for t in lote.tasks where tarefas[t.id].map({ t.updatedAt > $0.updatedAt }) ?? true { tarefas[t.id] = t }
@@ -65,6 +78,15 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                         metas[m.id] = m
                     }
                 }
+                for l in lote.transactions where lancamentos[l.id].map({ l.updatedAt > $0.updatedAt }) ?? true { lancamentos[l.id] = l }
+                for a in lote.balance_adjustments where ajustes[a.id].map({ a.updatedAt > $0.updatedAt }) ?? true { ajustes[a.id] = a }
+                for m in lote.budgets {
+                    if var atual = orcamentos.values.first(where: { $0.categoryId == m.categoryId }) {
+                        if m.updatedAt > atual.updatedAt { atual.monthlyLimitCents = m.monthlyLimitCents; atual.updatedAt = m.updatedAt; atual.deletedAt = m.deletedAt; orcamentos[atual.id] = atual }
+                    } else {
+                        orcamentos[m.id] = m
+                    }
+                }
                 for t in lote.tasks {
                     if let p = proximaOcorrencia(t, agora: agora, offset: tz), tarefas[p.id] == nil { tarefas[p.id] = p }
                 }
@@ -76,7 +98,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
     }
 
     private func json<T: Encodable>(_ v: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) }
-    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta] }
+    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]; let transactions: [Lancamento]; let budgets: [Orcamento]; let balance_adjustments: [Ajuste] }
 
     func criarNoServidor(_ t: Tarefa) { com { tarefas[t.id] = t } }
 }
@@ -278,9 +300,9 @@ struct SyncTests {
     @Test("schema diferente recusa o sync antes de enviar qualquer coisa")
     func schema() async throws {
         let a = try Ambiente()
-        a.servidor.schema = 4
+        a.servidor.schema = 3
         try await a.repo.capturar("algo")
-        await #expect(throws: ErroSync.schemaIncompativel(4)) { try await a.sync.sincronizar() }
+        await #expect(throws: ErroSync.schemaIncompativel(3)) { try await a.sync.sincronizar() }
         #expect(a.servidor.com { a.servidor.pushes } == 0)
     }
 

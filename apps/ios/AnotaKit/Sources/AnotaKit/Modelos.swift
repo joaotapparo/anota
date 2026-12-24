@@ -127,4 +127,5 @@ public struct Tarefa: Codable, Hashable, Sendable, Identifiable, FetchableRecord
 
 public enum Tipo: String, Codable, Sendable {
     case area, projeto, tarefa, habito, habitoCheck = "check", registro, registroMeta = "meta"
+    case conta, categoria, lancamento, orcamento, recorrente, ajuste
 }

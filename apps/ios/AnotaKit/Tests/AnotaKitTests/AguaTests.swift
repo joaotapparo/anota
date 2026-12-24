@@ -101,6 +101,6 @@ struct AguaTests {
         let tarefas = try await fila.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM tasks")! }
         let tabelas = try await fila.read { try String.fetchAll($0, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'registro%' ORDER BY name") }
         #expect(tarefas == 1 && tabelas == ["registro_metas", "registros"])
-        #expect(versaoSchema == 3)
+        #expect(versaoSchema == 4)
     }
 }

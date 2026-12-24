@@ -50,8 +50,14 @@ struct Pull: Decodable {
     let habit_checks: [HabitoCheck]
     let registros: [Registro]
     let registro_metas: [RegistroMeta]
+    let accounts: [Conta]
+    let categories: [Categoria]
+    let transactions: [Lancamento]
+    let budgets: [Orcamento]
+    let recurring_transactions: [Recorrente]
+    let balance_adjustments: [Ajuste]
 
-    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas }
+    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas, accounts, categories, transactions, budgets, recurring_transactions, balance_adjustments }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -63,9 +69,23 @@ struct Pull: Decodable {
         habit_checks = try c.decodeIfPresent([HabitoCheck].self, forKey: .habit_checks) ?? []
         registros = try c.decodeIfPresent([Registro].self, forKey: .registros) ?? []
         registro_metas = try c.decodeIfPresent([RegistroMeta].self, forKey: .registro_metas) ?? []
+        accounts = try c.decodeIfPresent([Conta].self, forKey: .accounts) ?? []
+        categories = try c.decodeIfPresent([Categoria].self, forKey: .categories) ?? []
+        transactions = try c.decodeIfPresent([Lancamento].self, forKey: .transactions) ?? []
+        budgets = try c.decodeIfPresent([Orcamento].self, forKey: .budgets) ?? []
+        recurring_transactions = try c.decodeIfPresent([Recorrente].self, forKey: .recurring_transactions) ?? []
+        balance_adjustments = try c.decodeIfPresent([Ajuste].self, forKey: .balance_adjustments) ?? []
     }
 }
-struct Push: Encodable { let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta] }
+struct Push: Encodable {
+    let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]
+    let accounts: [Conta]; let categories: [Categoria]; let transactions: [Lancamento]; let budgets: [Orcamento]; let recurring_transactions: [Recorrente]; let balance_adjustments: [Ajuste]
+
+    var total: Int {
+        areas.count + projects.count + tasks.count + habits.count + habit_checks.count + registros.count + registro_metas.count
+            + accounts.count + categories.count + transactions.count + budgets.count + recurring_transactions.count + balance_adjustments.count
+    }
+}
 struct Falha: Decodable { let erro: String }
 
 public actor SyncEngine {
@@ -128,10 +148,16 @@ public actor SyncEngine {
                 habits: try Habito.fetchAll(db, keys: try Fila.ids(db, .habito)),
                 habit_checks: try HabitoCheck.fetchAll(db, keys: try Fila.ids(db, .habitoCheck)),
                 registros: try Registro.fetchAll(db, keys: try Fila.ids(db, .registro)),
-                registro_metas: try RegistroMeta.fetchAll(db, keys: try Fila.ids(db, .registroMeta))
+                registro_metas: try RegistroMeta.fetchAll(db, keys: try Fila.ids(db, .registroMeta)),
+                accounts: try Conta.fetchAll(db, keys: try Fila.ids(db, .conta)),
+                categories: try Categoria.fetchAll(db, keys: try Fila.ids(db, .categoria)),
+                transactions: try Lancamento.fetchAll(db, keys: try Fila.ids(db, .lancamento)),
+                budgets: try Orcamento.fetchAll(db, keys: try Fila.ids(db, .orcamento)),
+                recurring_transactions: try Recorrente.fetchAll(db, keys: try Fila.ids(db, .recorrente)),
+                balance_adjustments: try Ajuste.fetchAll(db, keys: try Fila.ids(db, .ajuste))
             )
         }
-        let total = lote.areas.count + lote.projects.count + lote.tasks.count + lote.habits.count + lote.habit_checks.count + lote.registros.count + lote.registro_metas.count
+        let total = lote.total
         if total == 0 { return 0 }
         _ = try await pedir("v1/sync", metodo: "POST", corpo: try JSONEncoder().encode(lote), consulta: [URLQueryItem(name: "tz", value: String(relogio.offset()))])
         try await banco.escritor.write { db in
@@ -142,6 +168,12 @@ public actor SyncEngine {
             for c in lote.habit_checks { try Fila.tirar(db, .habitoCheck, c.id, seAinda: c.updatedAt) }
             for r in lote.registros { try Fila.tirar(db, .registro, r.id, seAinda: r.updatedAt) }
             for m in lote.registro_metas { try Fila.tirar(db, .registroMeta, m.id, seAinda: m.updatedAt) }
+            for x in lote.accounts { try Fila.tirar(db, .conta, x.id, seAinda: x.updatedAt) }
+            for x in lote.categories { try Fila.tirar(db, .categoria, x.id, seAinda: x.updatedAt) }
+            for x in lote.transactions { try Fila.tirar(db, .lancamento, x.id, seAinda: x.updatedAt) }
+            for x in lote.budgets { try Fila.tirar(db, .orcamento, x.id, seAinda: x.updatedAt) }
+            for x in lote.recurring_transactions { try Fila.tirar(db, .recorrente, x.id, seAinda: x.updatedAt) }
+            for x in lote.balance_adjustments { try Fila.tirar(db, .ajuste, x.id, seAinda: x.updatedAt) }
         }
         return total
     }
@@ -177,8 +209,36 @@ public actor SyncEngine {
                 }
                 try m.save(db); aplicadas += 1
             }
+            aplicadas += try Self.aplicar(db, pull.accounts)
+            aplicadas += try Self.aplicar(db, pull.categories)
+            aplicadas += try Self.aplicar(db, pull.transactions)
+            aplicadas += try Self.aplicar(db, pull.recurring_transactions)
+            aplicadas += try Self.aplicar(db, pull.balance_adjustments)
+            for m in pull.budgets where try Orcamento.fetchOne(db, key: m.id).map({ m.updatedAt > $0.updatedAt }) ?? true {
+                for outra in try Orcamento.fetchAll(db, sql: "SELECT * FROM budgets WHERE category_id = ? AND id != ?", arguments: [m.categoryId, m.id]) {
+                    try outra.delete(db)
+                    try db.execute(sql: "DELETE FROM pendentes WHERE tipo = ? AND id = ?", arguments: [Tipo.orcamento.rawValue, outra.id])
+                }
+                try m.save(db); aplicadas += 1
+            }
             try Estado.gravar(db, "cursor", pull.cursor)
             return aplicadas
         }
     }
+
+    private nonisolated static func aplicar<T: PersistableRecord & FetchableRecord & Identifiable & Sincronizavel>(_ db: Database, _ itens: [T]) throws -> Int where T.ID == String {
+        var n = 0
+        for item in itens where try T.fetchOne(db, key: item.id).map({ item.updatedAt > $0.updatedAt }) ?? true {
+            try item.save(db)
+            n += 1
+        }
+        return n
+    }
 }
+
+protocol Sincronizavel { var updatedAt: String { get } }
+extension Conta: Sincronizavel {}
+extension Categoria: Sincronizavel {}
+extension Lancamento: Sincronizavel {}
+extension Recorrente: Sincronizavel {}
+extension Ajuste: Sincronizavel {}
