@@ -56,7 +56,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) ficou fora deste ciclo. A Fase 7 (superapp por módulos) está em andamento: o próximo passo é o 7d. O que aconteceu depois das fases:
 - Web: capturar com uma área ou projeto aberto deixa a tarefa nele, sem passar pela inbox. O painel console.log foi removido. O desfazer da captura foi para o aviso embaixo do campo e apaga também no servidor.
 - Produção: https://anota.joaotapparo.workers.dev, que serve a API e o web. O token fica no Keychain do Mac (`security find-generic-password -s anota-producao -a AUTH_TOKEN -w`) e como `wrangler secret`. O `wrangler` está logado só com `account:read`, `user:read`, `workers_scripts:write` e `d1:write`, com a credencial no Keychain. Se uma operação pedir outra permissão, explique ao usuário qual é e para quê antes de pedir.
-- iPhone: o app foi instalado por Wi-Fi, sem cabo, com conta Apple gratuita. O perfil vence em 25/12/2026 e então é preciso compilar e reinstalar (veja Comandos). O App Group já está registrado.
+- iPhone: o app foi instalado por Wi-Fi, sem cabo, com conta Apple gratuita. O perfil dura 7 dias a partir de quando foi gerado; renove com `apps/ios/instalar-iphone.sh` (veja Comandos). O App Group já está registrado.
 
 Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de começar:
 1. O usuário ativar o 2FA na conta Cloudflare (está no plano, em Segurança).
@@ -75,6 +75,7 @@ Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a p
 - `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
 - `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
 - iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`. Para o iPhone: crie `apps/ios/Config/Local.xcconfig` com `DEVELOPMENT_TEAM = <time>`, compile com `-destination 'generic/platform=iOS' -allowProvisioningUpdates` e instale por Wi-Fi com `xcrun devicectl device install app`.
+- Reinstalar no iPhone: `apps/ios/instalar-iphone.sh`. Guarda os perfis do Anota que vencem em menos de 3 dias, compila (o Xcode pede perfis novos de 7 dias, sem esperar o vencimento), instala por Wi-Fi e mostra a nova validade.
 - Deploy manual: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy. Com migração nova o deploy é sempre manual, porque o automático não a aplica.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
 

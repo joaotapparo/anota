@@ -119,7 +119,7 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | Hábitos | `habits`, `habit_checks` | pronto no servidor e no web; iOS no código |
 | Registros (água, medidas, médico) | `registros` | água pronta no servidor e no web; iOS falta |
 | Semana (painel) | só leitura | não começado |
-| Finanças | `accounts`, `categories`, `transactions` | não começado; exige reescrever o backend do `finance-tracker` |
+| Finanças | `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments` | servidor pronto e testado, sem deploy; importação conferida no local |
 
 ### Hábitos
 
@@ -153,6 +153,19 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | 7e | Semana: mockup, depois painel | OK do usuário |
 | 7f | Registros (água, medidas, médico) | idem hábitos |
 | 7g | Finanças: importação do Postgres e módulo | saldos conferidos contra o `finance-tracker` |
+
+### Finanças (7g, iniciado em 24/12/2026)
+
+- Escopo aprovado: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo. Conselho de compra, importação de extrato e holerite ficam no `finance-tracker`.
+- Tabelas (migração `0004_financas.sql`, schema 4): `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments`. Valores em centavos inteiros (`amount_cents`); ajuste aceita sinal, o resto é positivo.
+- Lógica pura e esquemas em `packages/shared/src/financas.ts`; o `SyncPushSchema` mudou para `sync.ts` para não criar import circular.
+- Saldo da conta = receitas − despesas + despesas reembolsáveis já devolvidas + ajustes. No `finance-tracker` o devolvido voltava sempre à conta normal; aqui volta à conta do próprio lançamento (na importação são a mesma).
+- Reembolso fica no lançamento (`reimbursable_by` texto livre, `reimbursed_on`), sem tela por enquanto. Reembolsável fica fora de saídas, categorias e metas, e o resumo soma o "a receber".
+- Recorrentes: semana de segunda a domingo, `day_of_week` com 0 = domingo. O servidor gera o lançamento no cron diário (06:05 UTC) e ao pedir `/v1/financas/resumo`; o índice único `(recurring_id, recurring_period)` impede duplicata, inclusive depois de o lançamento gerado ser excluído.
+- Meta é única por categoria: `PUT /v1/financas/metas/:categoria` reaproveita a linha excluída, e o push mescla por `category_id`.
+- Conciliar (`POST /v1/financas/conciliar`) recebe o saldo real e grava a diferença como ajuste.
+- Importação: `apps/server/scripts/importar-financas.mjs` lê o Postgres por `psql` (`FINANCAS_DATABASE_URL`) e escreve um SQL fora do repositório, com ids UUIDv7 determinísticos (rodar de novo não duplica). Conferido num D1 local: saldos e contagens iguais aos do Postgres.
+- O iPhone exige schema igual ao do servidor: publicar o servidor 4 só junto com o `AnotaKit` v4 instalado.
 
 ## Regras de sync
 
