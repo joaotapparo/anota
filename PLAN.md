@@ -119,7 +119,7 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | Hábitos | `habits`, `habit_checks` | pronto no servidor e no web; iOS no código |
 | Registros (água, medidas, médico) | `registros` | água pronta no servidor e no web; iOS falta |
 | Semana (painel) | só leitura | não começado |
-| Finanças | `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments` | servidor, web e iPhone prontos e testados, sem deploy; importação conferida no local |
+| Finanças | `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments` | servidor, web e iPhone publicados em 24/12/2026; importação conferida em produção |
 
 ### Hábitos
 

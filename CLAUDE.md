@@ -27,7 +27,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Rodadas 8 e 9 publicadas no repositório (mockups, sem deploy): `design/r8/` (água e dinheiro) e `design/r9/` (tela Início com painéis por módulo, segunda barra de vistas e atalho `g` + `i t h a d`). A regressão dos mockups está em 606/606. **Falta o OK do usuário no r9** antes de implementar o Início, água e dinheiro no web e no iOS. No r9 a semana do Início mostra hábitos, não o resumo em três partes pedido.
 - Finanças: veja "Dinheiro (r13)". O escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
 - Para delegar ao subagente `implementador` (glm-5.3-flash): unidades pequenas, de uma etapa cada, com verificação explícita. Tarefa grande volta vazia.
-- **Não faça push para a `main`** enquanto isso: a publicação automática publicaria o servidor com o schema 3 e o iPhone instalado recusaria o sync.
+- A produção roda o código da branch `dinheiro` (schema 4), que ainda não está na `main`. Um deploy a partir da `main` antiga voltaria o servidor ao schema 3 e o iPhone pararia de sincronizar; junte a branch à `main` antes de qualquer outro deploy.
 - Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
 - Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
@@ -48,11 +48,12 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Testes de interface: o iOS mostra "Salvar senha?" depois do login; o teste offline o dispensa pelo springboard.
 
 ## Dinheiro (r13, 24/12/2026)
-- Mockup aprovado em `design/r13/` (web e iOS). Tudo está na branch `dinheiro`, sem push nem deploy.
+- Mockup aprovado em `design/r13/` (web e iOS). O código está na branch `dinheiro`, sem push.
 - Prontos e testados: servidor (schema 4, migração `0004_financas.sql`), importação do `finance-tracker`, `AnotaKit` v4 e a tela do web (`Dinheiro.tsx`, `DinheiroForm.tsx`, `Moeda.tsx`, `dinheiroVista.ts`; e2e em `dinheiro.spec.ts`). Detalhes em "Finanças" no `PLAN.md`.
 - iPhone: `App/Telas/Dinheiro.swift` (extrato, lançar, ficha, metas/recorrentes/contas), ações com desfazer em `App/LojaDinheiro.swift` e regras em `AnotaKit/FinancasRegras.swift`. O `+` da barra abre o Lançar nesta aba.
 - Depois de mexer numa recorrente, o iPhone chama `/v1/financas/resumo` no sync, porque é o servidor que gera os lançamentos.
-- Falta, no mesmo momento e com o OK do usuário: migração e deploy do servidor, importação e instalação do app, porque o sync exige o mesmo schema dos dois lados.
+- Publicado em 24/12/2026: migração `0004`, importação do `finance-tracker` (contagens e somas conferidas), servidor e web com o schema 4 e app instalado no iPhone (perfil até 31/12). Cópia do banco de antes e o SQL importado ficam em `~/Backups/anota`, fora do repositório.
+- O `finance-tracker` não é mais lido: o que for lançado lá depois de 24/12 não chega ao Anota.
 - No web, todo campo de valor usa `EntradaMoeda`, que mantém o cursor no fim; os dígitos entram da direita para a esquerda.
 - Os testes de `dinheiro.spec.ts` rodam em série e dependem um do outro.
 
