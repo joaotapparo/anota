@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="cereja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 13 · Dinheiro no iPhone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/ios/ios.css">
+<link rel="stylesheet" href="../../r12/ios/ios.css">
+<link rel="stylesheet" href="ios.css">
+</head>
+<body class="grao">
+<header class="cab12">
+  <p class="mono">anota · ios · rodada 13</p>
+  <h1 class="linha"><span>O dinheiro, <em>de verdade.</em></span></h1>
+  <p class="mono cab-dica">a tela do dinheiro da r11 com as quatro abas da r12 e o que faltava no escopo: saldo por conta, lançar, editar, metas, recorrentes e ajuste de saldo · tudo conversa: lançar em 02 muda o saldo e a lista de 01, tocar num lançamento abre 03, mudar uma meta em 04 muda o anel de 01</p>
+  <nav class="mono cab-links"><a href="../web/">r13 · web ↗</a> &nbsp; <a href="../../r12/ios/">r12 · as outras telas ↗</a></nav>
+</header>
+
+<main class="mesa12 mesa13" id="mesa">
+
+  <!-- 1 · DINHEIRO -->
+  <figure class="aparelho" style="--i:0">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="d1">
+        <i class="ilha"></i>
+        <div class="f3-fundo"><i></i><i></i></div>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="f3-topo"><button class="mono f3-mes" id="d1Mes">dezembro ›</button><button class="bolha escura" id="d1Metas" aria-label="metas e recorrentes"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 10V5.5M10 10l3.5 2"/></svg></button></div>
+        <div class="d1-saldo"><span class="mono">saldo · todas as contas</span><div class="f3-saldo"><span>R$</span><b id="d1Saldo">0,00</b></div></div>
+        <div class="d1-contas" id="d1Contas"></div>
+        <div class="d1-mes mono"><span class="mais" id="d1Entrou">+0,00</span><span class="menos" id="d1Saiu">−0,00</span><span class="d1-anel" id="d1Anel"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" id="d1AnelArco"/></svg><b id="d1Pct">0%</b> metas</span></div>
+        <div class="f3-folha d1-folha" id="d1Folha">
+          <i class="pega"></i>
+          <div class="f3-folha-topo"><b>Lançamentos</b><span class="mono d1-filtro" id="d1Filtro">todas</span></div>
+          <div class="d1-lista" id="d1Lista"></div>
+        </div>
+        <nav class="abas">
+          <div class="abas-pilula console">
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M4 9l6-5 6 5v7H4z"/></svg><span>Hoje</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M5 10l3.5 3.5L15 7"/></svg><span>Tarefas</span></button>
+            <button class="aba"><svg viewBox="0 0 20 20"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg><span>Corpo</span></button>
+            <button class="aba ativa"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5v7"/></svg><span>Dinheiro</span></button>
+          </div>
+          <button class="abas-mais" id="d1Mais" aria-label="lançar">+</button>
+        </nav>
+        <div class="torrada console" id="d1Torrada"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+      </div>
+    </div>
+    <figcaption class="mono">01 · dinheiro · + lança, toque abre a ficha, ← exclui</figcaption>
+  </figure>
+
+  <!-- 2 · LANÇAR -->
+  <figure class="aparelho" style="--i:1">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="d2">
+        <i class="ilha"></i>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="d2-topo"><div class="seg13" id="d2Tipo"><button data-tipo="saida" class="on">saída</button><button data-tipo="entrada">entrada</button></div></div>
+        <div class="d2-valor"><span>R$</span><b id="d2Valor">0,00</b></div>
+        <p class="mono d2-leitura" id="d2Leitura">digite o valor</p>
+        <div class="folha12 d2-folha">
+          <i class="pega"></i>
+          <input class="d2-desc" id="d2Desc" placeholder="o que foi?" autocomplete="off" spellcheck="false">
+          <div class="campo12"><span class="mono">categoria</span><div class="chips12" id="d2Cats"></div></div>
+          <div class="campo12 linha12"><span class="mono">conta</span><div class="seg12" id="d2Conta"></div></div>
+          <div class="campo12 linha12"><span class="mono">quando</span><div class="chips12" id="d2Dia"><button class="on" data-dia="0">hoje</button><button data-dia="-1">ontem</button><button class="data" data-dia="-2">outro dia</button></div></div>
+          <div class="teclado13" id="d2Teclado"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>00</button><button>0</button><button data-apaga aria-label="apagar">⌫</button></div>
+          <button class="pilula12 laranja d2-ok" id="d2Ok"><span>Lançar</span></button>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">02 · lançar · centavos à direita, como na maquininha</figcaption>
+  </figure>
+
+  <!-- 3 · FICHA DO LANÇAMENTO -->
+  <figure class="aparelho" style="--i:2">
+    <div class="fone" data-inclina>
+      <div class="tela escura" id="d3">
+        <i class="ilha"></i>
+        <div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="d3-topo"><span class="f3-ic grande" id="d3Ic">M</span><div class="d3-v"><span class="mono" id="d3Tipo">saída · mercado</span><b id="d3Valor">−R$ 0,00</b></div></div>
+        <div class="folha12 baixa d3-folha" id="d3Folha">
+          <i class="pega"></i>
+          <div class="t2-cab"><span class="mono" id="d3Cab">conta · hoje</span><span class="mono t2-id">lançamento</span></div>
+          <h2 class="t2-titulo" id="d3Titulo" contenteditable="true" spellcheck="false">feira</h2>
+          <div class="campo12 linha12"><span class="mono">valor</span><div class="d3-valor-campo"><span>R$</span><b id="d3ValorCampo">0,00</b><button class="mono" id="d3Mudar">mudar</button></div></div>
+          <div class="campo12"><span class="mono">categoria</span><div class="chips12" id="d3Cats"></div></div>
+          <div class="campo12 linha12"><span class="mono">conta</span><div class="seg12" id="d3Conta"></div></div>
+          <div class="campo12 linha12"><span class="mono">tipo</span><div class="seg12" id="d3TipoSeg"><button data-tipo="saida">saída</button><button data-tipo="entrada">entrada</button></div></div>
+          <div class="campo12 linha12"><span class="mono">dia</span><div class="chips12" id="d3Dia"></div></div>
+          <p class="mono d3-rec" id="d3Rec" hidden>↻ gerado pela recorrente <b></b></p>
+          <div class="mono t2-pe"><span id="d3Criado">criado 22/12</span><span><button id="d3Duplicar">duplicar</button><button class="perigo" id="d3Excluir">excluir</button></span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="mono">03 · ficha do lançamento · toque num lançamento em 01</figcaption>
+  </figure>
+
+  <!-- 4 · METAS E RECORRENTES -->
+  <figure class="aparelho" style="--i:3">
+    <div class="fone" data-inclina>
+      <div class="tela claro" id="d4">
+        <i class="ilha"></i>
+        <div class="status"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+        <div class="t7-nav"><button aria-label="voltar">←</button><b>Metas e contas</b><span></span></div>
+        <div class="vistas" id="d4Vistas"><button class="ativa" data-v="metas">Metas</button><button data-v="recorrentes">Recorrentes</button><button data-v="contas">Contas</button></div>
+        <div class="d4-corpo" id="d4Corpo"></div>
+      </div>
+    </div>
+    <figcaption class="mono">04 · metas, recorrentes e contas · o relógio em 01 abre aqui</figcaption>
+  </figure>
+</main>
+
+<div class="lab"><span>Rodada 13 · iPhone</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../../r11/dados.js"></script>
+<script src="../../r11/marca.js"></script>
+<script src="../../r11/base.js"></script>
+<script src="ios.js"></script>
+</body>
+</html>
