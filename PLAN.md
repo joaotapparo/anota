@@ -119,7 +119,7 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | Hábitos | `habits`, `habit_checks` | pronto no servidor e no web; iOS no código |
 | Registros (água, medidas, médico) | `registros` | água pronta no servidor e no web; iOS falta |
 | Semana (painel) | só leitura | não começado |
-| Finanças | `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments` | servidor pronto e testado, sem deploy; importação conferida no local |
+| Finanças | `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `balance_adjustments` | servidor e web prontos e testados, sem deploy; importação conferida no local; no iPhone falta a tela |
 
 ### Hábitos
 
@@ -165,6 +165,9 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 - Meta é única por categoria: `PUT /v1/financas/metas/:categoria` reaproveita a linha excluída, e o push mescla por `category_id`.
 - Conciliar (`POST /v1/financas/conciliar`) recebe o saldo real e grava a diferença como ajuste.
 - Importação: `apps/server/scripts/importar-financas.mjs` lê o Postgres por `psql` (`FINANCAS_DATABASE_URL`) e escreve um SQL fora do repositório, com ids UUIDv7 determinísticos (rodar de novo não duplica). Conferido num D1 local: saldos e contagens iguais aos do Postgres.
+- Web (24/12/2026): `Dinheiro.tsx` e `DinheiroForm.tsx` sobre a lógica pura de `dinheiroVista.ts`, que calcula saldo, resumo e extrato a partir do sync, com as mesmas regras do servidor. Ao abrir a tela, chama `/v1/financas/resumo` só para gerar as recorrentes vencidas.
+- Recorrente criada ou reativada depois do vencimento do período começa no período seguinte (`inicioDaRegra`): não lança retroativo.
+- Desfazer uma exclusão recria com outro id, como nas tarefas.
 - O iPhone exige schema igual ao do servidor: publicar o servidor 4 só junto com o `AnotaKit` v4 instalado.
 
 ## Regras de sync

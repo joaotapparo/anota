@@ -25,7 +25,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - 7d feito no código (web, iOS e widget de hábitos), sem deploy. No web o módulo é `Habitos.tsx` sobre a lógica pura de `habitosVista.ts`; no iOS, `Telas/Habitos.swift` e `HabitosWidget`.
 - 7f (só água): servidor pronto (migração `0003_registros.sql`, `/v1/registros`, `/v1/registro-metas`, sync) e publicado em 20/12. O `AnotaKit` ganhou a migração v3 e `versaoSchema = 3` em 22/12 (`Agua.swift`), e o app mostra a água no topo da aba corpo (`Telas/Agua.swift`). A meta é mesclada por `kind`: no servidor, o push faz upsert também por `kind`; no iPhone, o pull apaga a meta local de outro id.
 - Rodadas 8 e 9 publicadas no repositório (mockups, sem deploy): `design/r8/` (água e dinheiro) e `design/r9/` (tela Início com painéis por módulo, segunda barra de vistas e atalho `g` + `i t h a d`). A regressão dos mockups está em 606/606. **Falta o OK do usuário no r9** antes de implementar o Início, água e dinheiro no web e no iOS. No r9 a semana do Início mostra hábitos, não o resumo em três partes pedido.
-- Finanças no servidor (tabelas, endpoints e importação do Postgres) não começou; o escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
+- Finanças: veja "Dinheiro (r13)". O escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
 - Para delegar ao subagente `implementador` (glm-5.3-flash): unidades pequenas, de uma etapa cada, com verificação explícita. Tarefa grande volta vazia.
 - **Não faça push para a `main`** enquanto isso: a publicação automática publicaria o servidor com o schema 3 e o iPhone instalado recusaria o sync.
 - Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
@@ -46,6 +46,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Água: botão "+250" na faixa e toque na faixa abre o detalhe (o mockup dizia segurar).
 - As telas das abas recebem o `Painel` do `Console` por parâmetro: lendo `loja.painel` dentro delas, a aba Tarefas às vezes deixava de redesenhar depois de uma captura.
 - Testes de interface: o iOS mostra "Salvar senha?" depois do login; o teste offline o dispensa pelo springboard.
+
+## Dinheiro (r13, 24/12/2026)
+- Mockup aprovado em `design/r13/` (web e iOS). Tudo está na branch `dinheiro`, sem push nem deploy.
+- Prontos e testados: servidor (schema 4, migração `0004_financas.sql`), importação do `finance-tracker`, `AnotaKit` v4 e a tela do web (`Dinheiro.tsx`, `DinheiroForm.tsx`, `Moeda.tsx`, `dinheiroVista.ts`; e2e em `dinheiro.spec.ts`). Detalhes em "Finanças" no `PLAN.md`.
+- Falta: a tela Dinheiro no iPhone. Depois, no mesmo momento: migração e deploy do servidor, importação e instalação do app, porque o sync exige o mesmo schema dos dois lados.
+- Todo campo de valor usa `EntradaMoeda`, que mantém o cursor no fim; os dígitos entram da direita para a esquerda.
+- Os testes de `dinheiro.spec.ts` rodam em série e dependem um do outro.
 
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.

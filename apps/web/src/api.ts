@@ -1,4 +1,4 @@
-import type { Area, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Projeto, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+import type { Ajuste, Area, Categoria, Conta, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Lancamento, Orcamento, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
@@ -9,7 +9,21 @@ export interface EstadoServidor {
   habit_checks: HabitoCheck[];
   registros?: Registro[];
   registro_metas?: RegistroMeta[];
+  accounts?: Conta[];
+  categories?: Categoria[];
+  transactions?: Lancamento[];
+  budgets?: Orcamento[];
+  recurring_transactions?: Recorrente[];
+  balance_adjustments?: Ajuste[];
 }
+
+type Carimbos = "created_at" | "updated_at" | "deleted_at";
+export type ContaNova = Pick<Conta, "id" | "name" | "sort">;
+export type CategoriaNova = Pick<Categoria, "id" | "name" | "sort">;
+export type LancamentoNovo = Omit<Lancamento, Carimbos | "source" | "recurring_id" | "recurring_period">;
+export type LancamentoPatch = Partial<Omit<LancamentoNovo, "id">>;
+export type RecorrenteNova = Omit<Recorrente, Carimbos>;
+export type RecorrentePatch = Partial<Omit<RecorrenteNova, "id">>;
 
 export interface Estado {
   cursor: string;
@@ -20,6 +34,12 @@ export interface Estado {
   habit_checks: HabitoCheck[];
   registros: Registro[];
   registro_metas: RegistroMeta[];
+  accounts: Conta[];
+  categories: Categoria[];
+  transactions: Lancamento[];
+  budgets: Orcamento[];
+  recurring_transactions: Recorrente[];
+  balance_adjustments: Ajuste[];
 }
 
 export class ErroApi extends Error {
@@ -71,4 +91,17 @@ export const api = {
   criarRegistro: (token: string, corpo: RegistroCriacao) => chamada<Registro>(token, "/v1/registros", { method: "POST", body: JSON.stringify(corpo) }),
   excluirRegistro: (token: string, id: string) => chamada<void>(token, `/v1/registros/${id}`, { method: "DELETE" }),
   definirMeta: (token: string, kind: "agua", goal: number) => chamada<RegistroMeta>(token, `/v1/registro-metas/${kind}`, { method: "PUT", body: JSON.stringify({ goal }) }),
+  gerarRecorrentes: (token: string, tz: number) => chamada<{ gerados: number }>(token, `/v1/financas/resumo?tz=${tz}`),
+  criarConta: (token: string, corpo: ContaNova) => chamada<Conta>(token, "/v1/financas/contas", { method: "POST", body: JSON.stringify(corpo) }),
+  criarCategoria: (token: string, corpo: CategoriaNova) => chamada<Categoria>(token, "/v1/financas/categorias", { method: "POST", body: JSON.stringify(corpo) }),
+  criarLancamento: (token: string, corpo: LancamentoNovo) => chamada<Lancamento>(token, "/v1/financas/lancamentos", { method: "POST", body: JSON.stringify(corpo) }),
+  editarLancamento: (token: string, id: string, corpo: LancamentoPatch) => chamada<Lancamento>(token, `/v1/financas/lancamentos/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  excluirLancamento: (token: string, id: string) => chamada<void>(token, `/v1/financas/lancamentos/${id}`, { method: "DELETE" }),
+  criarRecorrente: (token: string, corpo: RecorrenteNova) => chamada<Recorrente>(token, "/v1/financas/recorrentes", { method: "POST", body: JSON.stringify(corpo) }),
+  editarRecorrente: (token: string, id: string, corpo: RecorrentePatch) => chamada<Recorrente>(token, `/v1/financas/recorrentes/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  excluirRecorrente: (token: string, id: string) => chamada<void>(token, `/v1/financas/recorrentes/${id}`, { method: "DELETE" }),
+  definirLimite: (token: string, categoria: string, monthly_limit_cents: number) => chamada<Orcamento>(token, `/v1/financas/metas/${categoria}`, { method: "PUT", body: JSON.stringify({ monthly_limit_cents }) }),
+  excluirLimite: (token: string, categoria: string) => chamada<void>(token, `/v1/financas/metas/${categoria}`, { method: "DELETE" }),
+  conciliar: (token: string, corpo: { id: string; account_id: string; day: string; real_balance_cents: number }) => chamada<Ajuste>(token, "/v1/financas/conciliar", { method: "POST", body: JSON.stringify(corpo) }),
+  excluirAjuste: (token: string, id: string) => chamada<void>(token, `/v1/financas/ajustes/${id}`, { method: "DELETE" }),
 };

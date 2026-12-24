@@ -60,12 +60,12 @@ test("beber água soma no bilhete, aparece no corpo e o desfazer apaga", async (
   await expect(page.locator(".gole")).toHaveCount(2);
 });
 
-test("a navegação vai pelas teclas 1 a 4 e o dinheiro avisa que vem depois", async ({ page }) => {
+test("a navegação vai pelas teclas 1 a 4", async ({ page }) => {
   await page.keyboard.press("2");
   await expect(page.locator(".t-tarefas")).toBeVisible();
   await expect(page).toHaveURL(/#tarefas$/);
   await page.keyboard.press("4");
-  await expect(page.locator(".em-breve")).toContainText("depois do iPhone");
+  await expect(page.locator(".t-dinheiro")).toBeVisible();
   await page.keyboard.press("1");
   await expect(page.locator(".t-inicio")).toBeVisible();
   await page.locator(".aba-rota[data-rota='corpo']").click();

@@ -2,7 +2,7 @@
 
 Sistema pessoal de tarefas, hábitos e água: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
 
-O web segue a direção Sprawl ([`design/r11`](design/r11)): Início em grade, Tarefas com a ficha de foco, Corpo com água e hábitos, e Dinheiro, que ainda não tem servidor. As teclas `1` a `4` trocam de tela.
+O web segue a direção Sprawl ([`design/r11`](design/r11)): Início em grade, Tarefas com a ficha de foco, Corpo com água e hábitos, e Dinheiro com saldo por conta, metas e recorrentes. As teclas `1` a `4` trocam de tela.
 
 ## Web
 

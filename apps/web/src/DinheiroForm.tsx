@@ -1,0 +1,240 @@
+import { type Categoria, type Conta, type Recorrente } from "@anota/shared";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { RecorrenteNova } from "./api";
+import { centavosDigitados, comSinal, reais } from "./dinheiroVista";
+import { EntradaMoeda, formatar } from "./Moeda";
+
+type Tipo = Recorrente["kind"];
+type Frequencia = Recorrente["frequency"];
+
+export interface Rascunho {
+  account_id: string;
+  category_id: string | null;
+  kind: Tipo;
+  amount_cents: number;
+  description: string;
+  day: string;
+}
+
+type CamposDaRegra = Omit<RecorrenteNova, "id" | "start_day" | "end_day" | "active">;
+
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const FREQUENCIAS: [Frequencia, string][] = [["monthly", "mensal"], ["weekly", "semanal"], ["yearly", "anual"]];
+
+function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: string; aoFechar: () => void; aoEnviar: () => void; children: ReactNode }) {
+  const caixa = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = caixa.current;
+    if (d === null) return;
+    d.showModal();
+    d.querySelector<HTMLInputElement>(".lancar-valor input")?.focus();
+    return () => d.close();
+  }, []);
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    aoEnviar();
+  };
+  return (
+    <dialog
+      ref={caixa}
+      className="lancar console"
+      aria-label={titulo}
+      onCancel={(e) => {
+        e.preventDefault();
+        aoFechar();
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}
+    >
+      <form autoComplete="off" onSubmit={enviar}>
+        <p className="faixa">
+          <span>{titulo}</span>
+          <span>esc fecha</span>
+        </p>
+        {children}
+      </form>
+    </dialog>
+  );
+}
+
+function Chips<T extends string | number | null>({ rotulo, opcoes, valor, aoEscolher }: { rotulo: string; opcoes: [T, string][]; valor: T; aoEscolher: (v: T) => void }) {
+  return (
+    <div className="chips13" role="group" aria-label={rotulo}>
+      {opcoes.map(([v, nome]) => (
+        <button key={String(v)} type="button" className={v === valor ? "on" : ""} aria-pressed={v === valor} onClick={() => aoEscolher(v)}>
+          {nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface LancarProps {
+  contas: Conta[];
+  categorias: Categoria[];
+  hoje: string;
+  contaInicial: string | null;
+  recorrente?: Recorrente | null;
+  aoFechar: () => void;
+  aoLancar?: (r: Rascunho) => Promise<boolean>;
+  aoSalvarRegra?: (campos: CamposDaRegra) => Promise<boolean>;
+  aoExcluir?: () => Promise<boolean>;
+}
+
+export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoFechar, aoLancar, aoSalvarRegra, aoExcluir }: LancarProps) {
+  const regra = aoSalvarRegra !== undefined;
+  const [tipo, setTipo] = useState<Tipo>(recorrente?.kind ?? "expense");
+  const [conta, setConta] = useState(recorrente?.account_id ?? contaInicial ?? contas[0]?.id ?? "");
+  const [categoria, setCategoria] = useState<string | null>(recorrente?.category_id ?? null);
+  const [centavos, setCentavos] = useState(recorrente?.amount_cents ?? 0);
+  const [descricao, setDescricao] = useState(recorrente?.description ?? "");
+  const [dia, setDia] = useState(hoje);
+  const [frequencia, setFrequencia] = useState<Frequencia>(recorrente?.frequency ?? "monthly");
+  const [diaDoMes, setDiaDoMes] = useState(recorrente?.day_of_month ?? Number(hoje.slice(8, 10)));
+  const [diaDaSemana, setDiaDaSemana] = useState(recorrente?.day_of_week ?? 1);
+  const [mes, setMes] = useState(recorrente?.month ?? Number(hoje.slice(5, 7)));
+  const [ocupado, setOcupado] = useState(false);
+  const [falta, setFalta] = useState(false);
+
+  const concluir = async (operacao: Promise<boolean> | undefined): Promise<void> => {
+    if (operacao === undefined) return;
+    setOcupado(true);
+    if (await operacao) aoFechar();
+    else setOcupado(false);
+  };
+
+  const enviar = () => {
+    if (ocupado) return;
+    if (centavos <= 0) {
+      setFalta(true);
+      return;
+    }
+    const campos = {
+      account_id: conta,
+      category_id: categoria,
+      kind: tipo,
+      amount_cents: centavos,
+      description: descricao.trim() || (categorias.find((c) => c.id === categoria)?.name.toLowerCase() ?? (tipo === "expense" ? "gasto" : "entrada")),
+    };
+    if (!regra) void concluir(aoLancar?.({ ...campos, day: dia }));
+    else
+      void concluir(
+        aoSalvarRegra({
+          ...campos,
+          frequency: frequencia,
+          day_of_month: frequencia === "weekly" ? null : diaDoMes,
+          day_of_week: frequencia === "weekly" ? diaDaSemana : null,
+          month: frequencia === "yearly" ? mes : null,
+        }),
+      );
+  };
+
+  const limitar = (texto: string, max: number): number => Math.min(max, Math.max(1, Number(texto.replace(/\D/g, "")) || 1));
+
+  return (
+    <Dialogo titulo={regra ? (recorrente ? "editar recorrente" : "nova recorrente") : "novo lançamento"} aoFechar={aoFechar} aoEnviar={enviar}>
+      <div className="lancar-tipo13">
+        <Chips rotulo="Tipo" opcoes={[["expense", "saída"], ["income", "entrada"]]} valor={tipo} aoEscolher={setTipo} />
+        <Chips rotulo="Conta" opcoes={contas.map((c): [string, string] => [c.id, c.name])} valor={conta} aoEscolher={setConta} />
+      </div>
+      <div className={`lancar-valor${falta ? " falta" : ""}`}>
+        <span>R$</span>
+        <EntradaMoeda
+          rotulo="Valor do lançamento"
+          aria-invalid={falta}
+          value={formatar(centavos)}
+          onChange={(e) => {
+            setCentavos(centavosDigitados(e.target.value) ?? 0);
+            setFalta(false);
+          }}
+        />
+      </div>
+      {falta && <p className="mono lancar-falta">digite um valor</p>}
+      <input className="lancar-desc" aria-label="Descrição do lançamento" placeholder="o que foi?" maxLength={500} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      {categorias.length > 0 && (
+        <div className="lancar-grupo">
+          <Chips rotulo="Categoria" opcoes={[...categorias.map((c): [string | null, string] => [c.id, c.name]), [null, "nenhuma"]]} valor={categoria} aoEscolher={setCategoria} />
+        </div>
+      )}
+      {regra ? (
+        <div className="lancar-grupo lancar-regra">
+          <Chips rotulo="Frequência" opcoes={FREQUENCIAS} valor={frequencia} aoEscolher={setFrequencia} />
+          {frequencia === "weekly" ? (
+            <Chips rotulo="Dia da semana" opcoes={DIAS.map((d, i): [number, string] => [i, d])} valor={diaDaSemana} aoEscolher={setDiaDaSemana} />
+          ) : (
+            <label className="mono">
+              dia <input inputMode="numeric" aria-label="Dia do mês" value={diaDoMes} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDiaDoMes(limitar(e.target.value, 31))} />
+            </label>
+          )}
+          {frequencia === "yearly" && (
+            <label className="mono">
+              mês <input inputMode="numeric" aria-label="Mês" value={mes} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setMes(limitar(e.target.value, 12))} />
+            </label>
+          )}
+        </div>
+      ) : (
+        <div className="lancar-grupo lancar-regra">
+          <label className="mono">
+            dia <input type="date" aria-label="Dia do lançamento" value={dia} onChange={(e) => /^2\d{3}-/.test(e.target.value) && setDia(e.target.value)} />
+          </label>
+        </div>
+      )}
+      <div className="lancar-acoes">
+        {aoExcluir !== undefined && (
+          <button type="button" className="btn perigo" disabled={ocupado} onClick={() => void concluir(aoExcluir())}>
+            excluir
+          </button>
+        )}
+        <button type="button" className="btn" onClick={aoFechar}>
+          esc
+        </button>
+        <button type="submit" className="btn principal" disabled={ocupado}>
+          {regra ? "salvar" : "lançar"} ↗
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+export function AjustarSaldo({ contas, saldos, contaInicial, aoFechar, aoGravar }: { contas: Conta[]; saldos: Map<string, number>; contaInicial: string | null; aoFechar: () => void; aoGravar: (conta: string, real: number) => Promise<boolean> }) {
+  const [conta, setConta] = useState(contaInicial ?? contas[0]?.id ?? "");
+  const [texto, setTexto] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const real = centavosDigitados(texto, true);
+  const atual = saldos.get(conta) ?? 0;
+  const gravar = async () => {
+    if (real === null || ocupado) return;
+    setOcupado(true);
+    if (await aoGravar(conta, real)) aoFechar();
+    else setOcupado(false);
+  };
+  return (
+    <Dialogo titulo="ajustar saldo" aoFechar={aoFechar} aoEnviar={() => void gravar()}>
+      <div className="lancar-tipo13">
+        <Chips rotulo="Conta" opcoes={contas.map((c): [string, string] => [c.id, c.name])} valor={conta} aoEscolher={setConta} />
+      </div>
+      <p className="mono ajuste-nota">{`no anota: ${reais(atual)}`}</p>
+      <div className="lancar-valor">
+        <span>R$</span>
+        <EntradaMoeda
+          rotulo="Saldo real"
+          inputMode="text"
+          placeholder="saldo real do banco"
+          value={texto}
+          onChange={(e) => {
+            const v = centavosDigitados(e.target.value, true);
+            setTexto(v === null ? (/^[-−]/.test(e.target.value) ? "-" : "") : `${/^\s*[-−]/.test(e.target.value) ? "-" : ""}${formatar(Math.abs(v))}`);
+          }}
+        />
+      </div>
+      <p className="mono ajuste-nota">{real === null ? "o anota grava a diferença como ajuste" : real === atual ? "o saldo já confere" : `ajuste de ${comSinal(real - atual)}`}</p>
+      <div className="lancar-acoes">
+        <button type="button" className="btn" onClick={aoFechar}>
+          esc
+        </button>
+        <button type="submit" className="btn principal" disabled={ocupado || real === null}>
+          gravar ajuste ↗
+        </button>
+      </div>
+    </Dialogo>
+  );
+}

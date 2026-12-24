@@ -8,6 +8,8 @@ import { api, ErroApi, tzLocal } from "./api";
 import { Camadas, pixels } from "./camadas";
 import { Comando, type CapturaFeita } from "./Comando";
 import { Icones, type Aviso, type Estagio } from "./comum";
+import { Dinheiro } from "./Dinheiro";
+import { resumoDoMes } from "./dinheiroVista";
 import { Contador } from "./Contador";
 import { aplicarLinha, aplicarTarefa, refrescar, useEstado } from "./estado";
 import { definirFavicon } from "./estrela";
@@ -149,6 +151,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const total = totalMl(aguaHoje);
   const golesHoje = useMemo(() => goles(aguaHoje, offset), [aguaHoje, offset]);
   const serieAgua = useMemo(() => serieDeAgua(registros, hojeISO, meta), [registros, hojeISO, meta]);
+
+  const metasPct = useMemo(() => (estado === undefined ? null : resumoDoMes(hojeISO.slice(0, 7), estado.transactions, estado.categories, estado.budgets).metasPct), [estado, hojeISO]);
 
   const nomeDaArea = useCallback((id: string) => areas.find((a) => a.id === id)?.name ?? "", [areas]);
   const nomeDoProjeto = useCallback((id: string) => projetos.find((p) => p.id === id)?.name ?? "", [projetos]);
@@ -508,6 +512,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       if (atual === null) return;
       const alvo = e.target instanceof HTMLElement ? e.target : null;
       const digitando = alvo !== null && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable);
+      if (document.querySelector("dialog[open]") !== null) return;
       if (digitando || e.metaKey || e.ctrlKey || e.altKey) return;
       const noBotao = alvo !== null && alvo.tagName === "BUTTON";
       const lista = atual.rota === "tarefas" || atual.rota === "corpo";
@@ -611,6 +616,13 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     <>
       inbox <b>{caixaDeEntrada.length}</b> {caixaDeEntrada.length === 1 ? "nota" : "notas"}
     </>,
+    ...(metasPct === null
+      ? []
+      : [
+          <>
+            metas <b>{`${metasPct}%`}</b>
+          </>,
+        ]),
   ];
 
   const comando = (simples: boolean) => (
@@ -765,20 +777,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       </section>
     );
   } else if (estado !== undefined) {
-    tela = (
-      <section className="tela t-dinheiro" data-tela="dinheiro">
-        <div className="em-breve">
-          <p className="mono kicker">dinheiro · em breve</p>
-          <h1>
-            Contas, metas e lançamentos <em>chegam depois do iPhone.</em>
-          </h1>
-          <p>O módulo de dinheiro ainda não tem servidor. Ele entra numa etapa própria, com a importação do finance-tracker.</p>
-          <button type="button" className="btn-r" onClick={() => trocarRota("inicio")}>
-            voltar ao início
-          </button>
-        </div>
-      </section>
-    );
+    tela = <Dinheiro token={token} client={client} estado={estado} hoje={hojeISO} offset={offset} aviso={aviso} executar={executar} avisar={avisar} />;
   }
 
   return (
