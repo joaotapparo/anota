@@ -1,6 +1,6 @@
-import { vencida, type Ajuste, type Categoria, type Lancamento, type Orcamento, type RegraRecorrente } from "@anota/shared";
+import { vencida, type Ajuste, type Categoria, type Lancamento, type Orcamento, type Recorrente, type RegraRecorrente } from "@anota/shared";
 import { describe, expect, it } from "vitest";
-import { centavosDigitados, extrato, inicioDaRegra, mudarMes, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta } from "./dinheiroVista";
+import { aReceber, centavosDigitados, extrato, inicioDaRegra, metasPerto, mudarMes, quemDeve, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta, vencemAmanha } from "./dinheiroVista";
 
 const TS = { created_at: "2026-12-01T12:00:00.000Z", updated_at: "2026-12-01T12:00:00.000Z", deleted_at: null };
 const HOJE = "2026-12-24";
@@ -105,5 +105,22 @@ describe("início da recorrente nova", () => {
   it("começa hoje quando ainda vai vencer", () => {
     expect(inicioDaRegra(mensal(24), HOJE)).toBe(HOJE);
     expect(inicioDaRegra(mensal(31), HOJE)).toBe(HOJE);
+  });
+});
+
+describe("reembolsos e avisos", () => {
+  const regra = (id: string, dia: number, campos: Partial<Recorrente> = {}): Recorrente => ({ id, description: id, amount_cents: 1000, kind: "expense", account_id: "conta", category_id: null, ...mensal(dia), start_day: "2026-01-01", end_day: null, active: true, as_task: false, ...TS, ...campos });
+
+  it("lista o que falta receber e quem costuma dever, do mais recente ao mais antigo", () => {
+    const ls = [lanc({ reimbursable_by: "Ana", day: "2026-12-01" }), lanc({ reimbursable_by: "Beto", day: "2026-12-05", reimbursed_on: HOJE }), lanc({ reimbursable_by: "Ana", day: "2026-12-10" }), lanc({})];
+    expect(aReceber(ls).map((l) => l.day)).toEqual(["2026-12-10", "2026-12-01"]);
+    expect(quemDeve(ls)).toEqual(["Ana", "Beto"]);
+  });
+
+  it("avisa metas a partir de 80% e contas que vencem amanhã e ainda não entraram", () => {
+    const r = resumoDoMes("2026-12", [lanc({ category_id: "a", amount_cents: 800 }), lanc({ category_id: "b", amount_cents: 799 })], [categoria("a", 0), categoria("b", 1)], [meta("a", 1000), meta("b", 1000)]);
+    expect(metasPerto(r).map((g) => g.categoria.id)).toEqual(["a"]);
+    const recorrentes = [regra("luz", 25), regra("paga", 25), regra("salário", 25, { kind: "income" }), regra("depois", 26), regra("parada", 25, { active: false })];
+    expect(vencemAmanha(recorrentes, [lanc({ recurring_id: "paga", recurring_period: "2026-12" })], HOJE).map((x) => x.id)).toEqual(["luz"]);
   });
 });

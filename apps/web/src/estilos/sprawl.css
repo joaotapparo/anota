@@ -713,6 +713,76 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .lancar .btn.perigo { border-color: var(--sinal); }
 .ajuste-nota { margin: 14px 0; color: #bdbdb6; }
 
+/* rodada 14 */
+.lupa14 { padding: 9px 11px; }
+.lupa14 svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.din-receber { text-decoration: underline dashed; text-underline-offset: 4px; }
+.din-receber:hover { color: #fff; }
+.extrato { width: min(460px, 88%); }
+.abas13 { overflow-x: auto; scrollbar-width: none; }
+.abas13 button { padding: 0 9px; font-size: 11px; }
+.receber14 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 8px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.receber14 .lanc-desc { text-align: left; }
+.receber14 > button:last-child, .receber14-nota button { flex: none; padding: 7px 10px; border-radius: 5px; background: #e9e8e2; color: #111; text-transform: uppercase; }
+.receber14-nota { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.devedor14, .lancar-regra input.devedor14 { width: 122px; text-align: left; padding: 5px 10px; border: 1px dashed rgba(255, 255, 255, .3); border-radius: 5px; outline: none; background: none; color: #fff; font: 500 11px var(--mono); }
+.devedor14:focus { border: 1px solid #fff; }
+.tarefa14 { flex-basis: 100%; margin: 0; font-size: 10.5px; color: #bdbdb6; }
+.analise14 section + section { margin-top: 18px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.previsao14 { display: block; padding: 4px 8px 0; font: 900 44px/1 var(--ponto); }
+.previsao14.negativo { color: var(--saiu); }
+.previsto14 { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 8px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.previsto14 .mono { font-size: 10.5px; color: #b4b3ad; }
+.previsto14 b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compara14-total { display: flex; flex-direction: column; margin: 6px 8px 10px; }
+.compara14-total b { font: 500 24px var(--sans); letter-spacing: -.03em; }
+.compara14-total .mono, .compara14-nota { font-size: 10.5px; color: #b4b3ad; }
+.compara14 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; align-items: baseline; padding: 11px 8px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.compara14 b { font-weight: 500; }
+.compara14 .subiu { color: var(--saiu); }
+.compara14 .caiu { color: var(--entrou); }
+.compara14-barras, .compara14-nota { grid-column: 1 / -1; }
+.compara14-barras { display: grid; gap: 3px; }
+.compara14-barras i { display: block; min-width: 2px; height: 5px; border-radius: 3px; background: #f2f1ec; transition: width .6s var(--suave); }
+.compara14-barras i + i { background: #5d5c57; }
+
+.t-tarefas.com-compras { grid-template-columns: 230px minmax(0, 760px); }
+.compras14-novo { display: flex; gap: 8px; }
+.compras14-novo input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 12px; outline: none; background: #fff; font-size: 16px; }
+.compras14-novo input:focus { border-color: var(--tinta); }
+.compras14-novo button { padding: 0 18px; border-radius: 12px; background: var(--tinta); color: var(--papel); }
+.compras14-novo button:disabled { opacity: .4; }
+.compras14-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--papel-2); }
+.compras14-aviso button { text-decoration: underline; text-underline-offset: 3px; text-transform: uppercase; }
+.compras14-vazio { color: var(--tinta-2); }
+.compras14-lista { margin: 0; padding: 0; list-style: none; }
+.compras14-lista li { display: flex; align-items: center; border-bottom: 1px solid var(--linha); }
+.compras14-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 13px 4px; text-align: left; }
+.compras14-item i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--tinta); border-radius: 7px; color: transparent; font-style: normal; font-size: 12px; transition: background .3s, color .3s; }
+.compras14-item b { min-width: 0; overflow-wrap: anywhere; font-weight: 500; font-size: 17px; }
+.compras14-item .mono { margin-left: auto; color: var(--tinta-2); }
+.compras14-lista .pego i { background: var(--tinta); color: var(--papel); }
+.compras14-lista .pego b { color: var(--tinta-2); text-decoration: line-through; }
+.compras14-tirar { width: 40px; height: 40px; flex: none; color: var(--tinta-2); font-size: 18px; }
+.compras14-tirar:hover { color: var(--sinal); }
+.compras14-fechar { align-self: flex-start; padding-right: 26px; background: var(--tinta); color: #f1f0ec; }
+.compras14-fechar .pilula-ic { background: #f1f0ec; color: #111; }
+
+.busca14 { width: min(600px, calc(100vw - 32px)); margin-top: 140px; }
+.busca14 .lancar-desc { margin-top: 14px; }
+.achados14 { max-height: min(440px, calc(100vh - 340px)); margin-top: 8px; overflow: auto; scrollbar-width: thin; }
+.achado14 { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 10px; border-radius: 8px; text-align: left; }
+.achado14 > span:first-child { min-width: 0; display: flex; flex-direction: column; }
+.achado14 b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.achado14 .mono { font-size: 11px; color: #b4b3ad; }
+.achado14.on { background: rgba(255, 255, 255, .12); }
+.semana14 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.semana14 > div { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.semana14 .mono { font-size: 10.5px; color: #bdbdb6; }
+.semana14 b { font: 300 30px/1.1 var(--sans); letter-spacing: -.04em; }
+.semana14-abrir { display: block; margin-top: 4px; font-size: 10.5px; text-decoration: underline; text-underline-offset: 3px; }
+.semana14-abrir.domingo { color: var(--sinal); }
+
 /* acesso */
 .acesso { position: fixed; inset: 0; display: grid; place-items: center; background: var(--preto); color: #e9e8e2; }
 .acesso-caixa { width: min(460px, 90vw); padding: 28px; border-radius: 22px; background: var(--console); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255, 255, 255, .07); }
@@ -727,6 +797,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 
 @media (max-width: 1180px) {
   .t-tarefas { grid-template-columns: 200px minmax(0, 1fr); }
+  .t-tarefas.com-compras { grid-template-columns: 200px minmax(0, 1fr); }
   .t-tarefas .painel { display: none; }
   .corpo-habitos { grid-template-columns: minmax(0, 1fr); }
   .corpo-habitos .painel { display: none; }

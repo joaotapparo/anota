@@ -3,13 +3,16 @@ import { diaLocal, doIso, inicioDoDiaLocal, MS_DIA, paraIso, partesLocais, somaD
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Abertura } from "./Abertura";
 import { Agua } from "./Agua";
+import { Busca, type Achado } from "./Busca";
+import { abertasDeCompra, Compras } from "./Compras";
+import { ResumoSemana } from "./ResumoSemana";
 import { goles, litros, metaMl, porHora, registrosDoDia, serieDeAgua, totalMl } from "./aguaVista";
 import { api, ErroApi, tzLocal } from "./api";
 import { Camadas, pixels } from "./camadas";
 import { Comando, type CapturaFeita } from "./Comando";
 import { Icones, type Aviso, type Estagio } from "./comum";
 import { Dinheiro } from "./Dinheiro";
-import { resumoDoMes } from "./dinheiroVista";
+import { metasPerto, pct, resumoDoMes, rotuloDoDia, vencemAmanha } from "./dinheiroVista";
 import { Contador } from "./Contador";
 import { aplicarLinha, aplicarTarefa, refrescar, useEstado } from "./estado";
 import { definirFavicon } from "./estrela";
@@ -43,6 +46,8 @@ interface Atalhos {
   visiveis: TarefaVista[];
   rota: Rota;
   acoes: RefObject<AcoesDoModulo | null>;
+  compras: boolean;
+  buscar: () => void;
 }
 
 const editandoNoPainel = (): boolean => document.querySelector(".painel")?.contains(document.activeElement) ?? false;
@@ -80,6 +85,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const [rota, setRota] = useState<Rota>(lerRota);
   const modulo: Modulo = rota === "corpo" ? "habitos" : "tarefas";
   const [vista, setVista] = useState<Vista>("hoje");
+  const [compras, setCompras] = useState(false);
+  const [janela, setJanela] = useState<"busca" | "semana" | null>(null);
+  const [alvo, setAlvo] = useState<string | null>(null);
   const acoesDoModulo = useRef<AcoesDoModulo | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [foco, setFoco] = useState<string | null>(null);
@@ -152,7 +160,10 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const golesHoje = useMemo(() => goles(aguaHoje, offset), [aguaHoje, offset]);
   const serieAgua = useMemo(() => serieDeAgua(registros, hojeISO, meta), [registros, hojeISO, meta]);
 
-  const metasPct = useMemo(() => (estado === undefined ? null : resumoDoMes(hojeISO.slice(0, 7), estado.transactions, estado.categories, estado.budgets).metasPct), [estado, hojeISO]);
+  const dinheiro = useMemo(() => (estado === undefined ? null : resumoDoMes(hojeISO.slice(0, 7), estado.transactions, estado.categories, estado.budgets)), [estado, hojeISO]);
+  const metasPct = dinheiro?.metasPct ?? null;
+  const amanha = useMemo(() => (estado === undefined ? [] : vencemAmanha(estado.recurring_transactions, estado.transactions, hojeISO)), [estado, hojeISO]);
+  const naLista = useMemo(() => abertasDeCompra(estado?.shopping_items ?? []).filter((i) => i.checked_at === null).length, [estado?.shopping_items]);
 
   const nomeDaArea = useCallback((id: string) => areas.find((a) => a.id === id)?.name ?? "", [areas]);
   const nomeDoProjeto = useCallback((id: string) => projetos.find((p) => p.id === id)?.name ?? "", [projetos]);
@@ -456,6 +467,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   };
 
   const irPara = (nova: Vista) => {
+    setCompras(false);
+    if (compras) setAviso(null);
     if (idVista(nova) === idVista(vista)) return;
     setVista(nova);
     const lista = conjunto(nova, vivas);
@@ -469,8 +482,40 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     if (t === undefined) return;
     const destino: Vista = conjunto("hoje", [t]).length === 1 ? "hoje" : t.inbox ? "inbox" : t.area !== null ? areaVista(t.area) : "hoje";
     setVista(destino);
+    setCompras(false);
     trocarRota("tarefas");
     window.setTimeout(() => selecionar(id, true), 60);
+  };
+
+  const rotuloDaTarefa = useCallback(
+    (t: Tarefa): string => {
+      if (t.status === "done") return "feita";
+      const v = paraVista(t, dia, areaDoProjeto);
+      return [v.inbox ? "inbox" : v.area === null ? "tarefa" : nomeDaArea(v.area).toLowerCase(), v.atraso ?? v.quando ?? v.hora].filter((x) => x !== null && x !== "").join(" · ");
+    },
+    [dia, areaDoProjeto, nomeDaArea],
+  );
+
+  const abrirAchado = (a: Achado) => {
+    setJanela(null);
+    if (a.tipo === "lancamento") {
+      setAlvo(a.id);
+      trocarRota("dinheiro");
+    } else if (a.tipo === "compra") {
+      trocarRota("tarefas");
+      setCompras(true);
+    } else if (a.tipo === "habito") {
+      trocarRota("corpo");
+      window.setTimeout(() => selecionar(a.id, true), 60);
+    } else if (vivas.some((v) => v.tarefa.id === a.id)) {
+      abrirTarefa(a.id);
+    } else {
+      const t = tarefasBrutas.find((x) => x.id === a.id);
+      if (t === undefined) return;
+      if (rota === "corpo") trocarRota("inicio");
+      const quando = t.completed_at === null ? null : (doIso(t.completed_at) ?? null);
+      avisar("✓", `${t.title} · feita${quando === null ? "" : ` em ${rotuloDoDia(diaLocal(quando, offset), hojeISO)}`}`, () => void reabrir(t.id));
+    }
   };
 
   useEffect(() => {
@@ -504,6 +549,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     visiveis,
     rota,
     acoes: acoesDoModulo,
+    compras,
+    buscar: () => setJanela("busca"),
   };
 
   useEffect(() => {
@@ -513,9 +560,14 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       const alvo = e.target instanceof HTMLElement ? e.target : null;
       const digitando = alvo !== null && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable);
       if (document.querySelector("dialog[open]") !== null) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        atual.buscar();
+        return;
+      }
       if (digitando || e.metaKey || e.ctrlKey || e.altKey) return;
       const noBotao = alvo !== null && alvo.tagName === "BUTTON";
-      const lista = atual.rota === "tarefas" || atual.rota === "corpo";
+      const lista = (atual.rota === "tarefas" && !atual.compras) || atual.rota === "corpo";
       if (/^[1-4]$/.test(e.key)) {
         const r = ROTAS[Number(e.key) - 1];
         if (r !== undefined) atual.irRota(r.rota);
@@ -523,6 +575,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         if (entrada.current === null) return;
         e.preventDefault();
         entrada.current.focus();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        atual.buscar();
       } else if (!lista) {
         return;
       } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -623,6 +678,16 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
             metas <b>{`${metasPct}%`}</b>
           </>,
         ]),
+    ...(dinheiro === null ? [] : metasPerto(dinheiro)).slice(0, 2).map((g) => (
+      <>
+        meta de {g.categoria.name.toLowerCase()} <b>{`${Math.round(pct(g) * 100)}%`}</b>
+      </>
+    )),
+    ...amanha.map((r) => (
+      <>
+        amanhã vence <b>{r.description}</b>
+      </>
+    )),
   ];
 
   const comando = (simples: boolean) => (
@@ -669,17 +734,18 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         }}
         aoHabito={alternarHabito}
         aoBeber={beber}
+        aoSemana={() => setJanela("semana")}
       />
     );
   } else if (estado !== undefined && rota === "tarefas") {
     tela = (
-      <section className="tela t-tarefas" data-tela="tarefas">
+      <section className={`tela t-tarefas${compras ? " com-compras" : ""}`} data-tela="tarefas">
         <aside className="lat">
           <p className="mono lat-rot">vistas</p>
           <nav className="abas" id="abas" aria-label="Vistas">
             {abas.map((aba) => {
               const id = idVista(aba.vista);
-              const ativa = id === idVista(vista);
+              const ativa = !compras && id === idVista(vista);
               return (
                 <button key={id} type="button" className={`aba${ativa ? " is-ativa" : ""}${aba.sep ? " aba-sep" : ""}`} data-vista={id} aria-current={ativa ? "true" : undefined} onClick={() => irPara(aba.vista)}>
                   <span className="aba-t">{aba.rotulo}</span>
@@ -687,12 +753,20 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
                 </button>
               );
             })}
+            <button type="button" className={`aba aba-sep${compras ? " is-ativa" : ""}`} data-vista="compras" aria-current={compras ? "true" : undefined} onClick={() => setCompras(true)}>
+              <span className="aba-t">lista de compras</span>
+              <span className="aba-n">{dois(naLista)}</span>
+            </button>
           </nav>
           <p className="mono lat-dica">
             <kbd>↑</kbd>
             <kbd>↓</kbd> escolhe <kbd>enter</kbd> conclui <kbd>n</kbd> anota
           </p>
         </aside>
+        {compras ? (
+          <Compras token={token} client={client} estado={estado} hoje={hojeISO} aviso={aviso} executar={executar} avisar={avisar} />
+        ) : (
+          <>
         <div className="coluna">
           <Contador
             kicker={`tarefas · ${nomeDaVista}`}
@@ -738,6 +812,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
           aoDuplicar={(id) => void duplicar(id)}
           aoExcluir={(id) => void excluir(id)}
         />
+          </>
+        )}
       </section>
     );
   } else if (estado !== undefined && rota === "corpo") {
@@ -777,7 +853,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       </section>
     );
   } else if (estado !== undefined) {
-    tela = <Dinheiro token={token} client={client} estado={estado} hoje={hojeISO} offset={offset} aviso={aviso} executar={executar} avisar={avisar} />;
+    tela = <Dinheiro token={token} client={client} estado={estado} hoje={hojeISO} offset={offset} aviso={aviso} executar={executar} avisar={avisar} alvo={alvo} aoAbrirAlvo={() => setAlvo(null)} />;
   }
 
   return (
@@ -785,8 +861,10 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       <Icones />
       <Camadas cortina={null} />
       <div className={`sprawl rota-${rota}`}>
-        <Pilula rota={rota} aoIr={trocarRota} letreiro={letreiro} marcas={{ tarefas: atrasadasHoje.length > 0, corpo: total < meta }} entrar={entrouMarca} />
+        <Pilula rota={rota} aoIr={trocarRota} letreiro={letreiro} marcas={{ tarefas: atrasadasHoje.length > 0, corpo: total < meta }} entrar={entrouMarca} aoBuscar={() => setJanela("busca")} />
         {tela}
+        {janela === "busca" && estado !== undefined && <Busca estado={estado} hoje={hojeISO} rotuloDaTarefa={rotuloDaTarefa} aoFechar={() => setJanela(null)} aoAbrir={abrirAchado} />}
+        {janela === "semana" && estado !== undefined && <ResumoSemana estado={estado} hoje={hojeISO} offset={offset} aoFechar={() => setJanela(null)} />}
         <p className="sync-canto mono" aria-live="polite">
           {consulta.isError && !recusado ? "sem conexão" : pendentes > 0 ? "salvando…" : "sync ok"}
           <button type="button" className="sair" onClick={sair}>

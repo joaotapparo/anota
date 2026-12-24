@@ -198,3 +198,9 @@ export function resumirSemana(d: DadosDaSemana, hoje: string, tz: number): Resum
     maiorCategoria: maior === undefined ? null : { category_id: maior[0], total: maior[1] },
   };
 }
+
+export function contaHabitual(lancamentos: readonly Lancamento[], categoria: string | null, contas: readonly Pick<Conta, "id">[]): string | null {
+  const vivas = new Set(contas.map((c) => c.id));
+  const recentes = lancamentos.filter((l) => l.deleted_at === null && l.kind === "expense" && vivas.has(l.account_id)).toSorted((a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
+  return (recentes.find((l) => l.category_id === categoria) ?? recentes[0])?.account_id ?? contas[0]?.id ?? null;
+}

@@ -16,9 +16,10 @@ interface PilulaProps {
   letreiro: ReactNode[];
   marcas: Partial<Record<Rota, boolean>>;
   entrar: boolean;
+  aoBuscar: () => void;
 }
 
-export function Pilula({ rota, aoIr, letreiro, marcas, entrar }: PilulaProps) {
+export function Pilula({ rota, aoIr, letreiro, marcas, entrar, aoBuscar }: PilulaProps) {
   const raiz = useRef<HTMLSpanElement>(null);
   const estrela = useRef<Estrela | null>(null);
   const espera = useRef(0);
@@ -54,6 +55,12 @@ export function Pilula({ rota, aoIr, letreiro, marcas, entrar }: PilulaProps) {
             </button>
           ))}
         </div>
+        <button type="button" className="aba-rota lupa14" aria-label="Buscar" title="buscar · /" onClick={aoBuscar}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="9" cy="9" r="5" />
+            <path d="M13 13l4 4" />
+          </svg>
+        </button>
       </div>
       <div className="letreiro" aria-hidden="true">
         <div className="letreiro-trilho">

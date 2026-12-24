@@ -19,7 +19,7 @@ export type ItemCompra = z.infer<typeof ItemCompraSchema>;
 export const ItemCompraCriacaoSchema = z.strictObject({ id: Uuidv7Schema, title: TituloItemSchema, quantity: QuantidadeSchema.default("") });
 
 export const ItemCompraPatchSchema = z
-  .strictObject({ title: TituloItemSchema.optional(), quantity: QuantidadeSchema.optional(), checked: z.boolean().optional() })
+  .strictObject({ title: TituloItemSchema.optional(), quantity: QuantidadeSchema.optional(), checked: z.boolean().optional(), closed: z.boolean().optional() })
   .refine((i) => Object.keys(i).length > 0, { message: "deve ter pelo menos um campo" });
 
 export interface ItemDigitado {

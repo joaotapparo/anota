@@ -34,6 +34,7 @@ interface InicioProps {
   aoInbox: () => void;
   aoHabito: (id: string) => void;
   aoBeber: (ml: number) => void;
+  aoSemana: () => void;
 }
 
 const minutos = (hora: string): number => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
@@ -151,7 +152,7 @@ function Heroi({ p, agoraMin, nomeDaArea, aoConcluir, aoAbrir }: { p: TarefaVist
   );
 }
 
-function Semana({ tarefas, offset, inicioDoDia }: { tarefas: Tarefa[]; offset: number; inicioDoDia: number }) {
+function Semana({ tarefas, offset, inicioDoDia, aoSemana }: { tarefas: Tarefa[]; offset: number; inicioDoDia: number; aoSemana: () => void }) {
   const dias = Array.from({ length: 7 }, (_, k) => {
     const inicio = inicioDoDia - (6 - k) * MS_DIA;
     const n = tarefas.filter((t) => {
@@ -168,6 +169,9 @@ function Semana({ tarefas, offset, inicioDoDia }: { tarefas: Tarefa[]; offset: n
         <div>
           <b>Feitas</b>
           <span className="mono">últimos 7 dias</span>
+          <button type="button" className={`mono semana14-abrir${partesLocais(inicioDoDia + MS_DIA / 2, offset).diaSemana === 0 ? " domingo" : ""}`} onClick={aoSemana}>
+            sua semana ↗
+          </button>
         </div>
         <strong>{total}</strong>
       </div>
@@ -307,7 +311,7 @@ export function Inicio(p: InicioProps) {
       </header>
       <div className="bento">
         <Heroi p={proxima} agoraMin={agoraMin} nomeDaArea={p.nomeDaArea} aoConcluir={p.aoConcluir} aoAbrir={p.aoAbrir} />
-        <Semana tarefas={p.tarefas} offset={p.offset} inicioDoDia={p.inicioDoDia} />
+        <Semana tarefas={p.tarefas} offset={p.offset} inicioDoDia={p.inicioDoDia} aoSemana={p.aoSemana} />
         <Bilhete agua={p.agua} aoBeber={p.aoBeber} />
         <Calendario agora={p.agora} offset={p.offset} tarefas={p.tarefas} inicioDoDia={p.inicioDoDia} />
         <div className="pilha" data-entra>

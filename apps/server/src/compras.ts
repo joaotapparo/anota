@@ -58,6 +58,7 @@ rotasCompras.patch("/:id", async (c) => {
     title: corpo.title ?? atual.title,
     quantity: corpo.quantity ?? atual.quantity,
     checked_at: corpo.checked === undefined ? atual.checked_at : corpo.checked ? (atual.checked_at ?? updated_at) : null,
+    closed_at: corpo.closed === undefined ? atual.closed_at : corpo.closed ? (atual.closed_at ?? updated_at) : null,
     updated_at,
   };
   await gravar(c.env.DB, ITENS_COMPRA, { ...item });

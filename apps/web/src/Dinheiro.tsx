@@ -3,15 +3,17 @@ import { somarDias, uuidv7, type Lancamento, type Orcamento, type Recorrente } f
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { api, type Estado, type LancamentoNovo, type LancamentoPatch, type RecorrenteNova } from "./api";
 import type { Aviso } from "./comum";
-import { AjustarSaldo, Lancar, type Rascunho } from "./DinheiroForm";
-import { comSinal, diaDaRegra, extrato, inicioDaRegra, mudarMes, nomeDoMes, numero, ordenadas, pct, reais, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta, valorAssinado, type GastoDaCategoria } from "./dinheiroVista";
+import { AjustarSaldo, Devedor, Lancar, type Rascunho } from "./DinheiroForm";
+import { aReceber, comSinal, diaDaRegra, extrato, inicioDaRegra, mudarMes, nomeDoMes, numero, ordenadas, pct, quemDeve, reais, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta, valorAssinado, type GastoDaCategoria } from "./dinheiroVista";
 import { REDUZ } from "./efeitos";
+import { Analise } from "./Analise";
 import { aplicarLinha, refrescar } from "./estado";
 import { CampoMoeda } from "./Moeda";
 
-type Aba = "lancamentos" | "metas" | "recorrentes";
+type Aba = "lancamentos" | "metas" | "recorrentes" | "receber" | "analise";
 type Modal = { tipo: "lancar" } | { tipo: "recorrente"; recorrente: Recorrente | null } | { tipo: "ajuste" };
 
+const ABAS: [Aba, string][] = [["lancamentos", "extrato"], ["metas", "metas"], ["recorrentes", "recorrentes"], ["receber", "a receber"], ["analise", "análise"]];
 const TRACOS = 48;
 const SEGMENTOS = 20;
 const PASSO_META = 5000;
@@ -25,6 +27,8 @@ interface DinheiroProps {
   aviso: Aviso | null;
   executar: (operacao: () => Promise<void>) => Promise<boolean>;
   avisar: (sinal: string, texto: string, desfazer?: () => void) => void;
+  alvo: string | null;
+  aoAbrirAlvo: () => void;
 }
 
 const apagada = <L extends { deleted_at: string | null }>(linha: L): L => ({ ...linha, deleted_at: new Date().toISOString() });
@@ -139,7 +143,7 @@ function Barra({ g }: { g: GastoDaCategoria }) {
   );
 }
 
-export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar, avisar }: DinheiroProps) {
+export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar, avisar, alvo, aoAbrirAlvo }: DinheiroProps) {
   const [mes, setMes] = useState(hoje.slice(0, 7));
   const [filtro, setFiltro] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>("lancamentos");
@@ -157,6 +161,23 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
   const ficha = estado.transactions.find((l) => l.id === sel) ?? null;
   const comMeta = resumo.categorias.filter((g) => g.meta !== null).toSorted((a, b) => pct(b) - pct(a));
 
+  const abertos = useMemo(() => aReceber(estado.transactions), [estado.transactions]);
+  const devedores = useMemo(() => quemDeve(estado.transactions), [estado.transactions]);
+
+  const alvoAtual = useRef(aoAbrirAlvo);
+  alvoAtual.current = aoAbrirAlvo;
+  useEffect(() => {
+    if (alvo === null) return;
+    const l = estado.transactions.find((x) => x.id === alvo);
+    if (l !== undefined) {
+      setMes(l.day.slice(0, 7));
+      setFiltro(null);
+      setAba("lancamentos");
+      setSel(l.id);
+    }
+    alvoAtual.current();
+  }, [alvo, estado.transactions]);
+
   const nomeDaConta = (id: string): string => estado.accounts.find((c) => c.id === id)?.name.toLowerCase() ?? "conta";
   const nomeDaCategoria = (id: string | null): string => (id === null ? "sem categoria" : (estado.categories.find((c) => c.id === id)?.name.toLowerCase() ?? "sem categoria"));
 
@@ -165,8 +186,8 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
   useEffect(() => {
     let vivo = true;
     void executarAtual.current(async () => {
-      const { gerados } = await api.gerarRecorrentes(token, offset);
-      if (vivo && gerados > 0) refrescar(client, token);
+      const { gerados, tarefas_criadas } = await api.gerarRecorrentes(token, offset);
+      if (vivo && gerados + tarefas_criadas > 0) refrescar(client, token);
     });
     return () => {
       vivo = false;
@@ -183,7 +204,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
 
   const lancar = (r: Rascunho): Promise<boolean> =>
     executar(async () => {
-      const l = await api.criarLancamento(token, { ...r, id: uuidv7(), notes: "", reimbursable_by: null, reimbursed_on: null, card_statement: null });
+      const l = await api.criarLancamento(token, { ...r, id: uuidv7(), notes: "", reimbursed_on: null, card_statement: null });
       guardar(l);
       setMes(l.day.slice(0, 7));
       setAba("lancamentos");
@@ -191,7 +212,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
       avisar("+", `${comSinal(valorAssinado(l))} · ${nomeDaConta(l.account_id)}`, () => void executar(() => remover(l)));
     });
 
-  const alterar = (l: Lancamento, patch: LancamentoPatch): void => {
+  const alterar = (l: Lancamento, patch: LancamentoPatch, rotulo = "salvo"): void => {
     const reverso = Object.fromEntries(Object.keys(patch).map((k) => [k, l[k as keyof Lancamento]])) as LancamentoPatch;
     guardar({ ...l, ...patch });
     void executar(async () => guardar(await api.editarLancamento(token, l.id, patch))).then((ok) => {
@@ -199,7 +220,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
         guardar(l);
         return;
       }
-      avisar("✓", "salvo", () => void executar(async () => guardar(await api.editarLancamento(token, l.id, reverso))));
+      avisar("✓", rotulo, () => void executar(async () => guardar(await api.editarLancamento(token, l.id, reverso))));
     });
   };
 
@@ -271,8 +292,8 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
       const start_day = mudouRegra ? inicioDaRegra(campos, hoje) : original.start_day;
       const r = original === null ? await api.criarRecorrente(token, { ...campos, id: uuidv7(), start_day, end_day: null, active: true }) : await api.editarRecorrente(token, original.id, { ...campos, start_day });
       guardarRecorrente(r);
-      const { gerados } = await api.gerarRecorrentes(token, offset);
-      if (gerados > 0) refrescar(client, token);
+      const { gerados, tarefas_criadas } = await api.gerarRecorrentes(token, offset);
+      if (gerados + tarefas_criadas > 0) refrescar(client, token);
       avisar("↻", `${r.description} · ${rotuloDaRegra(r)}`);
     });
 
@@ -281,7 +302,10 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
       const start_day = r.active ? r.start_day : inicioDaRegra(r, hoje);
       const nova = await api.editarRecorrente(token, r.id, { active: !r.active, start_day });
       guardarRecorrente(nova);
-      if (nova.active && (await api.gerarRecorrentes(token, offset)).gerados > 0) refrescar(client, token);
+      if (nova.active) {
+        const { gerados, tarefas_criadas } = await api.gerarRecorrentes(token, offset);
+        if (gerados + tarefas_criadas > 0) refrescar(client, token);
+      }
       avisar("↻", `${r.description} · ${nova.active ? "ativa" : "pausada"}`);
     });
   };
@@ -381,7 +405,21 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
         </h1>
         <p className="mono saldo-mes">
           no mês · <span className="verde" data-entradas>{`+R$ ${numero(resumo.entradas)}`}</span> · <span className="vermelho" data-saidas>{`−R$ ${numero(resumo.saidas)}`}</span>
-          {resumo.aReceber > 0 && ` · a receber R$ ${numero(resumo.aReceber)}`}
+          {resumo.aReceber > 0 && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="mono din-receber"
+                onClick={() => {
+                  setAba("receber");
+                  setSel(null);
+                }}
+              >
+                {`a receber R$ ${numero(resumo.aReceber)}`}
+              </button>
+            </>
+          )}
         </p>
         <div className="contas13" role="group" aria-label="Contas">
           {contas.map((c) => (
@@ -441,7 +479,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
         </div>
         <div className="extrato console">
           <div className="faixa abas13" role="group" aria-label="Seções">
-            {(["lancamentos", "metas", "recorrentes"] as const).map((a) => (
+            {ABAS.map(([a, nome]) => (
               <button
                 key={a}
                 type="button"
@@ -452,7 +490,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
                   setSel(null);
                 }}
               >
-                {a === "lancamentos" ? `lançamentos · ${nomeDoMes(mes).slice(0, 3)}` : a}
+                {nome}
               </button>
             ))}
           </div>
@@ -463,9 +501,10 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
               hoje={hoje}
               contas={estado.accounts.filter((c) => !c.archived || c.id === ficha.account_id)}
               categorias={categorias}
+              devedores={devedores}
               recorrente={estado.recurring_transactions.find((r) => r.id === ficha.recurring_id) ?? null}
               descricao={descricao}
-              aoAlterar={(patch) => alterar(ficha, patch)}
+              aoAlterar={(patch, rotulo) => alterar(ficha, patch, rotulo)}
               aoDuplicar={() => duplicar(ficha)}
               aoExcluir={() => excluir(ficha)}
               aoFechar={() => setSel(null)}
@@ -529,9 +568,27 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
               })}
               <NovoNome rotulo="Nova categoria" exemplo="nova categoria" acao="criar" aoCriar={criarCategoria} />
             </div>
+          ) : aba === "receber" ? (
+            <div className="extrato-lista">
+              <p className="mono dica13">{abertos.length === 0 ? "ninguém te deve nada" : "gastos que alguém vai devolver"}</p>
+              {abertos.map((l) => (
+                <div key={l.id} className="receber14" data-receber={l.id}>
+                  <button type="button" className="lanc-desc" onClick={() => setSel(l.id)}>
+                    <b>{l.description}</b>
+                    <span>{`${l.reimbursable_by ?? ""} · ${rotuloDoDia(l.day, hoje)}`}</span>
+                  </button>
+                  <span className="lanc-valor">{reais(l.amount_cents)}</span>
+                  <button type="button" className="mono" aria-label={`Recebi ${l.description}`} onClick={() => alterar(l, { reimbursed_on: hoje }, `recebido de ${l.reimbursable_by ?? ""} · ${reais(l.amount_cents)}`)}>
+                    recebi
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : aba === "analise" ? (
+            <Analise saldo={total} estado={estado} mes={mes} hoje={hoje} nomeDaCategoria={nomeDaCategoria} />
           ) : (
             <div className="extrato-lista">
-              <p className="mono dica13">entram sozinhas no dia marcado</p>
+              <p className="mono dica13">entram sozinhas no dia, ou viram tarefa no hoje</p>
               {estado.recurring_transactions
                 .toSorted((a, b) => a.description.localeCompare(b.description))
                 .map((r) => (
@@ -540,7 +597,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
                       <b className="rec13-dia">{diaDaRegra(r)}</b>
                       <span>
                         <b>{r.description}</b>
-                        <span className="mono">{r.active ? rotuloDaRegra(r) : "pausada"}</span>
+                        <span className="mono">{r.active ? `${rotuloDaRegra(r)}${r.as_task ? " · tarefa" : ""}` : "pausada"}</span>
                       </span>
                       <span className={`lanc-valor${r.kind === "income" ? " mais" : ""}`}>{comSinal(valorAssinado(r))}</span>
                     </button>
@@ -557,7 +614,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
         </div>
       </div>
 
-      {modal?.tipo === "lancar" && <Lancar contas={contas} categorias={categorias} hoje={hoje} contaInicial={filtro} aoFechar={() => setModal(null)} aoLancar={lancar} />}
+      {modal?.tipo === "lancar" && <Lancar contas={contas} categorias={categorias} devedores={devedores} hoje={hoje} contaInicial={filtro} aoFechar={() => setModal(null)} aoLancar={lancar} />}
       {modal?.tipo === "recorrente" && (
         <Lancar
           contas={contas}
@@ -598,15 +655,16 @@ interface FichaProps {
   hoje: string;
   contas: Estado["accounts"];
   categorias: Estado["categories"];
+  devedores: string[];
   recorrente: Recorrente | null;
   descricao: React.RefObject<HTMLInputElement | null>;
-  aoAlterar: (patch: LancamentoPatch) => void;
+  aoAlterar: (patch: LancamentoPatch, rotulo?: string) => void;
   aoDuplicar: () => void;
   aoExcluir: () => void;
   aoFechar: () => void;
 }
 
-function Ficha({ l, hoje, contas, categorias, recorrente, descricao, aoAlterar, aoDuplicar, aoExcluir, aoFechar }: FichaProps) {
+function Ficha({ l, hoje, contas, categorias, devedores, recorrente, descricao, aoAlterar, aoDuplicar, aoExcluir, aoFechar }: FichaProps) {
   const [texto, setTexto] = useState(l.description);
   useEffect(() => setTexto(l.description), [l.description]);
   const chip = (ativo: boolean, rotulo: string, patch: LancamentoPatch) => (
@@ -656,7 +714,7 @@ function Ficha({ l, hoje, contas, categorias, recorrente, descricao, aoAlterar, 
         <span className="mono">tipo</span>
         <div className="chips13">
           {chip(l.kind === "expense", "saída", { kind: "expense" })}
-          {chip(l.kind === "income", "entrada", { kind: "income" })}
+          {chip(l.kind === "income", "entrada", { kind: "income", ...(l.reimbursable_by === null ? {} : { reimbursable_by: null, reimbursed_on: null }) })}
         </div>
       </div>
       <div className="ficha13-linha">
@@ -667,7 +725,29 @@ function Ficha({ l, hoje, contas, categorias, recorrente, descricao, aoAlterar, 
         </div>
       </div>
       {l.recurring_id !== null && <p className="mono ficha13-rec">{recorrente === null ? "↻ gerado por uma recorrente excluída" : `↻ gerado por ${recorrente.description} · ${rotuloDaRegra(recorrente)}`}</p>}
-      {l.reimbursable_by !== null && <p className="mono ficha13-rec">{l.reimbursed_on === null ? `a receber de ${l.reimbursable_by}` : `devolvido por ${l.reimbursable_by} · ${rotuloDoDia(l.reimbursed_on, hoje)}`}</p>}
+      {l.kind === "expense" && (
+        <div className="ficha13-linha">
+          <span className="mono">devolvem?</span>
+          <div className="chips13">
+            {chip(l.reimbursable_by === null, "não", { reimbursable_by: null, reimbursed_on: null })}
+            <Devedor key={l.reimbursable_by} devedores={devedores} valor={l.reimbursable_by} aoEscolher={(quem) => aoAlterar({ reimbursable_by: quem }, `a receber de ${quem}`)} />
+          </div>
+        </div>
+      )}
+      {l.reimbursable_by !== null && (
+        <p className="mono ficha13-rec receber14-nota">
+          <span>{l.reimbursed_on === null ? `a receber de ${l.reimbursable_by}` : `devolvido por ${l.reimbursable_by} · ${rotuloDoDia(l.reimbursed_on, hoje)}`}</span>
+          {l.reimbursed_on === null ? (
+            <button type="button" onClick={() => aoAlterar({ reimbursed_on: hoje }, `recebido de ${l.reimbursable_by ?? ""}`)}>
+              recebi hoje
+            </button>
+          ) : (
+            <button type="button" onClick={() => aoAlterar({ reimbursed_on: null }, "voltou a ficar em aberto")}>
+              não recebi
+            </button>
+          )}
+        </p>
+      )}
       <div className="ficha13-pe mono">
         <span>e edita · d duplica · ⌫ exclui · esc volta</span>
         <span>

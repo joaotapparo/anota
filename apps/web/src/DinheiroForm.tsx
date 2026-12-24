@@ -14,6 +14,7 @@ export interface Rascunho {
   amount_cents: number;
   description: string;
   day: string;
+  reimbursable_by: string | null;
 }
 
 type CamposDaRegra = Omit<RecorrenteNova, "id" | "start_day" | "end_day" | "active">;
@@ -21,7 +22,7 @@ type CamposDaRegra = Omit<RecorrenteNova, "id" | "start_day" | "end_day" | "acti
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const FREQUENCIAS: [Frequencia, string][] = [["monthly", "mensal"], ["weekly", "semanal"], ["yearly", "anual"]];
 
-function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: string; aoFechar: () => void; aoEnviar: () => void; children: ReactNode }) {
+export function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: string; aoFechar: () => void; aoEnviar: () => void; children: ReactNode }) {
   const caixa = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = caixa.current;
@@ -56,7 +57,7 @@ function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: string; aoF
   );
 }
 
-function Chips<T extends string | number | null>({ rotulo, opcoes, valor, aoEscolher }: { rotulo: string; opcoes: [T, string][]; valor: T; aoEscolher: (v: T) => void }) {
+export function Chips<T extends string | number | null>({ rotulo, opcoes, valor, aoEscolher }: { rotulo: string; opcoes: [T, string][]; valor: T; aoEscolher: (v: T) => void }) {
   return (
     <div className="chips13" role="group" aria-label={rotulo}>
       {opcoes.map(([v, nome]) => (
@@ -68,9 +69,41 @@ function Chips<T extends string | number | null>({ rotulo, opcoes, valor, aoEsco
   );
 }
 
+export function Devedor({ devedores, valor, aoEscolher }: { devedores: string[]; valor: string | null; aoEscolher: (quem: string) => void }) {
+  const [novo, setNovo] = useState("");
+  const confirmar = () => {
+    if (novo.trim() !== "" && novo.trim() !== valor) aoEscolher(novo.trim());
+  };
+  const nomes = valor === null || devedores.includes(valor) ? devedores.slice(0, 4) : [valor, ...devedores.slice(0, 3)];
+  return (
+    <>
+      {nomes.map((d) => (
+        <button key={d} type="button" className={d === valor ? "on" : ""} aria-pressed={d === valor} onClick={() => d !== valor && aoEscolher(d)}>
+          {d}
+        </button>
+      ))}
+      <input
+        className="devedor14"
+        aria-label="Quem vai devolver"
+        placeholder="outra pessoa"
+        maxLength={200}
+        value={novo}
+        onChange={(e) => setNovo(e.target.value)}
+        onBlur={confirmar}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          e.currentTarget.blur();
+        }}
+      />
+    </>
+  );
+}
+
 interface LancarProps {
   contas: Conta[];
   categorias: Categoria[];
+  devedores?: string[];
   hoje: string;
   contaInicial: string | null;
   recorrente?: Recorrente | null;
@@ -80,7 +113,7 @@ interface LancarProps {
   aoExcluir?: () => Promise<boolean>;
 }
 
-export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoFechar, aoLancar, aoSalvarRegra, aoExcluir }: LancarProps) {
+export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial, recorrente, aoFechar, aoLancar, aoSalvarRegra, aoExcluir }: LancarProps) {
   const regra = aoSalvarRegra !== undefined;
   const [tipo, setTipo] = useState<Tipo>(recorrente?.kind ?? "expense");
   const [conta, setConta] = useState(recorrente?.account_id ?? contaInicial ?? contas[0]?.id ?? "");
@@ -92,6 +125,8 @@ export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoF
   const [diaDoMes, setDiaDoMes] = useState(recorrente?.day_of_month ?? Number(hoje.slice(8, 10)));
   const [diaDaSemana, setDiaDaSemana] = useState(recorrente?.day_of_week ?? 1);
   const [mes, setMes] = useState(recorrente?.month ?? Number(hoje.slice(5, 7)));
+  const [devedor, setDevedor] = useState<string | null>(null);
+  const [comoTarefa, setComoTarefa] = useState(recorrente?.as_task ?? false);
   const [ocupado, setOcupado] = useState(false);
   const [falta, setFalta] = useState(false);
 
@@ -115,7 +150,7 @@ export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoF
       amount_cents: centavos,
       description: descricao.trim() || (categorias.find((c) => c.id === categoria)?.name.toLowerCase() ?? (tipo === "expense" ? "gasto" : "entrada")),
     };
-    if (!regra) void concluir(aoLancar?.({ ...campos, day: dia }));
+    if (!regra) void concluir(aoLancar?.({ ...campos, day: dia, reimbursable_by: tipo === "expense" ? devedor : null }));
     else
       void concluir(
         aoSalvarRegra({
@@ -124,7 +159,7 @@ export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoF
           day_of_month: frequencia === "weekly" ? null : diaDoMes,
           day_of_week: frequencia === "weekly" ? diaDaSemana : null,
           month: frequencia === "yearly" ? mes : null,
-          as_task: false,
+          as_task: comoTarefa,
         }),
       );
   };
@@ -171,12 +206,22 @@ export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoF
               mês <input inputMode="numeric" aria-label="Mês" value={mes} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setMes(limitar(e.target.value, 12))} />
             </label>
           )}
+          <Chips rotulo="No dia" opcoes={[[0, "entra sozinha"], [1, "vira tarefa no hoje"]]} valor={comoTarefa ? 1 : 0} aoEscolher={(v) => setComoTarefa(v === 1)} />
+          {comoTarefa && <p className="mono tarefa14">a tarefa aparece no hoje no dia do vencimento, e concluir lança o valor</p>}
         </div>
       ) : (
         <div className="lancar-grupo lancar-regra">
           <label className="mono">
             dia <input type="date" aria-label="Dia do lançamento" value={dia} onChange={(e) => /^2\d{3}-/.test(e.target.value) && setDia(e.target.value)} />
           </label>
+          {tipo === "expense" && (
+            <div className="chips13" role="group" aria-label="Alguém devolve">
+              <button type="button" className={devedor === null ? "on" : ""} aria-pressed={devedor === null} onClick={() => setDevedor(null)}>
+                ninguém devolve
+              </button>
+              <Devedor key={devedor} devedores={devedores} valor={devedor} aoEscolher={setDevedor} />
+            </div>
+          )}
         </div>
       )}
       <div className="lancar-acoes">

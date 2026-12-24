@@ -32,6 +32,7 @@ function juntar(anterior: Partial<Estado> | undefined, remoto: EstadoServidor): 
     budgets: mesclar(anterior?.budgets ?? [], remoto.budgets ?? []),
     recurring_transactions: mesclar(anterior?.recurring_transactions ?? [], remoto.recurring_transactions ?? []),
     balance_adjustments: mesclar(anterior?.balance_adjustments ?? [], remoto.balance_adjustments ?? []),
+    shopping_items: mesclar(anterior?.shopping_items ?? [], remoto.shopping_items ?? []),
   };
 }
 
@@ -49,7 +50,7 @@ export function useEstado(token: string) {
 
 export const aplicarTarefa = (client: QueryClient, token: string, tarefa: Tarefa): void => aplicarLinha(client, token, "tasks", tarefa);
 
-export type ChaveDeLinha = "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas" | "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments";
+export type ChaveDeLinha = "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas" | "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items";
 
 export function aplicarLinha<L extends Linha>(client: QueryClient, token: string, chave: ChaveDeLinha, linha: L): void {
   client.setQueryData<Estado>(chaveEstado(token), (estado) => {

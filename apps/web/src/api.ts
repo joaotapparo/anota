@@ -1,4 +1,4 @@
-import type { Ajuste, Area, Categoria, Conta, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, Lancamento, Orcamento, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+import type { Ajuste, Area, Categoria, Conta, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, ItemCompra, Lancamento, Orcamento, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
@@ -15,6 +15,7 @@ export interface EstadoServidor {
   budgets?: Orcamento[];
   recurring_transactions?: Recorrente[];
   balance_adjustments?: Ajuste[];
+  shopping_items?: ItemCompra[];
 }
 
 type Carimbos = "created_at" | "updated_at" | "deleted_at";
@@ -40,6 +41,7 @@ export interface Estado {
   budgets: Orcamento[];
   recurring_transactions: Recorrente[];
   balance_adjustments: Ajuste[];
+  shopping_items: ItemCompra[];
 }
 
 export class ErroApi extends Error {
@@ -91,7 +93,7 @@ export const api = {
   criarRegistro: (token: string, corpo: RegistroCriacao) => chamada<Registro>(token, "/v1/registros", { method: "POST", body: JSON.stringify(corpo) }),
   excluirRegistro: (token: string, id: string) => chamada<void>(token, `/v1/registros/${id}`, { method: "DELETE" }),
   definirMeta: (token: string, kind: "agua", goal: number) => chamada<RegistroMeta>(token, `/v1/registro-metas/${kind}`, { method: "PUT", body: JSON.stringify({ goal }) }),
-  gerarRecorrentes: (token: string, tz: number) => chamada<{ gerados: number }>(token, `/v1/financas/resumo?tz=${tz}`),
+  gerarRecorrentes: (token: string, tz: number) => chamada<{ gerados: number; tarefas_criadas: number }>(token, `/v1/financas/resumo?tz=${tz}`),
   criarConta: (token: string, corpo: ContaNova) => chamada<Conta>(token, "/v1/financas/contas", { method: "POST", body: JSON.stringify(corpo) }),
   criarCategoria: (token: string, corpo: CategoriaNova) => chamada<Categoria>(token, "/v1/financas/categorias", { method: "POST", body: JSON.stringify(corpo) }),
   criarLancamento: (token: string, corpo: LancamentoNovo) => chamada<Lancamento>(token, "/v1/financas/lancamentos", { method: "POST", body: JSON.stringify(corpo) }),
@@ -103,5 +105,9 @@ export const api = {
   definirLimite: (token: string, categoria: string, monthly_limit_cents: number) => chamada<Orcamento>(token, `/v1/financas/metas/${categoria}`, { method: "PUT", body: JSON.stringify({ monthly_limit_cents }) }),
   excluirLimite: (token: string, categoria: string) => chamada<void>(token, `/v1/financas/metas/${categoria}`, { method: "DELETE" }),
   conciliar: (token: string, corpo: { id: string; account_id: string; day: string; real_balance_cents: number }) => chamada<Ajuste>(token, "/v1/financas/conciliar", { method: "POST", body: JSON.stringify(corpo) }),
+  criarCompra: (token: string, corpo: Pick<ItemCompra, "id" | "title" | "quantity">) => chamada<ItemCompra>(token, "/v1/compras", { method: "POST", body: JSON.stringify(corpo) }),
+  editarCompra: (token: string, id: string, corpo: { checked?: boolean; closed?: boolean }) => chamada<ItemCompra>(token, `/v1/compras/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  excluirCompra: (token: string, id: string) => chamada<void>(token, `/v1/compras/${id}`, { method: "DELETE" }),
+  fecharCompra: (token: string, transaction: LancamentoNovo | null) => chamada<{ fechados: number; transaction: Lancamento | null }>(token, "/v1/compras/fechar", { method: "POST", body: JSON.stringify({ transaction }) }),
   excluirAjuste: (token: string, id: string) => chamada<void>(token, `/v1/financas/ajustes/${id}`, { method: "DELETE" }),
 };

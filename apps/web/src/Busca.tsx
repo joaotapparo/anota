@@ -1,0 +1,112 @@
+import { combina, type Tarefa } from "@anota/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Estado } from "./api";
+import { abertasDeCompra } from "./Compras";
+import { comSinal, rotuloDoDia, valorAssinado } from "./dinheiroVista";
+
+export type Achado = { tipo: "tarefa" | "habito" | "lancamento" | "compra"; id: string; titulo: string; nota: string; valor?: string };
+
+const LIMITE = 8;
+const NOMES: Record<Achado["tipo"], string> = { tarefa: "tarefas", habito: "hábitos", lancamento: "dinheiro", compra: "compras" };
+
+export function buscar(estado: Estado, busca: string, hoje: string, rotuloDaTarefa: (t: Tarefa) => string): Achado[] {
+  if (busca.trim() === "") return [];
+  const nomes = new Map(estado.categories.map((c) => [c.id, c.name]));
+  const tarefas = estado.tasks
+    .filter((t) => combina(`${t.title} ${t.notes}`, busca))
+    .toSorted((a, b) => Number(a.status === "done") - Number(b.status === "done") || (b.completed_at ?? b.due_at ?? b.created_at).localeCompare(a.completed_at ?? a.due_at ?? a.created_at));
+  const lancamentos = estado.transactions
+    .filter((l) => combina(`${l.description} ${l.notes} ${nomes.get(l.category_id ?? "") ?? ""} ${l.reimbursable_by ?? ""}`, busca))
+    .toSorted((a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
+  return [
+    ...tarefas.slice(0, LIMITE).map((t): Achado => ({ tipo: "tarefa", id: t.id, titulo: t.title, nota: rotuloDaTarefa(t) })),
+    ...estado.habits.filter((h) => !h.archived && combina(`${h.title} ${h.notes}`, busca)).slice(0, LIMITE).map((h): Achado => ({ tipo: "habito", id: h.id, titulo: h.title, nota: "hábito" })),
+    ...abertasDeCompra(estado.shopping_items).filter((i) => combina(i.title, busca)).slice(0, LIMITE).map((i): Achado => ({ tipo: "compra", id: i.id, titulo: i.title, nota: i.quantity || "na lista" })),
+    ...lancamentos.slice(0, LIMITE).map((l): Achado => ({ tipo: "lancamento", id: l.id, titulo: l.description, nota: `${(nomes.get(l.category_id ?? "") ?? "sem categoria").toLowerCase()} · ${rotuloDoDia(l.day, hoje)}${l.day.slice(0, 4) === hoje.slice(0, 4) ? "" : ` ${l.day.slice(0, 4)}`}`, valor: comSinal(valorAssinado(l)) })),
+  ];
+}
+
+interface BuscaProps {
+  estado: Estado;
+  hoje: string;
+  rotuloDaTarefa: (t: Tarefa) => string;
+  aoFechar: () => void;
+  aoAbrir: (a: Achado) => void;
+}
+
+export function Busca({ estado, hoje, rotuloDaTarefa, aoFechar, aoAbrir }: BuscaProps) {
+  const [texto, setTexto] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const caixa = useRef<HTMLDialogElement>(null);
+  const achados = useMemo(() => buscar(estado, texto, hoje, rotuloDaTarefa), [estado, texto, hoje, rotuloDaTarefa]);
+  const atual = Math.min(cursor, Math.max(0, achados.length - 1));
+
+  useEffect(() => {
+    const d = caixa.current;
+    if (d === null) return;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  useEffect(() => {
+    void caixa.current?.querySelector(".achado14.on")?.scrollIntoView({ block: "nearest" });
+  }, [atual, achados]);
+
+  return (
+    <dialog
+      ref={caixa}
+      className="lancar console busca14"
+      aria-label="buscar"
+      onCancel={(e) => {
+        e.preventDefault();
+        aoFechar();
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}
+    >
+      <form
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const a = achados[atual];
+          if (a !== undefined) aoAbrir(a);
+        }}
+      >
+        <p className="faixa">
+          <span>buscar em tudo</span>
+          <span>esc fecha</span>
+        </p>
+        <input
+          className="lancar-desc"
+          aria-label="Buscar"
+          placeholder="tarefa, gasto, hábito ou item da lista"
+          autoFocus
+          spellCheck={false}
+          value={texto}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setCursor(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            setCursor(Math.max(0, Math.min(achados.length - 1, atual + (e.key === "ArrowDown" ? 1 : -1))));
+          }}
+        />
+        {texto.trim() !== "" && achados.length === 0 && <p className="mono ajuste-nota">nada com esse nome</p>}
+        <div className="achados14">
+          {achados.map((a, i) => (
+            <div key={`${a.tipo}${a.id}`}>
+              {achados[i - 1]?.tipo !== a.tipo && <p className="mono dica13">{NOMES[a.tipo]}</p>}
+              <button type="button" className={`achado14${i === atual ? " on" : ""}`} data-achado={a.tipo} onPointerMove={() => setCursor(i)} onClick={() => aoAbrir(a)}>
+                <span>
+                  <b>{a.titulo}</b>
+                  <span className="mono">{a.nota}</span>
+                </span>
+                {a.valor !== undefined && <span className="mono">{a.valor}</span>}
+              </button>
+            </div>
+          ))}
+        </div>
+      </form>
+    </dialog>
+  );
+}

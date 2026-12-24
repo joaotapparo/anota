@@ -325,7 +325,7 @@ rotasFinancas.get("/resumo", async (c) => {
   const db = c.env.DB;
   const hoje = diaLocal(Date.now(), consulta.tz);
   const gerados = await gerarRecorrentes(db, hoje);
-  await gerarContas(db, hoje, consulta.tz);
+  const tarefas_criadas = await gerarContas(db, hoje, consulta.tz);
   const mes = consulta.mes ?? hoje.slice(0, 7);
   const [contas, totais, porCategoria, metas, aReceber] = await db.batch([
     db.prepare(`SELECT ${CONTAS.colunas.join(", ")} FROM accounts WHERE deleted_at IS NULL ORDER BY sort, name, id`),
@@ -348,6 +348,7 @@ rotasFinancas.get("/resumo", async (c) => {
   return c.json({
     mes,
     gerados,
+    tarefas_criadas,
     contas: linhasContas.map((l, i) => ({ ...objetoFinanceiro(CONTAS, l), saldo_cents: saldos[i] ?? 0 })),
     entradas_cents: total.entradas,
     saidas_cents: total.saidas,
