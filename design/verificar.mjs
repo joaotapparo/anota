@@ -391,7 +391,7 @@ async function bateriaFicha() {
     await confere("chip sem data muda o grupo da tarefa", (await esperar(`/sem data/.test(${grupoDe("t2")})`, 4000)) && (await texto("#quandoLeitura")) === "sem data");
     await aba.clicar("#quandoEntrada");
     await aba.digitar("sexta 15h");
-    await confere("o campo de data lê a expressão", /^sex \d{2} · 15:00$/.test(await texto("#quandoLeitura")) && (await js('document.querySelector("#quandoLeitura").classList.contains("ok")')));
+    await confere("o campo de data lê a expressão", ((await js("new Date().getDay()")) === 4 ? /^amanhã · 15:00$/ : /^sex \d{2} · 15:00$/).test(await texto("#quandoLeitura")) && (await js('document.querySelector("#quandoLeitura").classList.contains("ok")')));
     await enter();
     await confere("enter aplica a data escrita", (await esperar(`/agendadas/.test(${grupoDe("t2")}) && document.querySelector('.tarefa[data-id="t2"]')?.textContent.includes("15:00")`, 4000)) && (await texto("#quandoLeitura")).endsWith("15:00"));
 
