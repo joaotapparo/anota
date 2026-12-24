@@ -56,8 +56,9 @@ struct Pull: Decodable {
     let budgets: [Orcamento]
     let recurring_transactions: [Recorrente]
     let balance_adjustments: [Ajuste]
+    let shopping_items: [ItemCompra]
 
-    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas, accounts, categories, transactions, budgets, recurring_transactions, balance_adjustments }
+    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas, accounts, categories, transactions, budgets, recurring_transactions, balance_adjustments, shopping_items }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -75,15 +76,16 @@ struct Pull: Decodable {
         budgets = try c.decodeIfPresent([Orcamento].self, forKey: .budgets) ?? []
         recurring_transactions = try c.decodeIfPresent([Recorrente].self, forKey: .recurring_transactions) ?? []
         balance_adjustments = try c.decodeIfPresent([Ajuste].self, forKey: .balance_adjustments) ?? []
+        shopping_items = try c.decodeIfPresent([ItemCompra].self, forKey: .shopping_items) ?? []
     }
 }
 struct Push: Encodable {
     let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]
-    let accounts: [Conta]; let categories: [Categoria]; let transactions: [Lancamento]; let budgets: [Orcamento]; let recurring_transactions: [Recorrente]; let balance_adjustments: [Ajuste]
+    let accounts: [Conta]; let categories: [Categoria]; let transactions: [Lancamento]; let budgets: [Orcamento]; let recurring_transactions: [Recorrente]; let balance_adjustments: [Ajuste]; let shopping_items: [ItemCompra]
 
     var total: Int {
         areas.count + projects.count + tasks.count + habits.count + habit_checks.count + registros.count + registro_metas.count
-            + accounts.count + categories.count + transactions.count + budgets.count + recurring_transactions.count + balance_adjustments.count
+            + accounts.count + categories.count + transactions.count + budgets.count + recurring_transactions.count + balance_adjustments.count + shopping_items.count
     }
 }
 struct Falha: Decodable { let erro: String }
@@ -162,7 +164,8 @@ public actor SyncEngine {
                 transactions: try Lancamento.fetchAll(db, keys: try Fila.ids(db, .lancamento)),
                 budgets: try Orcamento.fetchAll(db, keys: try Fila.ids(db, .orcamento)),
                 recurring_transactions: try Recorrente.fetchAll(db, keys: try Fila.ids(db, .recorrente)),
-                balance_adjustments: try Ajuste.fetchAll(db, keys: try Fila.ids(db, .ajuste))
+                balance_adjustments: try Ajuste.fetchAll(db, keys: try Fila.ids(db, .ajuste)),
+                shopping_items: try ItemCompra.fetchAll(db, keys: try Fila.ids(db, .compra))
             )
         }
         let total = lote.total
@@ -182,6 +185,7 @@ public actor SyncEngine {
             for x in lote.budgets { try Fila.tirar(db, .orcamento, x.id, seAinda: x.updatedAt) }
             for x in lote.recurring_transactions { try Fila.tirar(db, .recorrente, x.id, seAinda: x.updatedAt) }
             for x in lote.balance_adjustments { try Fila.tirar(db, .ajuste, x.id, seAinda: x.updatedAt) }
+            for x in lote.shopping_items { try Fila.tirar(db, .compra, x.id, seAinda: x.updatedAt) }
         }
         return total
     }
@@ -222,6 +226,7 @@ public actor SyncEngine {
             aplicadas += try Self.aplicar(db, pull.transactions)
             aplicadas += try Self.aplicar(db, pull.recurring_transactions)
             aplicadas += try Self.aplicar(db, pull.balance_adjustments)
+            aplicadas += try Self.aplicar(db, pull.shopping_items)
             for m in pull.budgets where try Orcamento.fetchOne(db, key: m.id).map({ m.updatedAt > $0.updatedAt }) ?? true {
                 for outra in try Orcamento.fetchAll(db, sql: "SELECT * FROM budgets WHERE category_id = ? AND id != ?", arguments: [m.categoryId, m.id]) {
                     try outra.delete(db)
@@ -250,3 +255,4 @@ extension Categoria: Sincronizavel {}
 extension Lancamento: Sincronizavel {}
 extension Recorrente: Sincronizavel {}
 extension Ajuste: Sincronizavel {}
+extension ItemCompra: Sincronizavel {}

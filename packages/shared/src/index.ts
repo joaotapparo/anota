@@ -1,4 +1,6 @@
+export * from "./analises";
 export * from "./captura";
+export * from "./compras";
 export * from "./financas";
 export * from "./habitos";
 export * from "./recorrencia";

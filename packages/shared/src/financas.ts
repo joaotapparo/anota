@@ -132,6 +132,7 @@ const CamposRecorrente = {
   start_day: DiaSchema,
   end_day: DiaSchema.nullable(),
   active: z.boolean(),
+  as_task: z.boolean(),
 } as const;
 
 interface RegraParcial {
@@ -168,6 +169,7 @@ export const RecorrenteCriacaoSchema = z
     start_day: CamposRecorrente.start_day,
     end_day: CamposRecorrente.end_day.default(null),
     active: CamposRecorrente.active.default(true),
+    as_task: CamposRecorrente.as_task.default(false),
   })
   .refine(regraCompleta, RegraIncompleta);
 
@@ -185,6 +187,7 @@ export const RecorrentePatchSchema = z
     start_day: CamposRecorrente.start_day.optional(),
     end_day: CamposRecorrente.end_day.optional(),
     active: CamposRecorrente.active.optional(),
+    as_task: CamposRecorrente.as_task.optional(),
   })
   .refine((r) => Object.keys(r).length > 0, AoMenosUmCampo);
 

@@ -170,9 +170,9 @@ public extension Repositorio {
     }
 
     @discardableResult
-    func criarRecorrente(descricao: String, centavos: Int, tipo: TipoLancamento, conta: String, categoria: String?, regra: Regra) async throws -> Recorrente {
+    func criarRecorrente(descricao: String, centavos: Int, tipo: TipoLancamento, conta: String, categoria: String?, regra: Regra, comoTarefa: Bool = false) async throws -> Recorrente {
         let agora = relogio.agora(), instante = paraIso(agora), hoje = DiaLocal.de(agora, offsetMin: relogio.offset())
-        var r = Recorrente(id: uuidv7(agora), description: descricao, amountCents: centavos, kind: tipo, accountId: conta, categoryId: categoria, frequency: "monthly", dayOfMonth: nil, dayOfWeek: nil, month: nil, startDay: regra.inicio(hoje: hoje), endDay: nil, active: true, createdAt: instante, updatedAt: instante, deletedAt: nil)
+        var r = Recorrente(id: uuidv7(agora), description: descricao, amountCents: centavos, kind: tipo, accountId: conta, categoryId: categoria, frequency: "monthly", dayOfMonth: nil, dayOfWeek: nil, month: nil, startDay: regra.inicio(hoje: hoje), endDay: nil, active: true, asTask: comoTarefa, createdAt: instante, updatedAt: instante, deletedAt: nil)
         regra.aplicar(&r)
         let nova = r
         try await banco.escritor.write { db in try salvar(db, nova) }
@@ -180,7 +180,7 @@ public extension Repositorio {
     }
 
     @discardableResult
-    func editarRecorrente(_ id: String, descricao: String, centavos: Int, tipo: TipoLancamento, conta: String, categoria: String?, regra: Regra) async throws -> Recorrente {
+    func editarRecorrente(_ id: String, descricao: String, centavos: Int, tipo: TipoLancamento, conta: String, categoria: String?, regra: Regra, comoTarefa: Bool = false) async throws -> Recorrente {
         let hoje = DiaLocal.de(relogio.agora(), offsetMin: relogio.offset())
         return try await mudarRecorrente(id) { r in
             let mudou = Regra(r) != regra
@@ -189,6 +189,7 @@ public extension Repositorio {
             r.kind = tipo
             r.accountId = conta
             r.categoryId = categoria
+            r.asTask = comoTarefa
             regra.aplicar(&r)
             if mudou { r.startDay = regra.inicio(hoje: hoje) }
         }

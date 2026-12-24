@@ -1,5 +1,7 @@
 import { rotasAreas } from "./areas";
 import { autenticar } from "./auth";
+import { rotasCompras } from "./compras";
+import { gerarContas } from "./contas";
 import { gerarRecorrentes, rotasFinancas } from "./financas";
 import { rotasHabitos } from "./habitos";
 import { falha, type Env } from "./http";
@@ -23,6 +25,7 @@ app.route("/v1/habits", rotasHabitos);
 app.route("/v1/registros", rotasRegistros);
 app.route("/v1/registro-metas", rotasRegistroMetas);
 app.route("/v1/financas", rotasFinancas);
+app.route("/v1/compras", rotasCompras);
 app.notFound((c) => falha(c, 404, "nao_encontrado"));
 app.onError((erro, c) => {
   console.error(erro.message);
@@ -32,7 +35,9 @@ app.onError((erro, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_evento: ScheduledController, env: Cloudflare.Env): Promise<void> {
-    await gerarRecorrentes(env.DB, diaLocal(Date.now(), -180));
+    const hoje = diaLocal(Date.now(), -180);
+    await gerarRecorrentes(env.DB, hoje);
+    await gerarContas(env.DB, hoje, -180);
   },
 } satisfies ExportedHandler<Cloudflare.Env>;
 

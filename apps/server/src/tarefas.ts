@@ -10,6 +10,7 @@ import {
   proximoVencimento,
   type Tarefa,
 } from "@anota/shared";
+import { acertarContas } from "./contas";
 import { Hono } from "hono";
 import { z } from "zod";
 import { agoraMs, atualizado, falha, lerConsulta, lerCorpo, uuidDoParametro, type Env } from "./http";
@@ -201,6 +202,7 @@ rotasTarefas.delete("/:id", async (c) => {
     .prepare("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?")
     .bind(paraIso(agora), paraIso(atualizado(agora, doIso(anterior.updated_at))), id)
     .run();
+  await acertarContas(c.env.DB, -180);
   return c.body(null, 204);
 });
 
@@ -242,6 +244,7 @@ rotasTarefas.post("/:id/complete", async (c) => {
     operacoes.push(inserirTarefa(db, proxima, true));
   }
   await db.batch(operacoes);
+  await acertarContas(db, consulta.tz);
   return c.json({ ...tarefaDeLinha(anterior), status: "done", completed_at: carimbo, updated_at: carimbo } satisfies Tarefa);
 });
 
@@ -253,6 +256,7 @@ rotasTarefas.post("/:id/reopen", async (c) => {
   if (anterior.status === "open") return c.json(tarefaDeLinha(anterior));
   const carimbo = paraIso(atualizado(agoraMs(), doIso(anterior.updated_at)));
   await c.env.DB.prepare("UPDATE tasks SET status = 'open', completed_at = NULL, updated_at = ? WHERE id = ?").bind(carimbo, id).run();
+  await acertarContas(c.env.DB, -180);
   return c.json({ ...tarefaDeLinha(anterior), status: "open", completed_at: null, updated_at: carimbo } satisfies Tarefa);
 });
 

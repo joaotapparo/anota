@@ -124,6 +124,7 @@ export function Lancar({ contas, categorias, hoje, contaInicial, recorrente, aoF
           day_of_month: frequencia === "weekly" ? null : diaDoMes,
           day_of_week: frequencia === "weekly" ? diaDaSemana : null,
           month: frequencia === "yearly" ? mes : null,
+          as_task: false,
         }),
       );
   };

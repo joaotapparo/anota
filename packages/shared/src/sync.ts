@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ItemCompraSchema } from "./compras";
 import { AjusteSchema, CategoriaSchema, ContaSchema, LancamentoSchema, OrcamentoSchema, RecorrenteSchema } from "./financas";
 import { AreaSchema, HabitoCheckSchema, HabitoSchema, ProjetoSchema, RegistroMetaSchema, RegistroSchema, TarefaSchema } from "./schemas";
 
@@ -16,5 +17,6 @@ export const SyncPushSchema = z.strictObject({
   budgets: z.array(OrcamentoSchema).max(500).default([]),
   recurring_transactions: z.array(RecorrenteSchema).max(500).default([]),
   balance_adjustments: z.array(AjusteSchema).max(2_000).default([]),
+  shopping_items: z.array(ItemCompraSchema).max(5_000).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

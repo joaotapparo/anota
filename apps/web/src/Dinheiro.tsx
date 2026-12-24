@@ -292,7 +292,7 @@ export function Dinheiro({ token, client, estado, hoje, offset, aviso, executar,
       guardarRecorrente(apagada(r));
       avisar("×", `recorrente excluída · ${r.description}`, () => {
         void executar(async () => {
-          const campos = { description: r.description, amount_cents: r.amount_cents, kind: r.kind, account_id: r.account_id, category_id: r.category_id, frequency: r.frequency, day_of_month: r.day_of_month, day_of_week: r.day_of_week, month: r.month };
+          const campos = { description: r.description, amount_cents: r.amount_cents, kind: r.kind, account_id: r.account_id, category_id: r.category_id, frequency: r.frequency, day_of_month: r.day_of_month, day_of_week: r.day_of_week, month: r.month, as_task: r.as_task };
           guardarRecorrente(await api.criarRecorrente(token, { ...campos, id: uuidv7(), start_day: inicioDaRegra(r, somarDias(hoje, 1)), end_day: r.end_day, active: r.active }));
         });
       });

@@ -6,13 +6,14 @@ import Testing
 final class ServidorFalso: Transporte, @unchecked Sendable {
     private let trava = NSLock()
     var online = true
-    var schema = 4
+    var schema = 5
     var lancamentos: [String: Lancamento] = [:]
     var contas: [String: Conta] = [:]
     var orcamentos: [String: Orcamento] = [:]
     var ajustes: [String: Ajuste] = [:]
     var recorrentes: [String: Recorrente] = [:]
     var categorias: [String: Categoria] = [:]
+    var compras: [String: ItemCompra] = [:]
     var geracoes = 0
     var gerarFalha = false
     var registros: [String: Registro] = [:]
@@ -70,7 +71,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 for c in bruto["habit_checks"] as? [[String: Any]] ?? [] where c.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for r in bruto["registros"] as? [[String: Any]] ?? [] where r.count != 10 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for m in bruto["registro_metas"] as? [[String: Any]] ?? [] where m.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
-                for (chave, campos) in [("accounts", 7), ("categories", 8), ("transactions", 17), ("budgets", 6), ("recurring_transactions", 16), ("balance_adjustments", 8)] {
+                for (chave, campos) in [("accounts", 7), ("categories", 8), ("transactions", 17), ("budgets", 6), ("recurring_transactions", 17), ("balance_adjustments", 8), ("shopping_items", 8)] {
                     for item in bruto[chave] as? [[String: Any]] ?? [] where item.count != campos { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 }
                 let tz = Int(consulta.first { $0.name == "tz" }?.value ?? "-180")!
@@ -90,6 +91,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 for a in lote.balance_adjustments where ajustes[a.id].map({ a.updatedAt > $0.updatedAt }) ?? true { ajustes[a.id] = a }
                 for c in lote.accounts where contas[c.id].map({ c.updatedAt > $0.updatedAt }) ?? true { contas[c.id] = c }
                 for c in lote.categories where categorias[c.id].map({ c.updatedAt > $0.updatedAt }) ?? true { categorias[c.id] = c }
+                for i in lote.shopping_items where compras[i.id].map({ i.updatedAt > $0.updatedAt }) ?? true { compras[i.id] = i }
                 for r in lote.recurring_transactions where recorrentes[r.id].map({ r.updatedAt > $0.updatedAt }) ?? true { recorrentes[r.id] = r }
                 for m in lote.budgets {
                     if var atual = orcamentos.values.first(where: { $0.categoryId == m.categoryId }) {
@@ -109,7 +111,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
     }
 
     private func json<T: Encodable>(_ v: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) }
-    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]; let transactions: [Lancamento]; let budgets: [Orcamento]; let balance_adjustments: [Ajuste]; let accounts: [Conta]; let categories: [Categoria]; let recurring_transactions: [Recorrente] }
+    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]; let transactions: [Lancamento]; let budgets: [Orcamento]; let balance_adjustments: [Ajuste]; let accounts: [Conta]; let categories: [Categoria]; let recurring_transactions: [Recorrente]; let shopping_items: [ItemCompra] }
 
     func criarNoServidor(_ t: Tarefa) { com { tarefas[t.id] = t } }
 }

@@ -32,6 +32,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { ZodType } from "zod";
 import { z } from "zod";
+import { gerarContas } from "./contas";
 import { atualizado, falha, lerConsulta, lerCorpo, uuidDoParametro, type Env } from "./http";
 import type { LinhaGenerica } from "./registros";
 
@@ -39,7 +40,7 @@ type Valor = string | number | null;
 type Objeto = Record<string, unknown>;
 
 export interface TabelaFinanceira {
-  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments";
+  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items";
   tabela: string;
   colunas: string[];
   booleanos: string[];
@@ -60,12 +61,14 @@ export const LANCAMENTOS = definir(
 export const ORCAMENTOS = definir("budgets", `id, category_id, monthly_limit_cents, ${TS}`);
 export const RECORRENTES = definir(
   "recurring_transactions",
-  `id, description, amount_cents, kind, account_id, category_id, frequency, day_of_month, day_of_week, month, start_day, end_day, active, ${TS}`,
-  ["active"]
+  `id, description, amount_cents, kind, account_id, category_id, frequency, day_of_month, day_of_week, month, start_day, end_day, active, as_task, ${TS}`,
+  ["active", "as_task"]
 );
 export const AJUSTES = definir("balance_adjustments", `id, account_id, day, amount_cents, note, ${TS}`);
 
-export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES];
+export const ITENS_COMPRA = definir("shopping_items", `id, title, quantity, checked_at, closed_at, ${TS}`);
+
+export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA];
 
 export function linhaFinanceira(t: TabelaFinanceira, objeto: Objeto): LinhaGenerica {
   const linha: LinhaGenerica = {};
@@ -85,15 +88,15 @@ export function objetoFinanceiro(t: TabelaFinanceira, linha: LinhaGenerica): Obj
   return objeto;
 }
 
-function carimbo(anterior: unknown): string {
+export function carimbo(anterior: unknown): string {
   return paraIso(atualizado(Date.now(), doIso(String(anterior)) ?? Date.now()));
 }
 
-async function buscar(db: D1Database, t: TabelaFinanceira, id: string): Promise<LinhaGenerica | null> {
+export async function buscar(db: D1Database, t: TabelaFinanceira, id: string): Promise<LinhaGenerica | null> {
   return db.prepare(`SELECT ${t.colunas.join(", ")} FROM ${t.tabela} WHERE deleted_at IS NULL AND id = ?`).bind(id).first<LinhaGenerica>();
 }
 
-async function inserir(db: D1Database, t: TabelaFinanceira, objeto: Objeto): Promise<void> {
+export async function inserir(db: D1Database, t: TabelaFinanceira, objeto: Objeto): Promise<void> {
   const linha = linhaFinanceira(t, objeto);
   await db
     .prepare(`INSERT INTO ${t.tabela} (${t.colunas.join(", ")}) VALUES (${t.colunas.map(() => "?").join(", ")})`)
@@ -101,7 +104,7 @@ async function inserir(db: D1Database, t: TabelaFinanceira, objeto: Objeto): Pro
     .run();
 }
 
-async function gravar(db: D1Database, t: TabelaFinanceira, objeto: Objeto): Promise<void> {
+export async function gravar(db: D1Database, t: TabelaFinanceira, objeto: Objeto): Promise<void> {
   const linha = linhaFinanceira(t, objeto);
   const colunas = t.colunas.filter((c) => c !== "id");
   await db
@@ -274,7 +277,7 @@ export async function gerarRecorrentes(db: D1Database, hoje: string): Promise<nu
   for (const linha of results) {
     const regra = objetoFinanceiro(RECORRENTES, linha) as unknown as Recorrente;
     const p = vencida(regra, hoje);
-    if (p === null) continue;
+    if (p === null || regra.as_task) continue;
     const lancamento = linhaFinanceira(LANCAMENTOS, {
       id: uuidv7(),
       account_id: regra.account_id,
@@ -322,6 +325,7 @@ rotasFinancas.get("/resumo", async (c) => {
   const db = c.env.DB;
   const hoje = diaLocal(Date.now(), consulta.tz);
   const gerados = await gerarRecorrentes(db, hoje);
+  await gerarContas(db, hoje, consulta.tz);
   const mes = consulta.mes ?? hoje.slice(0, 7);
   const [contas, totais, porCategoria, metas, aReceber] = await db.batch([
     db.prepare(`SELECT ${CONTAS.colunas.join(", ")} FROM accounts WHERE deleted_at IS NULL ORDER BY sort, name, id`),

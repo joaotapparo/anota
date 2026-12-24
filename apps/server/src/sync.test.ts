@@ -142,7 +142,7 @@ describe("push", () => {
     const { status, corpo } = await push({ areas: [a], projects: [p], tasks: [t] });
 
     expect(status).toBe(200);
-    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, criadas: 0 });
+    expect(corpo).toEqual({ areas: 1, projects: 1, tasks: 1, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, criadas: 0 });
     expect(await registro("areas", a.id)).toMatchObject({ name: "Casa" });
     expect(await registro("projects", p.id)).toMatchObject({ name: "Mudança", archived: 1 });
     expect(await registro("tasks", t.id)).toMatchObject({ title: "Pagar conta" });
@@ -177,7 +177,7 @@ describe("push", () => {
   });
 
   it("lote vazio responde 200 sem executar nada", async () => {
-    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, criadas: 0 } });
+    expect(await push({ areas: [], projects: [], tasks: [] })).toEqual({ status: 200, corpo: { areas: 0, projects: 0, tasks: 0, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, criadas: 0 } });
   });
 
   it("rejeita parâmetro inválido e lista longa demais", async () => {

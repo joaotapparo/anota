@@ -205,12 +205,14 @@ public struct Recorrente: Codable, Hashable, Sendable, Identifiable, FetchableRe
     public var startDay: String
     public var endDay: String?
     public var active: Bool
+    public var asTask = false
     public var createdAt: String
     public var updatedAt: String
     public var deletedAt: String?
 
     enum CodingKeys: String, CodingKey, ColumnExpression {
         case id, description, kind, frequency, month, active
+        case asTask = "as_task"
         case amountCents = "amount_cents", accountId = "account_id", categoryId = "category_id"
         case dayOfMonth = "day_of_month", dayOfWeek = "day_of_week", startDay = "start_day", endDay = "end_day"
         case createdAt = "created_at", updatedAt = "updated_at", deletedAt = "deleted_at"
@@ -231,6 +233,7 @@ public struct Recorrente: Codable, Hashable, Sendable, Identifiable, FetchableRe
         try c.encode(startDay, forKey: .startDay)
         try c.encode(endDay, forKey: .endDay)
         try c.encode(active, forKey: .active)
+        try c.encode(asTask, forKey: .asTask)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(deletedAt, forKey: .deletedAt)
