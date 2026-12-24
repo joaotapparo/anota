@@ -113,7 +113,7 @@ struct BarraAbas: View {
             loja.aba = aba
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: icone).font(.system(size: 17, weight: .regular))
+                Image(systemName: icone).font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
                     .overlay(alignment: .topTrailing) {
                         if bolha > 0 {
                             Text(String(format: "%02d", bolha)).font(Fonte.mono(8.5, .bold)).foregroundStyle(p.noAcento)
@@ -161,7 +161,7 @@ struct AvisoBarra: View {
         .padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 46)
         .console(14)
         .task(id: aviso.id) {
-            try? await Task.sleep(for: .seconds(4))
+            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
             if loja.aviso?.id == aviso.id { withAnimation(.smooth) { loja.aviso = nil } }
         }
     }

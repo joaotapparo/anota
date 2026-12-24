@@ -123,6 +123,7 @@ final class FluxoUITests: XCTestCase {
         let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "corpo"])
         XCTAssertTrue(app.buttons["aba-corpo"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["aba-corpo"].isSelected)
+        XCTAssertFalse(app.buttons["aba-tarefas"].isSelected)
         XCTAssertEqual(app.staticTexts["habitos-andamento"].label, "0/0")
 
         capturar(app, "meditar")
