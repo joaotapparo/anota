@@ -258,14 +258,3 @@ export type RegistroMetaCriacao = z.infer<typeof RegistroMetaCriacaoSchema>;
 
 export const RegistroMetaPatchSchema = z.strictObject({ goal: ValorDeRegistroSchema }).refine((meta) => Object.keys(meta).length > 0, AoMenosUmCampo);
 export type RegistroMetaPatch = z.infer<typeof RegistroMetaPatchSchema>;
-
-export const SyncPushSchema = z.strictObject({
-  areas: z.array(AreaSchema).max(2_000).default([]),
-  projects: z.array(ProjetoSchema).max(2_000).default([]),
-  tasks: z.array(TarefaSchema).max(2_000).default([]),
-  habits: z.array(HabitoSchema).max(2_000).default([]),
-  habit_checks: z.array(HabitoCheckSchema).max(10_000).default([]),
-  registros: z.array(RegistroSchema).max(20_000).default([]),
-  registro_metas: z.array(RegistroMetaSchema).max(100).default([]),
-});
-export type SyncPush = z.infer<typeof SyncPushSchema>;

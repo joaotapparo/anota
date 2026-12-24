@@ -15,12 +15,14 @@ import {
   RegistroMetaSchema,
   RegistroPatchSchema,
   RegistroSchema,
-  SyncPushSchema,
   TarefaCriacaoSchema,
   TarefaPatchSchema,
   TarefaSchema,
   Uuidv7Schema,
 } from "./schemas";
+import { SyncPushSchema } from "./sync";
+
+const FINANCAS_VAZIAS = { accounts: [], categories: [], transactions: [], budgets: [], recurring_transactions: [], balance_adjustments: [] };
 
 const ID = "01a283df-9e00-7000-8000-000000000006";
 const OUTRO_ID = "01a283df-9e00-7000-8000-000000000007";
@@ -368,8 +370,8 @@ describe("SyncPushSchema", () => {
   });
 
   it("trata coleção ausente como lista vazia", () => {
-    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [], habits: [], habit_checks: [], registros: [], registro_metas: [] });
-    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA], habits: [], habit_checks: [], registros: [], registro_metas: [] });
+    expect(SyncPushSchema.parse({})).toEqual({ areas: [], projects: [], tasks: [], habits: [], habit_checks: [], registros: [], registro_metas: [], ...FINANCAS_VAZIAS });
+    expect(SyncPushSchema.parse({ tasks: [TAREFA] })).toEqual({ areas: [], projects: [], tasks: [TAREFA], habits: [], habit_checks: [], registros: [], registro_metas: [], ...FINANCAS_VAZIAS });
   });
 
   it("rejeita item inválido nas listas", () => {

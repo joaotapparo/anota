@@ -17,7 +17,7 @@ describe("GET /v1/meta", () => {
     const resposta = await app.request("/v1/meta", undefined, env);
     expect(resposta.status).toBe(200);
     const corpo = (await resposta.json()) as CorpoMeta;
-    expect(corpo.schema).toBe(3);
+    expect(corpo.schema).toBe(4);
     const instante = doIso(corpo.agora);
     expect(instante).not.toBeNull();
     if (instante === null) return;

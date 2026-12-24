@@ -1,5 +1,6 @@
 import { rotasAreas } from "./areas";
 import { autenticar } from "./auth";
+import { gerarRecorrentes, rotasFinancas } from "./financas";
 import { rotasHabitos } from "./habitos";
 import { falha, type Env } from "./http";
 import { rotasMeta } from "./meta";
@@ -7,6 +8,7 @@ import { rotasProjetos } from "./projetos";
 import { rotasRegistroMetas, rotasRegistros } from "./rotasRegistros";
 import { rotasSync } from "./sync";
 import { rotasTarefas } from "./tarefas";
+import { diaLocal } from "@anota/shared";
 import { Hono } from "hono";
 
 const app = new Hono<Env>();
@@ -20,10 +22,18 @@ app.route("/v1/sync", rotasSync);
 app.route("/v1/habits", rotasHabitos);
 app.route("/v1/registros", rotasRegistros);
 app.route("/v1/registro-metas", rotasRegistroMetas);
+app.route("/v1/financas", rotasFinancas);
 app.notFound((c) => falha(c, 404, "nao_encontrado"));
 app.onError((erro, c) => {
   console.error(erro.message);
   return falha(c, 500, "erro_interno");
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(_evento: ScheduledController, env: Cloudflare.Env): Promise<void> {
+    await gerarRecorrentes(env.DB, diaLocal(Date.now(), -180));
+  },
+} satisfies ExportedHandler<Cloudflare.Env>;
+
+export { app };

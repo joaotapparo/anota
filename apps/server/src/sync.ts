@@ -7,6 +7,7 @@ import {
   areaDeLinha, habitoCheckDeLinha, habitoDeLinha, linhaDeArea, linhaDeHabito, linhaDeHabitoCheck, linhaDeProjeto, linhaDeRegistro, linhaDeRegistroMeta, linhaDeTarefa,
   projetoDeLinha, registroDeLinha, registroMetaDeLinha, tarefaDeLinha, type LinhaGenerica,
 } from "./registros";
+import { TABELAS_FINANCEIRAS, linhaFinanceira, objetoFinanceiro } from "./financas";
 
 export const SOBREPOSICAO_MS = 5_000;
 
@@ -15,7 +16,7 @@ const ConsultaPullSchema = z.strictObject({ since: IsoSchema.optional() });
 const ConsultaPushSchema = z.strictObject({ tz: TzSchema });
 
 type Valor = string | number | null;
-type Chave = "areas" | "projects" | "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas";
+type Chave = "areas" | "projects" | "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas" | (typeof TABELAS_FINANCEIRAS)[number]["chave"];
 
 interface Tabela {
   chave: Chave;
@@ -37,12 +38,15 @@ const TABELAS: Tabela[] = [
   tabela({ chave: "habit_checks", tabela: "habit_checks", colunas: COLUNAS_HABITO_CHECK.split(", "), linhaDe: linhaDeHabitoCheck, deLinha: habitoCheckDeLinha }),
   tabela({ chave: "registros", tabela: "registros", colunas: COLUNAS_REGISTRO.split(", "), linhaDe: linhaDeRegistro, deLinha: registroDeLinha }),
   tabela({ chave: "registro_metas", tabela: "registro_metas", colunas: COLUNAS_REGISTRO_META.split(", "), linhaDe: linhaDeRegistroMeta, deLinha: registroMetaDeLinha }),
+  ...TABELAS_FINANCEIRAS.map((t) =>
+    tabela({ chave: t.chave, tabela: t.tabela, colunas: t.colunas, linhaDe: (json: Record<string, unknown>) => linhaFinanceira(t, json), deLinha: (linha: LinhaGenerica) => objetoFinanceiro(t, linha) })
+  ),
 ];
 
 const COLUNAS_TAREFA_LISTA = COLUNAS_TAREFA.split(", ");
 const INSERIR_TAREFA_SE_FALTA = `INSERT INTO tasks (${COLUNAS_TAREFA}) VALUES (${COLUNAS_TAREFA_LISTA.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`;
 
-const UNICAS: Partial<Record<string, string>> = { registro_metas: "kind" };
+const UNICAS: Partial<Record<string, string>> = { registro_metas: "kind", budgets: "category_id" };
 
 function sqlDeUpsert(colunas: string[], tabela: string): string {
   const atualizadas = colunas.filter((coluna) => coluna !== "id").map((coluna) => `${coluna} = excluded.${coluna}`);

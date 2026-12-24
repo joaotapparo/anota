@@ -2,7 +2,7 @@ import { doIso, idOcorrencia, uuidv7, type Area, type Tarefa } from "@anota/shar
 import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { limiteFalhas } from "./auth";
-import app from "./index";
+import { app } from "./index";
 import { limparBanco } from "./testes/banco";
 
 const AUTORIZADO = { Authorization: "Bearer token-de-teste" };
@@ -19,6 +19,12 @@ describe("API montada", () => {
 
     expect(rotas.map((rota) => `${rota.method} ${rota.path}`).sort()).toEqual([
       "DELETE /v1/areas/:id",
+      "DELETE /v1/financas/ajustes/:id",
+      "DELETE /v1/financas/categorias/:id",
+      "DELETE /v1/financas/contas/:id",
+      "DELETE /v1/financas/lancamentos/:id",
+      "DELETE /v1/financas/metas/:categoria",
+      "DELETE /v1/financas/recorrentes/:id",
       "DELETE /v1/habits/:id",
       "DELETE /v1/habits/:id/check/:day",
       "DELETE /v1/projects/:id",
@@ -26,6 +32,12 @@ describe("API montada", () => {
       "DELETE /v1/registros/:id",
       "DELETE /v1/tasks/:id",
       "GET /v1/areas",
+      "GET /v1/financas/ajustes",
+      "GET /v1/financas/categorias",
+      "GET /v1/financas/contas",
+      "GET /v1/financas/lancamentos",
+      "GET /v1/financas/recorrentes",
+      "GET /v1/financas/resumo",
       "GET /v1/meta",
       "GET /v1/projects",
       "GET /v1/registro-metas",
@@ -33,11 +45,22 @@ describe("API montada", () => {
       "GET /v1/sync",
       "GET /v1/tasks",
       "PATCH /v1/areas/:id",
+      "PATCH /v1/financas/ajustes/:id",
+      "PATCH /v1/financas/categorias/:id",
+      "PATCH /v1/financas/contas/:id",
+      "PATCH /v1/financas/lancamentos/:id",
+      "PATCH /v1/financas/recorrentes/:id",
       "PATCH /v1/habits/:id",
       "PATCH /v1/projects/:id",
       "PATCH /v1/registros/:id",
       "PATCH /v1/tasks/:id",
       "POST /v1/areas",
+      "POST /v1/financas/ajustes",
+      "POST /v1/financas/categorias",
+      "POST /v1/financas/conciliar",
+      "POST /v1/financas/contas",
+      "POST /v1/financas/lancamentos",
+      "POST /v1/financas/recorrentes",
       "POST /v1/habits",
       "POST /v1/habits/:id/check",
       "POST /v1/projects",
@@ -46,6 +69,7 @@ describe("API montada", () => {
       "POST /v1/tasks",
       "POST /v1/tasks/:id/complete",
       "POST /v1/tasks/:id/reopen",
+      "PUT /v1/financas/metas/:categoria",
       "PUT /v1/registro-metas/:kind",
     ]);
 
@@ -93,6 +117,6 @@ describe("API montada", () => {
 
     const eco = await SELF.fetch("http://anota.local/v1/sync", { method: "POST", headers: AUTORIZADO, body: JSON.stringify({ areas: estado.areas, projects: [], tasks: estado.tasks }) });
     expect(eco.status).toBe(200);
-    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, criadas: 0 });
+    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, criadas: 0 });
   });
 });
