@@ -140,6 +140,7 @@ struct Segmento<Valor: Hashable>: View {
     let opcoes: [(Valor, String)]
     let atual: Valor
     var prefixo = "seg"
+    var escuro = false
     let escolher: (Valor) -> Void
     @Namespace private var marca
 
@@ -149,10 +150,10 @@ struct Segmento<Valor: Hashable>: View {
                 let on = valor == atual
                 Button { escolher(valor) } label: {
                     Text(nome).font(Fonte.mono(10.5, .medium)).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(on ? p.fundo : p.dim)
+                        .foregroundStyle(escuro ? (on ? Color.hex(0x111111) : Color.hex(0xA9A8A2)) : on ? p.fundo : p.dim)
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background {
-                            if on { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.texto).matchedGeometryEffect(id: "marca", in: marca) }
+                            if on { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(escuro ? p.claroConsole : p.texto).matchedGeometryEffect(id: "marca", in: marca) }
                         }
                         .contentShape(Rectangle())
                 }
@@ -162,7 +163,7 @@ struct Segmento<Valor: Hashable>: View {
             }
         }
         .padding(3)
-        .background(p.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(escuro ? Color.white.opacity(0.1) : p.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .animation(.spring(duration: 0.35, bounce: 0.2), value: atual)
     }
 }

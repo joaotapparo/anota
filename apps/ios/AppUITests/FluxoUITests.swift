@@ -10,7 +10,7 @@ final class FluxoUITests: XCTestCase {
 
     private func abrir(_ argumentos: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-anota-limpar"] + argumentos
+        app.launchArguments = ["-anota-limpar", "-anota-sem-animacao"] + argumentos
         app.launch()
         return app
     }
@@ -19,9 +19,8 @@ final class FluxoUITests: XCTestCase {
         let campo = app.textFields["captura"]
         if !campo.exists {
             XCTAssertTrue(app.buttons["anotar"].waitForExistence(timeout: 10))
-            app.buttons["anotar"].tap()
+            abrirCom(app.buttons["anotar"], campo)
         }
-        XCTAssertTrue(campo.waitForExistence(timeout: 10))
         for _ in 0..<3 {
             campo.tap()
             let foco = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: campo)
@@ -29,6 +28,33 @@ final class FluxoUITests: XCTestCase {
         }
         campo.typeText(texto + "\n")
         esperar(campo, "exists == false", 5)
+    }
+
+    private func abrirCom(_ botao: XCUIElement, _ alvo: XCUIElement) {
+        for _ in 0..<4 where !alvo.exists {
+            if botao.isHittable { botao.tap() }
+            _ = alvo.waitForExistence(timeout: 4)
+        }
+        XCTAssertTrue(alvo.exists)
+    }
+
+    private func fecharCom(_ botao: XCUIElement) {
+        for _ in 0..<4 where botao.exists {
+            if botao.isHittable { botao.tap() }
+            let sumiu = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: botao)
+            _ = XCTWaiter().wait(for: [sumiu], timeout: 3)
+        }
+        XCTAssertFalse(botao.exists)
+    }
+
+    private func selecionar(_ botao: XCUIElement) {
+        XCTAssertTrue(botao.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !botao.isSelected {
+            if botao.isHittable { botao.tap() }
+            let marcado = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: botao)
+            _ = XCTWaiter().wait(for: [marcado], timeout: 3)
+        }
+        XCTAssertTrue(botao.isSelected)
     }
 
     private func trazer(_ app: XCUIApplication, _ elemento: XCUIElement) {
@@ -193,6 +219,144 @@ final class FluxoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pagar conta"].waitForExistence(timeout: 5))
     }
 
+    private func digitar(_ app: XCUIApplication, _ teclas: String) {
+        for t in teclas { app.buttons["tecla-\(t)"].tap() }
+    }
+
+    private func semearDinheiro(_ app: XCUIApplication) {
+        let primeira = app.textFields["primeira-conta"]
+        XCTAssertTrue(primeira.waitForExistence(timeout: 10))
+        primeira.tap()
+        primeira.typeText("Corrente")
+        app.buttons["criar-conta"].tap()
+        XCTAssertTrue(app.staticTexts["dinheiro-saldo"].waitForExistence(timeout: 5))
+        esperar(app.keyboards.firstMatch, "exists == false", 5)
+        abrirCom(app.buttons["dinheiro-metas"], app.buttons["nova-categoria"])
+        let nome = app.alerts.textFields.firstMatch
+        abrirCom(app.buttons["nova-categoria"], nome)
+        nome.typeText("Mercado")
+        app.alerts.buttons["Criar"].tap()
+        esperar(app.alerts.firstMatch, "exists == false", 5)
+        XCTAssertTrue(app.buttons["limite-Mercado"].waitForExistence(timeout: 5))
+        abrirCom(app.buttons["limite-Mercado"], app.staticTexts["valor-digitado"])
+        digitar(app, "10000")
+        app.buttons["valor-gravar"].tap()
+        esperar(app.staticTexts["meta-texto-Mercado"], "label == '0,00 de 100,00'", 5)
+    }
+
+    func testDinheiroLancaEditaAjustaEChegaAoServidor() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "dinheiro"])
+        semearDinheiro(app)
+
+        selecionar(app.buttons["dinheiro-vista-Contas"])
+        abrirCom(app.buttons["ajustar-Corrente"], app.staticTexts["valor-digitado"])
+        digitar(app, "50000")
+        app.buttons["valor-gravar"].tap()
+        esperar(app.staticTexts["saldo-Corrente"], "label == 'R$ 500,00'", 5)
+
+        selecionar(app.buttons["dinheiro-vista-Recorrentes"])
+        let descricao = app.textFields["lancar-descricao"]
+        abrirCom(app.buttons["nova-recorrente"], descricao)
+        descricao.tap()
+        descricao.typeText("academia\n")
+        digitar(app, "9000")
+        app.buttons["lancar-ok"].tap()
+        XCTAssertTrue(app.buttons["recorrente-academia"].waitForExistence(timeout: 5))
+        fecharCom(app.buttons["Voltar"])
+        esperar(app.staticTexts["dinheiro-saldo"], "label == '500,00'", 5)
+        abrirCom(app.buttons["anotar"], descricao)
+        XCTAssertFalse(app.buttons["lancar-ok"].isEnabled)
+        descricao.tap()
+        descricao.typeText("feira\n")
+        app.buttons["categoria-Mercado"].tap()
+        digitar(app, "12000")
+        XCTAssertEqual(app.staticTexts["lancar-leitura"].label, "passa 20,00 da meta de mercado")
+        digitar(app, "⌫")
+        XCTAssertEqual(app.staticTexts["lancar-valor"].label, "12,00")
+        XCTAssertEqual(app.staticTexts["lancar-leitura"].label, "sobram 88,00 da meta de mercado")
+        app.buttons["lancar-ok"].tap()
+        esperar(app.staticTexts["dinheiro-saldo"], "label == '488,00'", 5)
+        XCTAssertEqual(app.staticTexts["dinheiro-pct"].label, "12%")
+
+        let linha = app.buttons["lancamento-feira"]
+        abrirCom(linha, app.buttons["ficha-mudar"])
+        abrirCom(app.buttons["ficha-mudar"], app.staticTexts["valor-digitado"])
+        digitar(app, "0")
+        app.buttons["valor-gravar"].tap()
+        esperar(app.staticTexts["ficha-valor"], "label == '−R$ 120,00'", 5)
+        app.buttons["ficha-duplicar"].tap()
+        XCTAssertTrue(app.buttons["desfazer"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["dinheiro-saldo"].label, "260,00")
+        app.buttons["desfazer"].tap()
+        esperar(app.staticTexts["dinheiro-saldo"], "label == '380,00'", 5)
+        abrirCom(linha, app.buttons["ficha-excluir"])
+        app.buttons["ficha-excluir"].tap()
+        XCTAssertTrue(app.buttons["desfazer"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["dinheiro-saldo"].label, "500,00")
+        app.buttons["desfazer"].tap()
+        esperar(app.staticTexts["dinheiro-saldo"], "label == '380,00'", 5)
+
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-url", servidor, "-anota-token", token, "-anota-aba", "dinheiro"]
+        app.launch()
+        esperar(app.staticTexts["dinheiro-saldo"], "label == '290,00'")
+        XCTAssertTrue(app.buttons["lancamento-academia"].exists)
+        var corpo: [String: Any] = [:]
+        for _ in 0..<10 where (corpo["transactions"] as? [Any] ?? []).isEmpty {
+            Thread.sleep(forTimeInterval: 1)
+            let (dados, _) = try XCTUnwrap(sincrono(URLRequest(url: URL(string: "\(servidor)/v1/sync")!).comToken(token)))
+            corpo = try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+        }
+        let lancamentos = try XCTUnwrap(corpo["transactions"] as? [[String: Any]])
+        XCTAssertNotNil(lancamentos.first { $0["description"] as? String == "feira" && $0["amount_cents"] as? Int == 12000 && $0["deleted_at"] is NSNull })
+        XCTAssertEqual((corpo["recurring_transactions"] as? [[String: Any]])?.first?["description"] as? String, "academia")
+        XCTAssertEqual((corpo["balance_adjustments"] as? [[String: Any]])?.first?["amount_cents"] as? Int, 50000)
+        XCTAssertEqual((corpo["budgets"] as? [[String: Any]])?.first?["monthly_limit_cents"] as? Int, 10000)
+    }
+
+    func testZGaleriaDinheiro() throws {
+        guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { throw XCTSkip("defina ANOTA_FOTOS para gravar as telas") }
+        func foto(_ nome: String) {
+            Thread.sleep(forTimeInterval: 1.2)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: pasta).appendingPathComponent("\(nome).png"))
+        }
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "dinheiro"])
+        XCTAssertTrue(app.textFields["primeira-conta"].waitForExistence(timeout: 10))
+        foto("20-primeira-conta")
+        semearDinheiro(app)
+        fecharCom(app.buttons["Voltar"])
+        for (tipo, nome, valor, categoria) in [("entrada", "salário", "450000", "nenhuma"), ("saída", "feira", "4590", "Mercado"), ("saída", "ônibus", "880", "nenhuma")] {
+            let descricao = app.textFields["lancar-descricao"]
+            abrirCom(app.buttons["anotar"], descricao)
+            app.buttons["tipo-\(tipo)"].tap()
+            descricao.tap()
+            descricao.typeText(nome + "\n")
+            app.buttons["categoria-\(categoria)"].tap()
+            digitar(app, valor)
+            if nome == "feira" { foto("22-lancar") }
+            app.buttons["lancar-ok"].tap()
+            XCTAssertTrue(app.buttons["lancamento-\(nome)"].waitForExistence(timeout: 5))
+        }
+        foto("21-dinheiro")
+        abrirCom(app.buttons["lancamento-feira"], app.buttons["ficha-mudar"])
+        foto("23-ficha")
+        app.buttons["ficha-mudar"].tap()
+        foto("24-valor")
+        app.buttons["valor-gravar"].tap()
+        app.swipeDown(velocity: .fast)
+        abrirCom(app.buttons["dinheiro-metas"], app.buttons["nova-categoria"])
+        foto("25-metas")
+        selecionar(app.buttons["dinheiro-vista-Recorrentes"])
+        abrirCom(app.buttons["nova-recorrente"], app.textFields["lancar-descricao"])
+        app.buttons["regra-semanal"].tap()
+        digitar(app, "9000")
+        foto("26-nova-recorrente")
+        app.buttons["lancar-ok"].tap()
+        foto("27-recorrentes")
+        selecionar(app.buttons["dinheiro-vista-Contas"])
+        foto("28-contas")
+    }
+
     func testZGaleria() throws {
         guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { throw XCTSkip("defina ANOTA_FOTOS para gravar as telas") }
         let app = abrir(["-anota-url", servidor, "-anota-token", token])
@@ -209,7 +373,7 @@ final class FluxoUITests: XCTestCase {
         campo.typeText("regar plantas amanhã 9h")
         foto("02-captura")
         app.buttons["anotar"].tap()
-        app.buttons["aba-tarefas"].tap()
+        selecionar(app.buttons["aba-tarefas"])
         foto("03-tarefas")
         app.staticTexts["pagar conta"].firstMatch.tap()
         foto("04-ficha")
@@ -220,7 +384,7 @@ final class FluxoUITests: XCTestCase {
         foto("06-inbox")
         app.buttons["vista-Áreas"].tap()
         foto("07-areas")
-        app.buttons["aba-corpo"].tap()
+        selecionar(app.buttons["aba-corpo"])
         for texto in ["meditar 10 min", "lavar louça"] { capturar(app, texto) }
         app.buttons["agua-beber"].tap()
         app.buttons["agua-beber"].tap()
@@ -232,9 +396,9 @@ final class FluxoUITests: XCTestCase {
         app.buttons["agua-detalhe"].tap()
         foto("10-agua")
         app.swipeDown(velocity: .fast)
-        app.buttons["aba-dinheiro"].tap()
+        selecionar(app.buttons["aba-dinheiro"])
         foto("11-dinheiro")
-        app.buttons["aba-hoje"].tap()
+        selecionar(app.buttons["aba-hoje"])
         app.buttons["abrir-ajustes"].tap()
         foto("12-ajustes")
         let sair = app.buttons["sair"]

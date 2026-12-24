@@ -281,32 +281,3 @@ private struct Gerador {
         return estado
     }
 }
-
-struct DinheiroTela: View {
-    @Environment(\.paleta) private var p
-
-    var body: some View {
-        ZStack {
-            Color.hex(0x0B0B0B).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 0) {
-                Text("dezembro ›").font(Fonte.mono(11)).textCase(.uppercase).foregroundStyle(Color.hex(0x8D8C86))
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("R$").font(Fonte.sans(22)).foregroundStyle(Color.hex(0x8D8C86))
-                    Text("0,00").font(Fonte.sans(64, .ultraLight)).tracking(-4).foregroundStyle(.white.opacity(0.25))
-                }
-                .padding(.top, 14)
-                Spacer()
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("em breve").font(Fonte.ponto(44)).foregroundStyle(p.acento).shadow(color: p.acento.opacity(0.4), radius: 14)
-                    Text("lançamentos, saldo por conta e metas por categoria chegam na próxima rodada.")
-                        .font(Fonte.serifa(22)).foregroundStyle(Color.hex(0xBDBDB4))
-                }
-                .padding(.bottom, 150)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .preferredColorScheme(.dark)
-    }
-}

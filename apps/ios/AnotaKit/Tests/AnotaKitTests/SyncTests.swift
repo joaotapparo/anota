@@ -11,6 +11,10 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
     var contas: [String: Conta] = [:]
     var orcamentos: [String: Orcamento] = [:]
     var ajustes: [String: Ajuste] = [:]
+    var recorrentes: [String: Recorrente] = [:]
+    var categorias: [String: Categoria] = [:]
+    var geracoes = 0
+    var gerarFalha = false
     var registros: [String: Registro] = [:]
     var metas: [String: RegistroMeta] = [:]
     var habitos: [String: Habito] = [:]
@@ -47,13 +51,17 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                     "registros": try registros.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "registro_metas": try metas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "accounts": try contas.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
-                    "categories": [],
+                    "categories": try categorias.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "transactions": try lancamentos.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "budgets": try orcamentos.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
-                    "recurring_transactions": [],
+                    "recurring_transactions": try recorrentes.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                     "balance_adjustments": try ajustes.values.filter { since == nil || $0.updatedAt >= since! }.map(json),
                 ]
                 return resposta(200, try JSONSerialization.data(withJSONObject: corpo))
+            case ("GET", "/v1/financas/resumo"):
+                if gerarFalha { return resposta(500, Data(#"{"erro":"erro_interno"}"#.utf8)) }
+                geracoes += 1
+                return resposta(200, Data(#"{"gerados":0}"#.utf8))
             case ("POST", "/v1/sync"):
                 pushes += 1
                 let bruto = try JSONSerialization.jsonObject(with: pedido.httpBody!) as! [String: Any]
@@ -80,6 +88,9 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 }
                 for l in lote.transactions where lancamentos[l.id].map({ l.updatedAt > $0.updatedAt }) ?? true { lancamentos[l.id] = l }
                 for a in lote.balance_adjustments where ajustes[a.id].map({ a.updatedAt > $0.updatedAt }) ?? true { ajustes[a.id] = a }
+                for c in lote.accounts where contas[c.id].map({ c.updatedAt > $0.updatedAt }) ?? true { contas[c.id] = c }
+                for c in lote.categories where categorias[c.id].map({ c.updatedAt > $0.updatedAt }) ?? true { categorias[c.id] = c }
+                for r in lote.recurring_transactions where recorrentes[r.id].map({ r.updatedAt > $0.updatedAt }) ?? true { recorrentes[r.id] = r }
                 for m in lote.budgets {
                     if var atual = orcamentos.values.first(where: { $0.categoryId == m.categoryId }) {
                         if m.updatedAt > atual.updatedAt { atual.monthlyLimitCents = m.monthlyLimitCents; atual.updatedAt = m.updatedAt; atual.deletedAt = m.deletedAt; orcamentos[atual.id] = atual }
@@ -98,7 +109,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
     }
 
     private func json<T: Encodable>(_ v: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) }
-    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]; let transactions: [Lancamento]; let budgets: [Orcamento]; let balance_adjustments: [Ajuste] }
+    struct PushRecebido: Decodable { let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]; let transactions: [Lancamento]; let budgets: [Orcamento]; let balance_adjustments: [Ajuste]; let accounts: [Conta]; let categories: [Categoria]; let recurring_transactions: [Recorrente] }
 
     func criarNoServidor(_ t: Tarefa) { com { tarefas[t.id] = t } }
 }

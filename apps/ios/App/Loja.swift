@@ -44,6 +44,10 @@ final class Loja {
     var ajustes = false
     var capturando = false
     var aguaAberta = false
+    private(set) var dinheiro = DadosDinheiro()
+    private(set) var mesFinanceiro = MesFinanceiro()
+    var mes = DiaLocal.de(agoraMs(), offsetMin: offsetLocal()).mes { didSet { mesFinanceiro = dinheiro.mes(mes) } }
+    var folha: FolhaDinheiro?
     var foco: Tarefa.ID?
     var focoHabito: Habito.ID?
     var aviso: Aviso?
@@ -54,9 +58,10 @@ final class Loja {
     var noHorario: Bool { didSet { UserDefaults.standard.set(noHorario, forKey: "anota.no-horario"); aoMudarLembretes() } }
 
     let repo: Repositorio
-    private let banco: Banco
+    let banco: Banco
     private let motor: SyncEngine
     private var observacao: Task<Void, Never>?
+    private var observacaoDinheiro: Task<Void, Never>?
     private var laco: Task<Void, Never>?
     private var adiado: Task<Void, Never>?
     private var diaObservado: Int64 = 0
@@ -128,6 +133,7 @@ final class Loja {
         sync = .nunca
         ajustes = false
         aguaAberta = false
+        folha = nil
         capturando = false
         foco = nil
         focoHabito = nil
@@ -135,10 +141,12 @@ final class Loja {
 
     func abrir(_ url: URL) {
         foco = nil
+        folha = nil
         switch url.host() ?? "" {
         case "inbox": aba = .tarefas; vista = .inbox
         case "habitos", "corpo": aba = .corpo
         case "tarefas": aba = .tarefas
+        case "dinheiro": aba = .dinheiro
         default: aba = .hoje
         }
     }
@@ -171,6 +179,24 @@ final class Loja {
                     let mudou = p != self.painel
                     withAnimation(.smooth(duration: 0.45)) { self.painel = p }
                     if mudou { self.refletirFora() }
+                }
+            } catch {}
+        }
+        observarDinheiro()
+    }
+
+    private func observarDinheiro() {
+        observacaoDinheiro?.cancel()
+        let obs = ValueObservation.tracking { db in try DadosDinheiro.ler(db) }.removeDuplicates()
+        let escritor = banco.escritor
+        observacaoDinheiro = Task { [weak self] in
+            do {
+                for try await d in obs.values(in: escritor) {
+                    guard let self else { return }
+                    withAnimation(.smooth(duration: 0.45)) {
+                        self.dinheiro = d
+                        self.mesFinanceiro = d.mes(self.mes)
+                    }
                 }
             } catch {}
         }
@@ -228,7 +254,7 @@ final class Loja {
         }
     }
 
-    private func acenderIlha(_ texto: String) {
+    func acenderIlha(_ texto: String) {
         ilha = texto
         Task {
             try? await Task.sleep(for: .seconds(1.6))
@@ -240,7 +266,7 @@ final class Loja {
         withAnimation(.spring(duration: 0.4)) { aviso = Aviso(sinal: sinal, texto: texto, desfazer: desfazer) }
     }
 
-    private func agir(_ acao: @escaping () async throws -> Void) {
+    func agir(_ acao: @escaping () async throws -> Void) {
         Task {
             do {
                 try await acao()
@@ -272,7 +298,7 @@ final class Loja {
         }
     }
 
-    private func diaAtual() -> String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
+    func diaAtual() -> String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
 
     private func avisarCheck(_ h: Habito, feito: Bool, serie: Int) {
         let posterior = { [weak self] (marcar: Bool) in

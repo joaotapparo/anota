@@ -289,6 +289,12 @@ public struct GastoCategoria: Equatable, Sendable, Identifiable {
     public var gastoCents: Int
     public var limiteCents: Int?
     public var id: String { categoria?.id ?? "sem-categoria" }
+
+    public init(categoria: Categoria?, gastoCents: Int, limiteCents: Int?) {
+        self.categoria = categoria
+        self.gastoCents = gastoCents
+        self.limiteCents = limiteCents
+    }
 }
 
 public struct MesFinanceiro: Equatable, Sendable {

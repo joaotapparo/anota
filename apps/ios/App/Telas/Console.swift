@@ -10,7 +10,7 @@ struct Raiz: View {
             if loja.conexao == nil { AcessoTela().transition(.opacity) } else { Console().transition(.opacity) }
         }
         .environment(\.paleta, loja.paleta)
-        .preferredColorScheme(loja.conexao == nil ? .dark : .light)
+        .preferredColorScheme(loja.conexao == nil || loja.aba == .dinheiro ? .dark : .light)
         .tint(loja.paleta.acento)
         .animation(.smooth, value: loja.conexao == nil)
     }
@@ -31,7 +31,7 @@ struct Console: View {
                     case .hoje: HojeTela(painel: loja.painel)
                     case .tarefas: TarefasTela(painel: loja.painel, v: loja.vista)
                     case .corpo: CorpoTela(painel: loja.painel)
-                    case .dinheiro: DinheiroTela()
+                    case .dinheiro: DinheiroTela(m: loja.mesFinanceiro, dados: loja.dinheiro)
                     }
                 }
             }
@@ -70,6 +70,17 @@ struct Console: View {
             AguaTela().environment(loja).environment(\.paleta, p)
                 .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
         }
+        .sheet(item: $loja.folha) { folha in
+            Group {
+                switch folha {
+                case .lancar: LancarTela()
+                case .ficha(let id): FichaLancamento(id: id)
+                case .metas(let vista): MetasTela(vista: vista)
+                }
+            }
+            .environment(loja).environment(\.paleta, p)
+            .presentationBackground(folha.escura ? Color.hex(0x0B0B0B) : p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
         .animation(.smooth(duration: 0.3), value: loja.aba)
     }
 }
@@ -92,6 +103,10 @@ struct BarraAbas: View {
             .console()
 
             Button {
+                if loja.aba == .dinheiro {
+                    if !loja.dinheiro.contas.isEmpty { loja.folha = .lancar }
+                    return
+                }
                 withAnimation(.spring(duration: 0.5, bounce: 0.3)) { loja.capturando.toggle() }
             } label: {
                 Text("+").font(Fonte.sans(36, .light)).foregroundStyle(p.noAcento)
@@ -101,7 +116,7 @@ struct BarraAbas: View {
                     .rotationEffect(.degrees(loja.capturando ? 45 : 0))
             }
             .buttonStyle(Mola(escala: 0.9))
-            .accessibilityLabel(loja.capturando ? "Fechar captura" : (loja.aba == .corpo ? "Novo hábito" : "Anotar"))
+            .accessibilityLabel(loja.capturando ? "Fechar captura" : (loja.aba == .corpo ? "Novo hábito" : loja.aba == .dinheiro ? "Lançar" : "Anotar"))
             .accessibilityIdentifier("anotar")
         }
     }

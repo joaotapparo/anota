@@ -50,8 +50,10 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 ## Dinheiro (r13, 24/12/2026)
 - Mockup aprovado em `design/r13/` (web e iOS). Tudo está na branch `dinheiro`, sem push nem deploy.
 - Prontos e testados: servidor (schema 4, migração `0004_financas.sql`), importação do `finance-tracker`, `AnotaKit` v4 e a tela do web (`Dinheiro.tsx`, `DinheiroForm.tsx`, `Moeda.tsx`, `dinheiroVista.ts`; e2e em `dinheiro.spec.ts`). Detalhes em "Finanças" no `PLAN.md`.
-- Falta: a tela Dinheiro no iPhone. Depois, no mesmo momento: migração e deploy do servidor, importação e instalação do app, porque o sync exige o mesmo schema dos dois lados.
-- Todo campo de valor usa `EntradaMoeda`, que mantém o cursor no fim; os dígitos entram da direita para a esquerda.
+- iPhone: `App/Telas/Dinheiro.swift` (extrato, lançar, ficha, metas/recorrentes/contas), ações com desfazer em `App/LojaDinheiro.swift` e regras em `AnotaKit/FinancasRegras.swift`. O `+` da barra abre o Lançar nesta aba.
+- Depois de mexer numa recorrente, o iPhone chama `/v1/financas/resumo` no sync, porque é o servidor que gera os lançamentos.
+- Falta, no mesmo momento e com o OK do usuário: migração e deploy do servidor, importação e instalação do app, porque o sync exige o mesmo schema dos dois lados.
+- No web, todo campo de valor usa `EntradaMoeda`, que mantém o cursor no fim; os dígitos entram da direita para a esquerda.
 - Os testes de `dinheiro.spec.ts` rodam em série e dependem um do outro.
 
 ## Publicação automática
@@ -81,7 +83,7 @@ Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a p
 - `pnpm dev` sobe a API local com `wrangler dev`. Antes da primeira vez: crie `apps/server/.dev.vars` com `AUTH_TOKEN=<token>` e rode `pnpm --filter @anota/server exec wrangler d1 migrations apply anota --local`.
 - `pnpm --filter @anota/web dev` sobe o web em Vite com proxy de `/v1` para o `wrangler dev` (porta 8787). `pnpm --filter @anota/web build` gera os estáticos em `apps/server/public`, que o Worker serve.
 - `pnpm test:e2e` roda o Playwright: faz o build, cria um D1 local novo em `apps/web/.e2e` e sobe o `wrangler dev` na porta 8791 com o token `token-e2e`. Localmente usa o Google Chrome; no CI, o Chromium do Playwright.
-- iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`. Para o iPhone: crie `apps/ios/Config/Local.xcconfig` com `DEVELOPMENT_TEAM = <time>`, compile com `-destination 'generic/platform=iOS' -allowProvisioningUpdates` e instale por Wi-Fi com `xcrun devicectl device install app`.
+- iOS: `cd apps/ios/AnotaKit && swift test` roda a lógica (parser, sync, banco) no Mac, sem simulador. `apps/ios/e2e.sh` sobe um servidor limpo na porta 8795 e roda `xcodebuild test` (unidade + interface) no simulador; aceita argumentos do `xcodebuild`, como `-only-testing:AnotaUITests/FluxoUITests/<teste>`. Rode um simulador por vez: com dois, o Mac de 8 GB perde toques e os testes falham à toa. O projeto Xcode é gerado: `cd apps/ios && xcodegen generate`. Para o iPhone: crie `apps/ios/Config/Local.xcconfig` com `DEVELOPMENT_TEAM = <time>`, compile com `-destination 'generic/platform=iOS' -allowProvisioningUpdates` e instale por Wi-Fi com `xcrun devicectl device install app`.
 - Reinstalar no iPhone: `apps/ios/instalar-iphone.sh`. Guarda os perfis do Anota que vencem em menos de 3 dias, compila (o Xcode pede perfis novos de 7 dias, sem esperar o vencimento), instala por Wi-Fi e mostra a nova validade.
 - Deploy manual: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy. Com migração nova o deploy é sempre manual, porque o automático não a aplica.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.

@@ -135,8 +135,16 @@ public actor SyncEngine {
     public func sincronizar() async throws -> ResultadoSync {
         try await verificar()
         let enviadas = try await empurrar()
+        try? await gerarRecorrentes()
         let recebidas = try await puxar()
         return ResultadoSync(enviadas: enviadas, recebidas: recebidas)
+    }
+
+    func gerarRecorrentes() async throws {
+        guard try await banco.escritor.read({ db in try Estado.ler(db, "gerar-recorrentes") }) == "1" else { return }
+        let faltaEnviar = try await banco.escritor.read { db in try !Fila.ids(db, .recorrente).isEmpty }
+        _ = try await pedir("v1/financas/resumo", consulta: [URLQueryItem(name: "tz", value: String(relogio.offset()))])
+        if !faltaEnviar { try await banco.escritor.write { db in try Estado.gravar(db, "gerar-recorrentes", "0") } }
     }
 
     func empurrar() async throws -> Int {
