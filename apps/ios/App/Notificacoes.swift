@@ -2,7 +2,19 @@ import AnotaKit
 import Foundation
 import UserNotifications
 
-final class Apresentador: NSObject, UNUserNotificationCenterDelegate {
+final class Apresentador: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    @MainActor var aoAbrir: ((URL) -> Void)?
+
+    static func destino(_ id: String) -> URL? {
+        let casos = [("plano-manha", "plano"), ("plano-fechar", "fechar"), ("plano-", "agora"), ("crono", "cronometro")]
+        return casos.first { id.hasPrefix($0.0) }.flatMap { URL(string: "anota://\($0.1)") }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let url = Self.destino(response.notification.request.identifier) else { return }
+        await MainActor.run { aoAbrir?(url) }
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound, .list]
     }
@@ -31,12 +43,13 @@ enum Notificacoes {
         }
     }
 
-    static func reagendar(_ banco: Banco, resumoDiario: Bool, noHorario: Bool, dinheiro: Bool) async {
+    static func reagendar(_ banco: Banco, resumoDiario: Bool, noHorario: Bool, dinheiro: Bool, extras: [Lembrete]) async {
         let centro = UNUserNotificationCenter.current()
         let ajustes = await centro.notificationSettings()
         guard ajustes.authorizationStatus == .authorized || ajustes.authorizationStatus == .provisional else { return }
         let tarefas = (try? await banco.escritor.read { try Vistas.comData($0) }) ?? []
         var plano = Lembretes.planejar(tarefas, agora: agoraMs(), offset: offsetLocal(), resumoDiario: resumoDiario, noHorario: noHorario)
+        plano += extras
         let dados = (try? await banco.escritor.read { try DadosDinheiro.ler($0) }) ?? DadosDinheiro()
         if dinheiro { plano += Lembretes.planejarContas(dados, agora: agoraMs(), offset: offsetLocal()) }
         if let fim = validadeDoApp { plano += Lembretes.validade(fim, agora: agoraMs()) }
@@ -44,7 +57,7 @@ enum Notificacoes {
         if dinheiro { await avisarMetas(dados, centro) }
         let pendentes = await centro.pendingNotificationRequests().map(\.identifier)
         let novos = Set(plano.map(\.id))
-        centro.removePendingNotificationRequests(withIdentifiers: pendentes.filter { !novos.contains($0) })
+        centro.removePendingNotificationRequests(withIdentifiers: pendentes.filter { !novos.contains($0) && !$0.hasPrefix("crono") })
         for l in plano {
             let conteudo = UNMutableNotificationContent()
             conteudo.title = l.titulo

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { diaLocal, doIso, inicioDoDiaLocal, MS_DIA, paraIso, partesLocais, somaDias, uuidv7, type Area, type Captura, type HabitoCheck, type Projeto, type Registro, type Tarefa, type TarefaPatch } from "@anota/shared";
+import { diaLocal, doIso, inicioDoDiaLocal, MS_DIA, paraIso, partesLocais, somaDias, uuidv7, type Area, type Captura, type DetalhePut, type HabitoCheck, type Projeto, type Registro, type Tarefa, type TarefaPatch } from "@anota/shared";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Abertura } from "./Abertura";
 import { Agua } from "./Agua";
@@ -22,6 +22,8 @@ import { ModuloHabitos, type AcoesDoModulo } from "./Habitos";
 import { vistasDeHabitos, type Modulo } from "./habitosVista";
 import { Inicio, proximaTarefa } from "./Inicio";
 import { Painel } from "./Painel";
+import { Plano, sugestaoDe, type AcoesDoPlano, type Cronometro, type ModoDoPlano } from "./Plano";
+import { adiada, detalheVivo, idDoDetalhe, minutosESegundos } from "./planoVista";
 import { Pilula, ROTAS, type Rota } from "./Pilula";
 import { conjunto, concluidaHoje, destinoDaCaptura, dois, grupos, hhmm, idVista, paraVista, temHora, type TarefaVista, type Vista } from "./vista";
 
@@ -88,6 +90,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const [compras, setCompras] = useState(false);
   const [janela, setJanela] = useState<"busca" | "semana" | null>(null);
   const [alvo, setAlvo] = useState<string | null>(null);
+  const [plano, setPlano] = useState<ModoDoPlano | null>(null);
+  const [cronometro, setCronometro] = useState<Cronometro | null>(null);
   const acoesDoModulo = useRef<AcoesDoModulo | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [foco, setFoco] = useState<string | null>(null);
@@ -291,16 +295,83 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     if (estagios[id] !== undefined || saindo.includes(id)) return;
     const anterior = vivas.find((x) => x.tarefa.id === id)?.tarefa;
     if (anterior === undefined || anterior.status === "done") return;
+    const antes = detalheDe(anterior);
     await sairDaLista(
       id,
-      () => api.editar(token, id, { due_at: paraIso(somaDias(dia.inicio, 1, offset)), pinned: false }),
+      async () => {
+        await gravarDetalhe(anterior, adiada(antes, hojeISO, agora));
+        return api.editar(token, id, { due_at: paraIso(somaDias(dia.inicio, 1, offset)), pinned: false });
+      },
       () =>
         avisar("→", "adiada para amanhã", () => {
           void executar(async () => {
             aplicar(await api.editar(token, id, { due_at: anterior.due_at, pinned: anterior.pinned }));
+            await gravarDetalhe(anterior, antes);
           });
         }),
     );
+  };
+
+  const detalheDe = (t: Tarefa): DetalhePut => detalheVivo(estado?.task_details.find((d) => d.id === idDoDetalhe(t)), t);
+
+  const gravarDetalhe = async (t: Tarefa, novo: DetalhePut): Promise<void> => {
+    aplicarLinha(client, token, "task_details", await api.gravarDetalhe(token, idDoDetalhe(t), novo));
+    refrescar(client, token);
+  };
+
+  const acoesDoPlano: AcoesDoPlano = {
+    detalhar: (t, novo, sinal, texto) =>
+      executar(async () => {
+        await gravarDetalhe(t.tarefa, novo);
+        if (sinal !== undefined && texto !== undefined) avisar(sinal, texto, () => void executar(() => gravarDetalhe(t.tarefa, t.detalhe)).then(() => setAviso(null)));
+      }),
+    mudar: (t, patch, texto) =>
+      executar(async () => {
+        aplicar(await api.editar(token, t.tarefa.id, patch));
+        avisar("→", texto, () => {
+          void executar(async () => {
+            aplicar(await api.editar(token, t.tarefa.id, reverso(patch, t.tarefa)));
+            await gravarDetalhe(t.tarefa, t.detalhe);
+            setAviso(null);
+          });
+        });
+      }),
+    concluir: (t, texto, compra) =>
+      executar(async () => {
+        const item = compra === undefined ? null : await api.criarCompra(token, compra);
+        if (item !== null) aplicarLinha(client, token, "shopping_items", item);
+        aplicar(await api.concluir(token, t.tarefa.id, offset));
+        avisar("✓", texto, () => {
+          void executar(async () => {
+            aplicar(await api.reabrir(token, t.tarefa.id));
+            await gravarDetalhe(t.tarefa, t.detalhe);
+            if (item !== null) {
+              await api.excluirCompra(token, item.id);
+              aplicarLinha(client, token, "shopping_items", { ...item, deleted_at: new Date().toISOString() });
+            }
+            setAviso(null);
+          });
+        });
+      }),
+    excluir: (t, texto) =>
+      executar(async () => {
+        await api.excluir(token, t.tarefa.id);
+        aplicar({ ...t.tarefa, deleted_at: new Date().toISOString() });
+        avisar("×", texto, () => {
+          void executar(async () => {
+            const nova = await criarCopia(t.tarefa);
+            aplicar(nova);
+            await gravarDetalhe(nova, { ...t.detalhe, occurrence: nova.series_id === null ? null : nova.id });
+            setAviso(null);
+          });
+        });
+      }),
+    guardarDia: (campos, texto) =>
+      executar(async () => {
+        aplicarLinha(client, token, "day_plans", await api.gravarDia(token, hojeISO, campos));
+        refrescar(client, token);
+        avisar("✓", texto);
+      }),
   };
 
   const mover = async (id: string, area: string): Promise<void> => {
@@ -735,6 +806,11 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         aoHabito={alternarHabito}
         aoBeber={beber}
         aoSemana={() => setJanela("semana")}
+        sugestao={cronometro !== null ? `${minutosESegundos(Math.max(0, Math.ceil((cronometro.fim - agora) / 1000)))} · ${cronometro.titulo}` : (sugestaoDe(estado, agora, offset, hojeISO)?.tarefa.title ?? null)}
+        aoPlano={(m) => {
+          setAviso(null);
+          setPlano(m);
+        }}
       />
     );
   } else if (estado !== undefined && rota === "tarefas") {
@@ -808,6 +884,13 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
           aoConcluir={(id) => void alternar(id)}
           aoReabrir={(id) => void reabrir(id)}
           aoAdiar={(id) => void adiar(id)}
+          detalhe={detalheDe}
+          aoDetalhar={(t, campos) =>
+            void executar(async () => {
+              await gravarDetalhe(t, { ...detalheDe(t), ...campos });
+              setSalvo(Date.now());
+            })
+          }
           aoAlterar={(id, patch, rotulo) => void alterar(id, patch, rotulo)}
           aoDuplicar={(id) => void duplicar(id)}
           aoExcluir={(id) => void excluir(id)}
@@ -864,6 +947,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         <Pilula rota={rota} aoIr={trocarRota} letreiro={letreiro} marcas={{ tarefas: atrasadasHoje.length > 0, corpo: total < meta }} entrar={entrouMarca} aoBuscar={() => setJanela("busca")} />
         {tela}
         {janela === "busca" && estado !== undefined && <Busca estado={estado} hoje={hojeISO} rotuloDaTarefa={rotuloDaTarefa} aoFechar={() => setJanela(null)} aoAbrir={abrirAchado} />}
+        {plano !== null && estado !== undefined && (
+          <Plano estado={estado} modo={plano} agora={agora} offset={offset} hoje={hojeISO} aviso={aviso} cronometro={cronometro} acoes={acoesDoPlano} aoModo={setPlano} aoCronometro={setCronometro} aoFechar={() => setPlano(null)} />
+        )}
         {janela === "semana" && estado !== undefined && <ResumoSemana estado={estado} hoje={hojeISO} offset={offset} aoFechar={() => setJanela(null)} />}
         <p className="sync-canto mono" aria-live="polite">
           {consulta.isError && !recusado ? "sem conexão" : pendentes > 0 ? "salvando…" : "sync ok"}

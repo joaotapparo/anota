@@ -35,6 +35,8 @@ interface InicioProps {
   aoHabito: (id: string) => void;
   aoBeber: (ml: number) => void;
   aoSemana: () => void;
+  sugestao: string | null;
+  aoPlano: (modo: "agora" | "dia" | "fechar") => void;
 }
 
 const minutos = (hora: string): number => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
@@ -309,6 +311,11 @@ export function Inicio(p: InicioProps) {
         </div>
         <div className="b-anota">{p.comando}</div>
       </header>
+      <button type="button" className="agora15" onClick={() => p.aoPlano("agora")}>
+        <span className="mono">e agora?</span>
+        <b>{p.sugestao ?? "nada que caiba agora"}</b>
+        <span aria-hidden="true">↗</span>
+      </button>
       <div className="bento">
         <Heroi p={proxima} agoraMin={agoraMin} nomeDaArea={p.nomeDaArea} aoConcluir={p.aoConcluir} aoAbrir={p.aoAbrir} />
         <Semana tarefas={p.tarefas} offset={p.offset} inicioDoDia={p.inicioDoDia} aoSemana={p.aoSemana} />
@@ -372,6 +379,9 @@ export function Inicio(p: InicioProps) {
         <article className="card plano" data-entra>
           <div className="card-cab">
             <b>Plano do dia</b>
+            <button type="button" className="mono semana14-abrir" onClick={() => p.aoPlano("dia")}>
+              seu dia ↗
+            </button>
             <span className="mono">{`${plano.filter((t) => t.feita).length} de ${plano.length} feitas`}</span>
           </div>
           <div className="plano-lista">

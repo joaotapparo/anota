@@ -283,3 +283,12 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - Gasto falado sem conta usa a última conta usada na mesma categoria.
 - Alexa: Skill ID, assinatura e 150 s de tolerância no lugar do token. A resposta sai pelas mesmas rotas da API, então as validações são as mesmas.
 - O backup confere a cópia antes de guardar e só apaga arquivos `semanal-*`.
+
+## Decisões da rodada 15
+- **Sem tocar em `tasks`:** duração, lugar, tipo, passos e adiamentos ficam em `task_details`, cujo id é a série da tarefa. Assim a rotina semanal mantém os passos de uma ocorrência para a outra, e o andamento zera sozinho porque está preso a `occurrence`.
+- **Pontuação fixa:** espera terminada vem primeiro, depois prazo e atraso, fixada, rotina vencida, vezes adiada e idade, menos um pouco pela duração. Mesma fixture (`plano.json`) no TypeScript e no Swift.
+- **Adiar conta uma vez por dia**, para que três toques seguidos em "não agora" não virem três adiamentos.
+- **Terminar não é sempre concluir:** uma sessão conta e volta amanhã; um passo de 10 minutos feito mantém a tarefa aberta; "concluir tudo" existe para os dois casos.
+- **"Tirar da lista"** ao fechar o dia apaga a tarefa, com desfazer. Uma tarefa que se repete só oferece "deixar", para não apagar a rotina inteira.
+- **Agenda só no iPhone**, com EventKit. Google entra se a conta estiver nos Ajustes do iPhone. O web planeja sem os compromissos.
+- **Cronômetro:** um bloco só, sem ciclos de pausa. O estado fica no aparelho e não sincroniza.

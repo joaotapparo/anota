@@ -47,7 +47,7 @@ struct Console: View {
             }
 
             VStack(spacing: 10) {
-                if let aviso = loja.aviso, !loja.capturando { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                if let aviso = loja.aviso, !loja.capturando, loja.folhaDia == nil { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
                 if loja.capturando { CapturaFolha(modo: loja.aba == .corpo ? .habito : loja.aba == .tarefas && loja.vista == .compras ? .compra : .tarefa).transition(.opacity.combined(with: .offset(y: 24))) }
                 BarraAbas()
             }
@@ -69,6 +69,10 @@ struct Console: View {
         .sheet(isPresented: $loja.aguaAberta) {
             AguaTela().environment(loja).environment(\.paleta, p)
                 .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
+        .sheet(isPresented: Binding(get: { loja.folhaDia != nil }, set: { if !$0 { loja.folhaDia = nil } })) {
+            DiaFolha().environment(loja).environment(\.paleta, p)
+                .presentationBackground(loja.folhaDia?.escura == true ? Color.hex(0x0B0B0B) : p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
         }
         .sheet(isPresented: $loja.buscando) {
             BuscaTela().environment(loja).environment(\.paleta, p)

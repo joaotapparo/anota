@@ -47,6 +47,17 @@ public func lerItens(_ texto: String) -> [ItemDigitado] {
 
 public extension Repositorio {
     @discardableResult
+    func anotarCompra(_ titulo: String, _ quantidade: String) async throws -> ItemCompra {
+        let agora = relogio.agora()
+        return try await banco.escritor.write { db in
+            let item = ItemCompra(id: uuidv7(agora), title: String(titulo.prefix(200)), quantity: String(quantidade.prefix(40)), checkedAt: nil, closedAt: nil, createdAt: paraIso(agora), updatedAt: paraIso(agora), deletedAt: nil)
+            try item.save(db)
+            try Fila.marcar(db, .compra, item.id, item.updatedAt)
+            return item
+        }
+    }
+
+    @discardableResult
     func anotarCompras(_ texto: String) async throws -> [ItemCompra] {
         let itens = lerItens(texto), agora = relogio.agora()
         guard !itens.isEmpty else { throw ErroRepositorio.tituloVazio }

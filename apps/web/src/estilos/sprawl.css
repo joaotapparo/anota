@@ -423,6 +423,38 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .ficha-pe .excluir:hover { background: var(--sinal); color: #fff; }
 .foco-dica { margin-top: auto; padding-top: 18px; font: 10px var(--mono); text-transform: uppercase; color: #77766f; }
 
+/* plano do dia */
+.agora15 { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 8px 18px; margin-bottom: 10px; border-radius: 14px; background: var(--sinal); color: #fff; text-align: left; transition: transform .4s var(--mola); }
+.agora15:hover { transform: translateY(-2px); }
+.agora15 b { flex: 1; min-width: 0; font: 500 18px var(--sans); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lancar form > .chips13:first-of-type { margin-top: 14px; }
+.plano15 { padding-top: 18px; }
+.plano15 h2 { margin: 0; font: 500 28px/1.12 var(--sans); letter-spacing: -.035em; color: #f1f0ec; }
+.plano15-olho { margin: 0 0 10px; color: #a9a8a2; }
+.plano15-passo { margin: 10px 0 0; font: italic 23px/1.25 "Instrument Serif", serif; color: #e4e2dc; }
+.plano15-porque { margin: 10px 0 14px; font: 15px/1.45 var(--sans); color: #bdbdb6; }
+.plano15-passos { margin: 0; color: #bdbdb6; }
+.plano15 .lancar-acoes { margin-top: 14px; }
+.plano15 .lancar-acoes + .lancar-acoes { margin-top: 8px; }
+.plano15-tempo { display: block; margin: 18px 0 12px; font: 300 84px/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: #f1f0ec; }
+.plano15-barra { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.plano15-barra i { display: block; height: 100%; background: var(--sinal); transition: width 1s linear; }
+.plano15-lista { margin: 0; padding: 0; list-style: none; }
+.plano15-lista li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 13px 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.plano15-lista li.sobra { grid-template-columns: minmax(0, 1fr); }
+.plano15-lista b { font: 500 17px/1.3 var(--sans); color: #f1f0ec; }
+.plano15-lista .feita b { color: #8f8e88; text-decoration: line-through; }
+.plano15-lista small, .plano15-opcao small { display: block; margin-top: 3px; font: 13px var(--sans); color: #a9a8a2; }
+.plano15-lista li > button, .plano15-aviso button, .plano15-espera button { padding: 8px; font: 11px var(--mono); text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; color: #cfcec7; }
+.plano15-opcao { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .07); text-align: left; }
+.plano15-opcao:hover { background: rgba(255, 255, 255, .13); }
+.plano15-opcao b { font: 500 16px var(--sans); color: #f1f0ec; }
+.plano15-valor { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
+.plano15-valor b { font: 300 52px/1 var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.plano15-valor button { width: 46px; height: 46px; border: 1.5px solid rgba(255, 255, 255, .4); border-radius: 50%; font-size: 20px; color: #f1f0ec; }
+.plano15-espera, .plano15-aviso { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 0; padding: 6px 6px 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, .07); font: 13px var(--sans); color: #cfcec7; }
+.plano15-aviso { font: 11px var(--mono); min-height: 42px; }
+
 /* corpo */
 .t-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); background: var(--papel); }
 .corpo-agua { display: flex; flex-direction: column; min-width: 0; padding: 124px 36px 34px; overflow: auto; scrollbar-width: none; }

@@ -59,6 +59,8 @@ struct HojeTela: View {
                 .font(Fonte.mono(10.5)).foregroundStyle(p.apagado)
                 .padding(.horizontal, 22).padding(.top, 8)
 
+                CartaoAgora().padding(.horizontal, 18).padding(.top, 18)
+
                 HStack {
                     Text("Próximas").font(Fonte.sans(19, .medium)).tracking(-0.4).foregroundStyle(p.texto)
                     Spacer()

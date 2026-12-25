@@ -1,4 +1,4 @@
-import type { Ajuste, Area, Categoria, Conta, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, ItemCompra, Lancamento, Orcamento, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
+import type { Ajuste, Area, Categoria, Conta, Detalhe, DetalhePut, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, ItemCompra, Lancamento, Orcamento, PlanoDoDia, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Tarefa, TarefaCriacao, TarefaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
@@ -16,6 +16,8 @@ export interface EstadoServidor {
   recurring_transactions?: Recorrente[];
   balance_adjustments?: Ajuste[];
   shopping_items?: ItemCompra[];
+  task_details?: Detalhe[];
+  day_plans?: PlanoDoDia[];
 }
 
 type Carimbos = "created_at" | "updated_at" | "deleted_at";
@@ -42,6 +44,8 @@ export interface Estado {
   recurring_transactions: Recorrente[];
   balance_adjustments: Ajuste[];
   shopping_items: ItemCompra[];
+  task_details: Detalhe[];
+  day_plans: PlanoDoDia[];
 }
 
 export class ErroApi extends Error {
@@ -109,5 +113,7 @@ export const api = {
   editarCompra: (token: string, id: string, corpo: { checked?: boolean; closed?: boolean }) => chamada<ItemCompra>(token, `/v1/compras/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
   excluirCompra: (token: string, id: string) => chamada<void>(token, `/v1/compras/${id}`, { method: "DELETE" }),
   fecharCompra: (token: string, transaction: LancamentoNovo | null) => chamada<{ fechados: number; transaction: Lancamento | null }>(token, "/v1/compras/fechar", { method: "POST", body: JSON.stringify({ transaction }) }),
+  gravarDetalhe: (token: string, id: string, corpo: DetalhePut) => chamada<Detalhe>(token, `/v1/plano/detalhes/${id}`, { method: "PUT", body: JSON.stringify(corpo) }),
+  gravarDia: (token: string, dia: string, corpo: Pick<PlanoDoDia, "task_ids" | "accepted_at" | "closed_at">) => chamada<PlanoDoDia>(token, `/v1/plano/dias/${dia}`, { method: "PUT", body: JSON.stringify(corpo) }),
   excluirAjuste: (token: string, id: string) => chamada<void>(token, `/v1/financas/ajustes/${id}`, { method: "DELETE" }),
 };

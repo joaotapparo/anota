@@ -1,4 +1,4 @@
-import { doIso, inicioDoDiaLocal, localParaMs, MS_DIA, paraIso, partesLocais, somaDias, somaMeses, type Area, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
+import { doIso, inicioDoDiaLocal, localParaMs, MS_DIA, paraIso, partesLocais, somaDias, somaMeses, type Area, type DetalhePut, type Projeto, type Tarefa, type TarefaPatch } from "@anota/shared";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { anim, curto } from "./comum";
 import { REDUZ, useEmbaralhar } from "./efeitos";
@@ -19,6 +19,8 @@ interface PainelProps {
   aoConcluir: (id: string) => void;
   aoReabrir: (id: string) => void;
   aoAdiar: (id: string) => void;
+  detalhe: (t: Tarefa) => DetalhePut;
+  aoDetalhar: (t: Tarefa, campos: Partial<DetalhePut>) => void;
   aoAlterar: (id: string, patch: TarefaPatch, rotulo: string) => void;
   aoDuplicar: (id: string) => void;
   aoExcluir: (id: string) => void;
@@ -352,7 +354,7 @@ function Quando({ t, v, dia, offset, aoMudar }: { t: Tarefa; v: TarefaVista; dia
   );
 }
 
-export function Painel({ foco, ficha, indice, areas, projetos, dia, offset, ocupado, salvo, nomeDaArea, nomeDoProjeto, aoConcluir, aoReabrir, aoAdiar, aoAlterar, aoDuplicar, aoExcluir }: PainelProps) {
+export function Painel({ foco, ficha, indice, areas, projetos, dia, offset, ocupado, salvo, nomeDaArea, nomeDoProjeto, detalhe, aoDetalhar, aoConcluir, aoReabrir, aoAdiar, aoAlterar, aoDuplicar, aoExcluir }: PainelProps) {
   const olho = useRef<HTMLParagraphElement>(null);
   const chave = chaveDe(foco, ficha);
   const [mostrado, setMostrado] = useState<{ chave: string; vista: TarefaVista | null; ficha: boolean; saindo: boolean }>({ chave, vista: foco, ficha, saindo: false });
@@ -514,6 +516,7 @@ export function Painel({ foco, ficha, indice, areas, projetos, dia, offset, ocup
                         </button>
                       </div>
                     </div>
+                    <CamposDoPlano d={detalhe(v.tarefa)} aoMudar={(campos) => aoDetalhar(v.tarefa, campos)} />
                   </div>
                 )}
                 <div className="foco-acoes">
@@ -561,6 +564,40 @@ export function Painel({ foco, ficha, indice, areas, projetos, dia, offset, ocup
         </div>
       </section>
     </aside>
+  );
+}
+
+const OPCOES_DO_PLANO = [
+  { nome: "leva", campo: "minutes", opcoes: [[5, "5 min"], [10, "10 min"], [25, "25 min"], [45, "45 min"]] },
+  { nome: "lugar", campo: "place", opcoes: [["work", "trabalho"], ["home", "casa"], ["any", "qualquer"]] },
+  { nome: "tipo", campo: "kind", opcoes: [["do", "fazer"], ["session", "sessão"], ["decide", "decidir"]] },
+] as const;
+
+function CamposDoPlano({ d, aoMudar }: { d: DetalhePut; aoMudar: (campos: Partial<DetalhePut>) => void }) {
+  return (
+    <>
+      {OPCOES_DO_PLANO.map(({ nome, campo, opcoes }) => (
+        <div key={nome} className="campo-linha">
+          <span className="campo-nome">{nome}</span>
+          <div className="chips">
+            {opcoes.map(([valor, rotulo]) => {
+              const ligado = d[campo] === valor;
+              return (
+                <button key={rotulo} type="button" className={`chip${ligado ? " is-on" : ""}`} aria-pressed={ligado} data-plano-campo={campo} onClick={() => aoMudar({ [campo]: ligado && campo !== "kind" ? null : valor })}>
+                  {rotulo}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {d.steps.length > 0 && (
+        <div className="campo-linha">
+          <span className="campo-nome">passos</span>
+          <p className="mono plano15-passos">{d.steps.map((s) => `${s.title.toLowerCase()} ${s.minutes} min`).join(" → ")}</p>
+        </div>
+      )}
+    </>
   );
 }
 

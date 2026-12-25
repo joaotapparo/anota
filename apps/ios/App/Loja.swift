@@ -50,6 +50,12 @@ final class Loja {
     private(set) var mesFinanceiro = MesFinanceiro()
     var mes = DiaLocal.de(agoraMs(), offsetMin: offsetLocal()).mes { didSet { mesFinanceiro = dinheiro.mes(mes) } }
     var folha: FolhaDinheiro?
+    var plano = DadosDoPlano()
+    var compromissos: [Compromisso] = []
+    var foraDoPlano: Set<Tarefa.ID> = []
+    var folhaDia: FolhaDia?
+    var cronometro = Cronometro.ler()
+    let agenda = Agenda()
     var foco: Tarefa.ID?
     var focoHabito: Habito.ID?
     var aviso: Aviso?
@@ -57,6 +63,7 @@ final class Loja {
     var ilha: String?
     let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
     var avisosDinheiro: Bool { didSet { UserDefaults.standard.set(avisosDinheiro, forKey: "anota.avisos-dinheiro"); aoMudarLembretes() } }
+    var avisosPlano: Bool { didSet { UserDefaults.standard.set(avisosPlano, forKey: "anota.avisos-plano"); aoMudarLembretes() } }
     var resumoDiario: Bool { didSet { UserDefaults.standard.set(resumoDiario, forKey: "anota.resumo"); aoMudarLembretes() } }
     var noHorario: Bool { didSet { UserDefaults.standard.set(noHorario, forKey: "anota.no-horario"); aoMudarLembretes() } }
 
@@ -65,6 +72,7 @@ final class Loja {
     private let motor: SyncEngine
     private var observacao: Task<Void, Never>?
     private var observacaoDinheiro: Task<Void, Never>?
+    private var observacaoPlano: Task<Void, Never>?
     private var laco: Task<Void, Never>?
     private var adiado: Task<Void, Never>?
     private var diaObservado: Int64 = 0
@@ -82,6 +90,8 @@ final class Loja {
             for sufixo in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: Compartilhado.caminhoBanco.path + sufixo) }
             Keychain.gravar("token", nil)
             UserDefaults.standard.removeObject(forKey: "anota.url")
+            Cronometro.gravar(nil)
+            cronometro = nil
         }
         if let i = argumentos.firstIndex(of: "-anota-url"), i + 1 < argumentos.count { UserDefaults.standard.set(argumentos[i + 1], forKey: "anota.url") }
         if let i = argumentos.firstIndex(of: "-anota-token"), i + 1 < argumentos.count { Keychain.gravar("token", argumentos[i + 1]) }
@@ -94,12 +104,14 @@ final class Loja {
         resumoDiario = UserDefaults.standard.object(forKey: "anota.resumo") as? Bool ?? true
         noHorario = UserDefaults.standard.object(forKey: "anota.no-horario") as? Bool ?? true
         avisosDinheiro = UserDefaults.standard.object(forKey: "anota.avisos-dinheiro") as? Bool ?? true
+        avisosPlano = UserDefaults.standard.object(forKey: "anota.avisos-plano") as? Bool ?? true
         let lida = Loja.lerConexao()
         conexao = lida
         caixaConexao = CaixaConexao(lida)
         let caixa = caixaConexao
         motor = SyncEngine(banco: banco) { caixa.valor }
         UNUserNotificationCenter.current().delegate = apresentador
+        apresentador.aoAbrir = { [weak self] in self?.abrir($0) }
         Compartilhado.preferencias.set(paleta.id, forKey: "anota.paleta")
         observar()
         iniciar()
@@ -141,6 +153,8 @@ final class Loja {
         buscando = false
         semanaAberta = false
         folha = nil
+        folhaDia = nil
+        mudarCronometro(nil)
         capturando = false
         foco = nil
         focoHabito = nil
@@ -149,6 +163,7 @@ final class Loja {
     func abrir(_ url: URL) {
         foco = nil
         folha = nil
+        folhaDia = nil
         buscando = false
         semanaAberta = false
         switch url.host() ?? "" {
@@ -156,6 +171,10 @@ final class Loja {
         case "habitos", "corpo": aba = .corpo
         case "tarefas": aba = .tarefas
         case "dinheiro": aba = .dinheiro
+        case "plano": aba = .hoje; folhaDia = .plano
+        case "agora": aba = .hoje; folhaDia = .agora(nil)
+        case "fechar": aba = .hoje; folhaDia = .fechar
+        case "cronometro": aba = .hoje; folhaDia = cronometro == nil ? .agora(nil) : .cronometro
         case "compras": aba = .tarefas; vista = .compras
         case "lancar":
             aba = .dinheiro
@@ -167,7 +186,11 @@ final class Loja {
 
     private func aoMudarLembretes() {
         let banco = banco, resumo = resumoDiario, hora = noHorario, dinheiro = avisosDinheiro
-        Task { await Notificacoes.reagendar(banco, resumoDiario: resumo, noHorario: hora, dinheiro: dinheiro) }
+        let doPlano = avisosPlano ? Lembretes.planejarDia(plano, agora: agoraMs(), offset: offsetLocal()) { minuto in
+            let c = contexto(em: minuto)
+            return plano[c.eAgora(plano.tarefas.map(\.item))].map { $0.chamada.isEmpty ? $0.tarefa.title : $0.chamada }
+        } : []
+        Task { await Notificacoes.reagendar(banco, resumoDiario: resumo && doPlano.isEmpty, noHorario: hora, dinheiro: dinheiro, extras: doPlano) }
     }
 
     private func refletirFora() {
@@ -197,6 +220,31 @@ final class Loja {
             } catch {}
         }
         observarDinheiro()
+        observarPlano()
+        lerAgenda()
+    }
+
+    private func observarPlano() {
+        observacaoPlano?.cancel()
+        let obs = ValueObservation.tracking { db in try Vistas.plano(db, agora: agoraMs(), offset: offsetLocal()) }
+        let escritor = banco.escritor
+        observacaoPlano = Task { [weak self] in
+            do {
+                for try await p in obs.values(in: escritor) { self?.receber(p) }
+            } catch {}
+        }
+    }
+
+    private func receber(_ p: DadosDoPlano) {
+        guard p != plano else { return }
+        if p.dia != plano.dia { foraDoPlano = [] }
+        withAnimation(.smooth(duration: 0.45)) { plano = p }
+        refletirFora()
+    }
+
+    func lerAgenda() {
+        let novos = agenda.hoje()
+        if novos != compromissos { compromissos = novos }
     }
 
     private func observarDinheiro() {
@@ -231,6 +279,8 @@ final class Loja {
             while !Task.isCancelled {
                 guard let self else { return }
                 if inicioDoDiaLocal(agoraMs(), offsetLocal()) != self.diaObservado { self.observar() }
+                if let p = try? await self.banco.escritor.read({ try Vistas.plano($0, agora: agoraMs(), offset: offsetLocal()) }) { self.receber(p) }
+                self.lerAgenda()
                 self.sincronizarAgora()
                 try? await Task.sleep(for: .seconds(30))
             }
@@ -414,9 +464,20 @@ final class Loja {
     func adiar(_ t: Tarefa) {
         let anterior = t
         agir { [self] in
-            try await repo.adiar(t.id)
+            let antes = detalhe(t)
+            let d = try await repo.contarAdiada(t.id)
             if foco == t.id { foco = nil }
-            avisar("→", "adiada para amanhã") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+            if d.postponed >= 3 {
+                folhaDia = .saida(t.id, quebrar: false)
+                return
+            }
+            try await repo.adiar(t.id)
+            avisar("→", "adiada para amanhã") { [weak self] in
+                self?.agir { [weak self] in
+                    try await self?.repo.restaurar(anterior)
+                    try await self?.repo.restaurarDetalhe(antes)
+                }
+            }
         }
     }
 

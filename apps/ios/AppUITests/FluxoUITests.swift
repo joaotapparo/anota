@@ -413,6 +413,104 @@ final class FluxoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["lancamento-conta de luz"].waitForExistence(timeout: 20))
     }
 
+    func testRodada15PlanoAgoraSaidaDecisaoRotinaEFechar() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas", "-anota-contexto", "1080,1"])
+        for t in ["lavar a roupa hoje", "procurar falhas hoje", "comprar um tênis hoje"] { capturar(app, t) }
+
+        app.staticTexts["lavar a roupa"].firstMatch.tap()
+        let preset = app.buttons["passos-roupa"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !preset.isHittable { app.swipeUp(velocity: .slow) }
+        abrirCom(preset, app.textFields["passo-0"])
+        foto("40-ficha-plano")
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+
+        app.buttons["aba-hoje"].tap()
+        XCTAssertTrue(app.buttons["abrir-agora"].waitForExistence(timeout: 5))
+        foto("41-hoje")
+        let aceitar = app.buttons["plano-aceitar"]
+        abrirCom(app.buttons["abrir-plano"], aceitar)
+        foto("42-seu-dia")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Trocar '")).count, 3, app.debugDescription)
+        aceitar.tap()
+        esperar(aceitar, "label == 'Plano aceito'", 5)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'lavar a roupa, '")).firstMatch.tap()
+
+        let rotina = app.buttons["rotina-ok"]
+        XCTAssertTrue(rotina.waitForExistence(timeout: 5))
+        XCTAssertEqual(rotina.label, "Fiz: ligar a máquina")
+        foto("43-rotina")
+        rotina.tap()
+        esperar(rotina, "label == 'Já acabou'", 5)
+        foto("44-rotina-espera")
+        rotina.tap()
+        esperar(rotina, "label == 'Fiz: estender'", 5)
+        rotina.tap()
+        let titulo = app.staticTexts["agora-titulo"]
+        XCTAssertTrue(titulo.waitForExistence(timeout: 5))
+        foto("45-e-agora")
+
+        let quebrar = app.buttons["agora-quebrar"], passo = app.textFields["saida-passo"]
+        abrirCom(quebrar, passo)
+        passo.tap()
+        passo.typeText("ler as regras")
+        foto("46-quebrar")
+        app.buttons["saida-usar"].tap()
+        XCTAssertTrue(app.staticTexts["ler as regras"].waitForExistence(timeout: 5))
+        let terminei = app.buttons["crono-terminei"]
+        abrirCom(app.buttons["agora-comecar"], terminei)
+        foto("47-cronometro")
+        app.buttons["crono-pausar"].tap()
+        esperar(app.buttons["crono-pausar"], "label == 'Continuar'", 5)
+        app.buttons["crono-mais"].tap()
+        esperar(app.staticTexts["crono-tempo"], "label BEGINSWITH '14:'", 5)
+        XCTAssertEqual(terminei.label, "Terminei este passo")
+        terminei.tap()
+        XCTAssertTrue(titulo.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["ler as regras"].exists)
+
+        let decidir = app.buttons["saida-decidir"]
+        let antes = titulo.label
+        app.buttons["agora-nao"].tap()
+        esperar(app.staticTexts["agora-titulo"], "exists == false OR label != '\(antes)'", 5)
+        XCTAssertFalse(decidir.exists)
+        app.swipeDown(velocity: .fast)
+
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-contexto", "1295,1", "-anota-token", token]
+        app.launch()
+        XCTAssertTrue(app.buttons["abrir-agora"].waitForExistence(timeout: 10))
+        abrirCom(app.buttons["abrir-agora"], app.buttons["dia-fechar"])
+        foto("48-fechar-o-dia")
+        app.buttons["dia-fechar"].tap()
+        XCTAssertTrue(app.staticTexts["dia-fechado"].waitForExistence(timeout: 5))
+        foto("49-fechado")
+    }
+
+    func testRodada15TerceiroAdiamentoPedeSaidaEACompraViraItem() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas", "-anota-contexto", "1080,1", "-anota-adiadas", "2"])
+        capturar(app, "comprar um tênis hoje")
+        app.buttons["aba-hoje"].tap()
+        let nao = app.buttons["agora-nao"], decidir = app.buttons["saida-decidir"]
+        abrirCom(app.buttons["abrir-agora"], nao)
+        abrirCom(nao, decidir)
+        foto("50-adiou-3-vezes")
+        let sim = app.buttons["decisao-sim"]
+        abrirCom(decidir, sim)
+        app.buttons["Mais 50 reais"].tap()
+        esperar(sim, "label == 'Comprar até R$ 250'", 5)
+        foto("51-decisao")
+        sim.tap()
+        esperar(sim, "exists == false", 5)
+        app.swipeDown(velocity: .fast)
+        app.buttons["aba-tarefas"].tap()
+        selecionar(app.buttons["vista-Lista"])
+        let item = app.buttons["compra-tênis"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        XCTAssertEqual(item.label, "tênis, até R$ 250")
+    }
+
     func testZGaleriaDinheiro() throws {
         guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { throw XCTSkip("defina ANOTA_FOTOS para gravar as telas") }
         func foto(_ nome: String) {

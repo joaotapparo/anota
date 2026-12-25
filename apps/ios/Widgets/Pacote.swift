@@ -9,5 +9,6 @@ struct AnotaWidgets: WidgetBundle {
         InboxWidget()
         HabitosWidget()
         GastoWidget()
+        CronometroVivo()
     }
 }

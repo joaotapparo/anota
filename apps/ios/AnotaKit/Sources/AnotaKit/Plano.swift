@@ -132,6 +132,7 @@ public struct Intervalo: Hashable, Sendable {
 public struct Encaixe: Hashable, Sendable, Identifiable {
     public var id: String
     public var em: Int
+    public init(id: String, em: Int) { self.id = id; self.em = em }
 }
 
 public struct ContextoDoDia: Equatable, Sendable {
@@ -273,6 +274,8 @@ func montar(_ t: Tarefa, _ guardado: Detalhe?, area: String?, agora: Int64, offs
 }
 
 public extension Vistas {
+    static func detalhe(_ db: Database, _ t: Tarefa) throws -> Detalhe { detalheVivo(try Detalhe.fetchOne(db, key: t.idDoDetalhe), t) }
+
     static func plano(_ db: Database, agora: Int64, offset: Int) throws -> DadosDoPlano {
         var p = DadosDoPlano()
         p.dia = DiaLocal.de(agora, offsetMin: offset)
@@ -289,7 +292,7 @@ public extension Vistas {
     }
 }
 
-public enum DestinoDoDia: Sendable { case amanha, tirar }
+public enum DestinoDoDia: Sendable { case amanha, tirar, deixar }
 
 public extension Repositorio {
     @discardableResult
@@ -337,6 +340,19 @@ public extension Repositorio {
             d.nextStep = String(limpo.prefix(500))
             d.minutes = 10
             d.zerarAdiamentos()
+        }
+    }
+
+    func destravar(_ id: String) async throws { try await mudarDetalhe(id) { $0.zerarAdiamentos() } }
+
+    @discardableResult
+    func fecharPedaco(_ id: String) async throws -> Detalhe {
+        let depois = paraIso(relogio.agora() + 60 * msMinuto)
+        return try await mudarDetalhe(id) { d in
+            d.nextStep = ""
+            d.minutes = nil
+            d.zerarAdiamentos()
+            d.hiddenUntil = depois
         }
     }
 
@@ -395,6 +411,7 @@ public extension Repositorio {
                 try await contarAdiada(id)
                 try await adiar(id)
             case .tirar: try await excluir(id)
+            case .deixar: continue
             }
         }
         try await guardarPlano(dia) { p, instante in p.closedAt = instante }
@@ -410,23 +427,23 @@ extension Detalhe {
 }
 
 public extension Lembretes {
-    static func planejarDia(_ d: DadosDoPlano, sugestao: String?, agora: Int64, offset: Int, ignorados: Int) -> [Lembrete] {
+    static func planejarDia(_ d: DadosDoPlano, agora: Int64, offset: Int, sugerir: (Int) -> String?) -> [Lembrete] {
         let inicio = inicioDoDiaLocal(agora, offset)
         var saida: [Lembrete] = []
         func por(_ dia: Int, _ id: String, _ minuto: Int, _ titulo: String, _ corpo: String) {
             let base = somaDias(inicio, dia, offset), quando = base + Int64(minuto) * msMinuto
             if quando > agora { saida.append(Lembrete(id: "plano-\(id)-\(DiaLocal.de(base, offsetMin: offset))", quando: quando, titulo: titulo, corpo: corpo)) }
         }
-        let quieto = ignorados >= 2
         for dia in 0..<7 {
             let semana = partesLocais(somaDias(inicio, dia, offset), offset).diaSemana
-            por(dia, "manha", 465, "seu dia está pronto", dia == 0 && sugestao != nil ? "começa por: \(sugestao ?? "")" : "abra e escolha até 3 coisas")
-            if quieto { continue }
-            if (1...5).contains(semana) { por(dia, "tarde", 1035, "trabalho encerrado", dia == 0 && sugestao != nil ? "agora: \(sugestao ?? "")" : "veja a próxima, uma só") }
+            func sugestao(_ m: Int) -> String? { dia == 0 ? sugerir(m) : nil }
+            if dia > 0 || d.guardado?.acceptedAt == nil { por(dia, "manha", 465, "seu dia está pronto", sugestao(480).map { "começa por: \($0)" } ?? "abra e escolha até 3 coisas") }
+            if dia >= 2 { continue }
+            if (1...5).contains(semana) { por(dia, "tarde", 1035, "trabalho encerrado", sugestao(1035).map { "agora: \($0)" } ?? "veja a próxima, uma só") }
             if dia == 0, d.guardado?.closedAt != nil { continue }
             por(dia, "fechar", 1290, "vamos fechar o dia?", "leva menos de 1 minuto")
         }
-        if !quieto, d.feitas.isEmpty, let sugestao { por(0, "empurrao", 690, "ainda dá para começar", "\(sugestao). só 10 minutos.") }
+        if d.feitas.isEmpty, let sugestao = sugerir(690) { por(0, "empurrao", 690, "ainda dá para começar", "\(sugestao). só 10 minutos.") }
         for t in d.tarefas {
             if let fim = t.esperaAte, fim > agora { saida.append(Lembrete(id: "plano-espera-\(t.id)", quando: fim, titulo: "\(t.passo?.title.lowercased() ?? "espera") acabou", corpo: "\(t.tarefa.title): falta \(t.detalhe.steps.dropFirst(t.detalhe.step + 1).first?.title.lowercased() ?? "concluir")")) }
         }

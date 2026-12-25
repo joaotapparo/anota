@@ -79,6 +79,8 @@ struct FichaTarefa: View {
                         .toggleStyle(Interruptor()).accessibilityIdentifier("foco-fixar")
                 }
 
+                CamposDoPlano(t: t)
+
                 HStack(spacing: 8) {
                     Button(t.feita ? "Reabrir" : "Concluir") { loja.alternar(t); fechar() }
                         .buttonStyle(Pilula(cheia: true))

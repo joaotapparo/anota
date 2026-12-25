@@ -97,15 +97,13 @@ struct PlanoTests {
         #expect(try await a.banco.escritor.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM day_plans") } == 1)
     }
 
-    @Test("no máximo 4 avisos por dia, e só o da manhã depois de dois dias ignorados")
+    @Test("no máximo 4 avisos por dia, e só o da manhã depois de dois dias sem abrir")
     func avisos() throws {
         let agora = doIso("2026-12-24T09:00:00.000Z")!
-        let normal = Lembretes.planejarDia(DadosDoPlano(), sugestao: "x", agora: agora, offset: -180, ignorados: 0)
-        let porDia = Dictionary(grouping: normal) { DiaLocal.de($0.quando, offsetMin: -180) }
-        #expect(porDia.values.allSatisfy { $0.count <= 4 })
+        let todos = Lembretes.planejarDia(DadosDoPlano(), agora: agora, offset: -180) { _ in "x" }
+        let porDia = Dictionary(grouping: todos) { DiaLocal.de($0.quando, offsetMin: -180) }
         #expect(porDia["2026-12-24"]?.count == 4)
-        #expect(porDia["2026-12-26"]?.count == 2)
-        let quieto = Lembretes.planejarDia(DadosDoPlano(), sugestao: "x", agora: agora, offset: -180, ignorados: 2)
-        #expect(quieto.count == 7 && quieto.allSatisfy { $0.id.hasPrefix("plano-manha") })
+        #expect(porDia["2026-12-25"]?.count == 3)
+        #expect((26...30).allSatisfy { porDia["2026-12-\($0)"]?.map { String($0.id.prefix(11)) } == ["plano-manha"] })
     }
 }

@@ -54,6 +54,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
           - CFBundleURLSchemes: [anota]
+        NSSupportsLiveActivities: true
+        NSCalendarsFullAccessUsageDescription: O Anota lê a agenda para achar tempo livre no seu dia. Os eventos não saem do iPhone.
         NSLocalNetworkUsageDescription: O Anota sincroniza com o servidor na sua rede local durante o desenvolvimento.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

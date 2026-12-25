@@ -34,7 +34,11 @@ struct AjustesTela: View {
                 CartaoSync().padding(.top, 12)
 
                 grupo("lembretes") {
-                    Toggle(isOn: $l.resumoDiario) { item("Resumo das 9h", "o que vence hoje, numa notificação") }
+                    Toggle(isOn: $l.avisosPlano) { item("Plano do dia", "7h45, 11h30, 17h15 e 21h30, no máximo") }
+                        .toggleStyle(Interruptor()).accessibilityIdentifier("lembrete-plano")
+                        .padding(.vertical, 10)
+                    Divider().overlay(p.linha)
+                    Toggle(isOn: $l.resumoDiario) { item("Resumo das 9h", l.avisosPlano ? "só com o plano do dia desligado" : "o que vence hoje, numa notificação") }
                         .toggleStyle(Interruptor()).accessibilityIdentifier("lembrete-resumo")
                         .padding(.vertical, 10)
                     Divider().overlay(p.linha)
@@ -78,7 +82,7 @@ struct AjustesTela: View {
 
                 VStack(spacing: 6) {
                     Estrela(claro: p.texto, escuro: p.apagado).frame(width: 38, height: 38)
-                    Text("anota · rodada 14").rotulo(p, tamanho: 10)
+                    Text("anota · rodada 15").rotulo(p, tamanho: 10)
                 }
                 .padding(.top, 20)
             }
