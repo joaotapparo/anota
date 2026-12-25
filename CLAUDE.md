@@ -79,7 +79,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Próxima rodada: fatura do cartão da XP, que precisa de um arquivo exportado.
 
 ## Web r29 (25/12/2026)
-- Construída na branch `web-r29` a partir de `design/r29/web/`, aprovado pelo usuário, no estilo do `DESIGN.md`. Publicada em 25/12/2026 a partir da própria branch, sem migração (continua no schema 6). **A branch ainda não está na `main` nem no GitHub**: um deploy a partir da `main` traria o web antigo de volta. Versão anterior no Cloudflare: `61f181b0`. As seções r11, r13 e r14 deste arquivo descrevem o visual anterior do web; as regras de negócio continuam valendo.
+- Construída a partir de `design/r29/web/`, aprovado pelo usuário, no estilo do `DESIGN.md`. Publicada em 25/12/2026, sem migração (continua no schema 6), e juntada na `main` no mesmo dia. Versão anterior no Cloudflare: `61f181b0`. As seções r11, r13 e r14 deste arquivo descrevem o visual anterior do web; as regras de negócio continuam valendo.
 - Telas: `Inicio.tsx`, `Tarefas.tsx` (com `Compras.tsx` e `Ficha.tsx`), `Corpo.tsx` (água e hábitos) e `Dinheiro.tsx` (seções extrato, para onde vai, previsão, a receber e contas fixas, no hash `#dinheiro/<secao>`). `Sprawl.tsx` guarda estado, atalhos e o aviso único. Estilo em `src/estilos/papel.css`.
 - Desenhos em canvas ficam em `src/instrumentos/`, um por arquivo; o React fala com eles por `usePeca` e `usePor` (`pecas.tsx`). Peças comuns de tela também estão em `pecas.tsx`.
 - Mudança que falha volta atrás e mostra "não salvou · sem rede" com "tentar de novo" (`executar(op, true)`); o id de um item novo é criado fora da operação, para a repetição não duplicar.
