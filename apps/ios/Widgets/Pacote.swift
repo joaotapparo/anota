@@ -8,5 +8,6 @@ struct AnotaWidgets: WidgetBundle {
         BloqueioWidget()
         InboxWidget()
         HabitosWidget()
+        GastoWidget()
     }
 }

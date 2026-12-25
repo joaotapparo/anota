@@ -45,6 +45,10 @@ public struct Resumo: Equatable, Sendable {
     public var total = 0
     public var inbox = 0
     public var habitos: [HabitoDoDia] = []
+    public var saldoCents = 0
+    public var gastoCents = 0
+    public var metasPct: Int?
+    public var categorias: [Categoria] = []
     public var cursor: String?
     public init() {}
 }
@@ -58,6 +62,11 @@ extension Vistas {
         r.total = h.total
         r.inbox = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status = 'open' AND inbox = 1") ?? 0
         r.habitos = try habitosDoDia(db, dia: DiaLocal.de(agora, offsetMin: offset)).filter(\.cabe)
+        let dinheiro = try DadosDinheiro.ler(db), mes = dinheiro.mes(DiaLocal.de(agora, offsetMin: offset).mes)
+        r.saldoCents = mes.saldoTotalCents
+        r.gastoCents = mes.saidasCents
+        r.metasPct = mes.metasPct
+        r.categorias = dinheiro.categoriasUsadas(4)
         r.cursor = try Estado.ler(db, "cursor")
         return r
     }

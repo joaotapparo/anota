@@ -18,6 +18,7 @@ struct HojeTela: View {
                     }
                     Spacer()
                     HStack(spacing: 6) {
+                        Bolha(icone: "magnifyingglass", rotulo: "Buscar", id: "abrir-busca") { loja.buscando = true }
                         Bolha(icone: "calendar", rotulo: "Tarefas de hoje") { loja.vista = .hoje; loja.aba = .tarefas }
                         Bolha(icone: "bell", rotulo: "Ajustes", id: "abrir-ajustes") { loja.ajustes = true }
                     }
@@ -33,7 +34,7 @@ struct HojeTela: View {
                         .offset(x: -64, y: -26)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     VStack(alignment: .trailing, spacing: 6) {
-                        Text("\(h.abertas.count)").font(Fonte.sans(150, .ultraLight)).tracking(-12).foregroundStyle(p.texto)
+                        Text(numeral(h.abertas.count)).font(Fonte.sans(150, .ultraLight)).padding(.vertical, -20).foregroundStyle(p.texto)
                             .contentTransition(.numericText(value: Double(h.abertas.count))).monospacedDigit()
                         Text(h.abertas.count == 1 ? "coisa hoje" : "coisas hoje").font(Fonte.sans(17)).foregroundStyle(p.texto)
                     }
@@ -84,10 +85,29 @@ struct HojeTela: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
+
+                Button { loja.semanaAberta = true } label: {
+                    HStack {
+                        Text("Sua semana").font(Fonte.sans(15, .medium))
+                        Spacer()
+                        Text(Calendar.current.component(.weekday, from: .now) == 1 ? "fechou hoje" : "até agora").rotulo(p, cor: p.dim, tamanho: 10)
+                        Image(systemName: "arrow.up.right").font(.system(size: 13))
+                    }
+                    .foregroundStyle(p.texto).padding(.horizontal, 16).frame(minHeight: 52).cartao(p)
+                }
+                .buttonStyle(Mola(escala: 0.97))
+                .padding(.horizontal, 18).padding(.top, 6)
+                .accessibilityIdentifier("abrir-semana")
             }
             .padding(.bottom, 130)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func numeral(_ n: Int) -> AttributedString {
+        var texto = AttributedString("\(n)")
+        texto[texto.startIndex..<texto.characters.index(before: texto.endIndex)].kern = -12
+        return texto
     }
 
     private func saudacao() -> String {

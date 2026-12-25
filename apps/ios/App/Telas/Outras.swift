@@ -41,6 +41,10 @@ struct AjustesTela: View {
                     Toggle(isOn: $l.noHorario) { item("No horário", "avisa na hora de cada tarefa com hora") }
                         .toggleStyle(Interruptor()).accessibilityIdentifier("lembrete-horario")
                         .padding(.vertical, 10)
+                    Divider().overlay(p.linha)
+                    Toggle(isOn: $l.avisosDinheiro) { item("Contas e metas", "na véspera da conta e com 80% da meta") }
+                        .toggleStyle(Interruptor()).accessibilityIdentifier("lembrete-dinheiro")
+                        .padding(.vertical, 10)
                 }
 
                 grupo("conta") {
@@ -57,6 +61,12 @@ struct AjustesTela: View {
                     .padding(.vertical, 10)
                 }
 
+                if let fim = Notificacoes.validadeDoApp {
+                    grupo("app") {
+                        item("Válido até \(Date(timeIntervalSince1970: Double(fim) / 1000).formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "pt_BR"))))", "avisa 2 dias antes; reinstale pelo Mac").padding(.vertical, 10)
+                    }
+                }
+
                 Button { loja.sair() } label: {
                     Text("Sair deste iPhone").font(Fonte.sans(15, .medium)).foregroundStyle(p.perigo)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -68,7 +78,7 @@ struct AjustesTela: View {
 
                 VStack(spacing: 6) {
                     Estrela(claro: p.texto, escuro: p.apagado).frame(width: 38, height: 38)
-                    Text("anota · rodada 12").rotulo(p, tamanho: 10)
+                    Text("anota · rodada 14").rotulo(p, tamanho: 10)
                 }
                 .padding(.top, 20)
             }

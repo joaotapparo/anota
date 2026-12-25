@@ -92,3 +92,69 @@ struct AnalisesTests {
         #expect(try await a.pendentes() == 1)
     }
 }
+
+@Suite("Avisos do dinheiro e do app")
+struct AvisosTests {
+    private let agora = doIso("2026-12-24T15:00:00.000Z")!
+
+    @Test("avisa às 19h da véspera, junta contas do mesmo dia e pula a que já entrou")
+    func contas() {
+        var d = DadosDinheiro()
+        d.recorrentes = [regra("a", dia: 28), regra("b", dia: 28, centavos: 500), regra("c", dia: 30), regra("s", dia: 29, tipo: .entrada)]
+        var feita = lanc("2026-12-20", 1000)
+        feita.recurringId = "c"
+        feita.recurringPeriod = "2026-12"
+        d.lancamentos = [feita]
+        let l = Lembretes.planejarContas(d, agora: agora, offset: -180, dias: 10)
+        #expect(l.map(\.id) == ["conta-2026-12-28"])
+        #expect(l[0].quando == doIso("2026-12-27T22:00:00.000Z"))
+        #expect(l[0].titulo == "2 contas vencem amanhã" && l[0].corpo == "x · x · R$ 15,00")
+    }
+
+    @Test("a conta de amanhã não é avisada depois das 19h")
+    func tarde() {
+        var d = DadosDinheiro()
+        d.recorrentes = [regra("a", dia: 25)]
+        #expect(Lembretes.planejarContas(d, agora: agora, offset: -180, dias: 3).count == 1)
+        #expect(Lembretes.planejarContas(d, agora: doIso("2026-12-24T22:30:00.000Z")!, offset: -180, dias: 3).isEmpty)
+    }
+
+    @Test("a meta avisa uma vez aos 80% e outra ao estourar")
+    func metas() {
+        var d = DadosDinheiro()
+        d.categorias = [Categoria(id: "m", name: "Mercado", createdAt: ts, updatedAt: ts)]
+        d.metas = [Orcamento(id: "o", categoryId: "m", monthlyLimitCents: 10000, createdAt: ts, updatedAt: ts, deletedAt: nil)]
+        d.lancamentos = [lanc("2026-12-02", 7900, categoria: "m")]
+        #expect(Lembretes.metasEmAlerta(d, mes: "2026-12", avisados: []).isEmpty)
+        d.lancamentos.append(lanc("2026-12-03", 600, categoria: "m"))
+        let perto = Lembretes.metasEmAlerta(d, mes: "2026-12", avisados: [])
+        #expect(perto.map(\.titulo) == ["meta de mercado em 85%"] && perto[0].corpo == "sobram R$ 15,00 até o fim do mês")
+        #expect(Lembretes.metasEmAlerta(d, mes: "2026-12", avisados: [perto[0].id]).isEmpty)
+        d.lancamentos.append(lanc("2026-12-04", 2000, categoria: "m"))
+        #expect(Lembretes.metasEmAlerta(d, mes: "2026-12", avisados: [perto[0].id]).map(\.titulo) == ["meta de mercado estourou"])
+    }
+
+    @Test("lê a validade do perfil e avisa 2 dias e 1 dia antes")
+    func validade() throws {
+        let xml = "lixo<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>ExpirationDate</key><date>2026-12-31T21:03:00Z</date></dict></plist>fim"
+        let fim = try #require(Lembretes.lerValidade(perfil: Data(xml.utf8)))
+        #expect(fim == doIso("2026-12-31T21:03:00.000Z"))
+        #expect(Lembretes.validade(fim, agora: agora).map(\.quando) == [doIso("2026-12-29T21:03:00.000Z")!, doIso("2026-12-30T21:03:00.000Z")!])
+        #expect(Lembretes.validade(fim, agora: fim).isEmpty)
+        #expect(Lembretes.lerValidade(perfil: Data("nada".utf8)) == nil)
+    }
+
+    @Test("a frase falada usa a conta habitual da categoria")
+    func frase() async throws {
+        let a = try Ambiente()
+        await #expect(throws: ErroGasto.self) { _ = try await a.repo.lancarFrase("45 no mercado") }
+        let conta = try await a.repo.criarConta("Conta"), vale = try await a.repo.criarConta("Vale")
+        let mercado = try await a.repo.criarCategoria("Mercado")
+        try await a.repo.lancar(conta: vale.id, categoria: mercado.id, tipo: .saida, centavos: 100, descricao: "x", dia: "2026-12-10")
+        try await a.repo.lancar(conta: conta.id, categoria: nil, tipo: .saida, centavos: 100, descricao: "x", dia: "2026-12-12")
+        let l = try await a.repo.lancarFrase("gastei 45 no mercado").lancamento
+        #expect(l.accountId == vale.id && l.amountCents == 4500 && l.categoryId == mercado.id)
+        #expect(try await a.repo.lancarFrase("10 de estacionamento").lancamento.accountId == conta.id)
+        await #expect(throws: ErroGasto.self) { _ = try await a.repo.lancarFrase("no mercado") }
+    }
+}

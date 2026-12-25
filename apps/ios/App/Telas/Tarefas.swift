@@ -10,7 +10,7 @@ struct TarefasTela: View {
     var body: some View {
         VStack(spacing: 0) {
             Topo(kicker: "tarefas · \(nome(v).lowercased())", titulo: titulo(v)) {
-                NumeroGrande(valor: abertas(v), legenda: v == .inbox ? "sem área" : v == .areas ? "áreas" : "abertas")
+                NumeroGrande(valor: abertas(v), legenda: v == .inbox ? "sem área" : v == .areas ? "áreas" : v == .compras ? "na lista" : "abertas")
                     .accessibilityIdentifier("tarefas-numero")
             }
             Vistas(painel: painel, vista: v)
@@ -19,6 +19,7 @@ struct TarefasTela: View {
                 case .hoje: ListaHoje(h: painel.hoje)
                 case .inbox: ListaInbox(itens: painel.inbox)
                 case .areas: GradeAreas(painel: painel)
+                case .compras: ListaCompras(itens: loja.dinheiro.compras)
                 case .area(let id): ListaSimples(tarefas: loja.area(id).map(loja.daArea) ?? [], vazio: "nada por aqui. tudo em ordem.")
                 case .projeto(let id): ListaSimples(tarefas: loja.doProjeto(id), vazio: "projeto sem tarefas abertas.")
                 }
@@ -35,6 +36,7 @@ struct TarefasTela: View {
         case .hoje: "Hoje"
         case .inbox: "Inbox"
         case .areas: "Áreas"
+        case .compras: "Compras"
         case .area(let id): loja.nomeDaArea(id) ?? "Área"
         case .projeto(let id): painel.projetos.first { $0.id == id }?.name ?? "Projeto"
         }
@@ -44,6 +46,7 @@ struct TarefasTela: View {
         switch v {
         case .inbox: "Triagem"
         case .areas: "Onde está tudo"
+        case .compras: "Lista de compras"
         default: nome(v)
         }
     }
@@ -53,6 +56,7 @@ struct TarefasTela: View {
         case .hoje: painel.hoje.abertas.count
         case .inbox: painel.inbox.count
         case .areas: painel.areas.count
+        case .compras: loja.dinheiro.compras.filter { $0.checkedAt == nil }.count
         case .area(let id): painel.abertasPorArea[id] ?? 0
         case .projeto(let id): (painel.projetoTotal[id] ?? 0) - (painel.projetoFeitas[id] ?? 0)
         }
@@ -71,6 +75,7 @@ private struct Vistas: View {
                 HStack(spacing: 6) {
                     botao(.hoje, "Hoje", painel.hoje.abertas.count)
                     botao(.inbox, "Inbox", painel.inbox.count)
+                    botao(.compras, "Lista", loja.dinheiro.compras.filter { $0.checkedAt == nil }.count)
                     botao(.areas, "Áreas", nil)
                     ForEach(painel.areas) { a in botao(.area(a.id), a.name, painel.abertasPorArea[a.id] ?? 0) }
                     ForEach(painel.projetos) { pr in botao(.projeto(pr.id), pr.name, (painel.projetoTotal[pr.id] ?? 0) - (painel.projetoFeitas[pr.id] ?? 0)) }

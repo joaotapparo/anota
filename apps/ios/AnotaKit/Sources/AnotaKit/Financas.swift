@@ -396,10 +396,10 @@ public extension Repositorio {
     }
 
     @discardableResult
-    func lancar(conta: String, categoria: String?, tipo: TipoLancamento, centavos: Int, descricao: String, dia: String? = nil) async throws -> Lancamento {
+    func lancar(conta: String, categoria: String?, tipo: TipoLancamento, centavos: Int, descricao: String, notas: String = "", dia: String? = nil, devedor: String? = nil) async throws -> Lancamento {
         let agora = relogio.agora()
         let instante = paraIso(agora)
-        let l = Lancamento(id: uuidv7(agora), accountId: conta, categoryId: categoria, kind: tipo, amountCents: centavos, description: descricao, day: dia ?? DiaLocal.de(agora, offsetMin: relogio.offset()), createdAt: instante, updatedAt: instante)
+        let l = Lancamento(id: uuidv7(agora), accountId: conta, categoryId: categoria, kind: tipo, amountCents: centavos, description: descricao, notes: notas, day: dia ?? DiaLocal.de(agora, offsetMin: relogio.offset()), reimbursableBy: devedor, createdAt: instante, updatedAt: instante)
         try await banco.escritor.write { db in
             try l.save(db)
             try Fila.marcar(db, .lancamento, l.id, l.updatedAt)

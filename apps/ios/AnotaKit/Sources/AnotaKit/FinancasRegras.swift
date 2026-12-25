@@ -84,6 +84,7 @@ public struct DadosDinheiro: Equatable, Sendable {
     public var ajustes: [Ajuste] = []
     public var metas: [Orcamento] = []
     public var recorrentes: [Recorrente] = []
+    public var compras: [ItemCompra] = []
 
     public init() {}
 
@@ -95,6 +96,7 @@ public struct DadosDinheiro: Equatable, Sendable {
         d.ajustes = try Ajuste.fetchAll(db, sql: "SELECT * FROM balance_adjustments WHERE deleted_at IS NULL")
         d.metas = try Orcamento.fetchAll(db, sql: "SELECT * FROM budgets WHERE deleted_at IS NULL")
         d.recorrentes = try Recorrente.fetchAll(db, sql: "SELECT * FROM recurring_transactions WHERE deleted_at IS NULL ORDER BY description, id")
+        d.compras = try ItemCompra.fetchAll(db, sql: "SELECT * FROM shopping_items WHERE deleted_at IS NULL AND closed_at IS NULL ORDER BY checked_at IS NOT NULL, created_at, id")
         return d
     }
 

@@ -79,7 +79,10 @@ struct DinheiroTela: View {
             .font(Fonte.mono(11.5, .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 22).padding(.top, 14)
             if m.aReceberCents > 0 {
-                Text("a receber \(reais(m.aReceberCents))").rotulo(p, cor: cinza, tamanho: 10).padding(.horizontal, 22).padding(.top, 6)
+                Button { loja.folha = .metas(.receber) } label: {
+                    Text("a receber \(reais(m.aReceberCents)) ›").rotulo(p, cor: cinza, tamanho: 10).underline().padding(.horizontal, 22).padding(.top, 6).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("dinheiro-receber")
             }
             extrato.padding(.top, 18)
         }
@@ -344,6 +347,7 @@ struct LancarTela: View {
     @Environment(\.dismiss) private var fechar
     var recorrente: Recorrente?
     var comRegra = false
+    var categoria: String?
     @State private var r = RascunhoLancamento()
     @State private var regra = Regra()
     @State private var dia = ""
@@ -376,8 +380,9 @@ struct LancarTela: View {
                             Campo(rotulo: "categoria") { SeletorCategoria(categorias: loja.dinheiro.categorias, atual: r.categoria) { r.categoria = $0 } }
                         }
                         Campo(rotulo: "conta") { SeletorConta(contas: loja.mesFinanceiro.contas.map(\.conta), atual: r.conta) { r.conta = $0 } }
-                        if comRegra { CamposRegra(regra: $regra) } else {
+                        if comRegra { CamposRegra(regra: $regra, comoTarefa: $r.comoTarefa) } else {
                             Campo(rotulo: "quando", centro: true) { SeletorDia(dia: dia, hoje: hoje) { dia = $0 } }
+                            if r.tipo == .saida { Campo(rotulo: "devolvem?") { SeletorDevedor(devedores: loja.dinheiro.devedores, atual: r.devedor) { r.devedor = $0 } } }
                         }
                     }
                     .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 14)
@@ -425,9 +430,13 @@ struct LancarTela: View {
         let hoje = loja.diaAtual()
         dia = hoje
         r.conta = loja.mesFinanceiro.contas.first?.id ?? ""
+        if let categoria, loja.dinheiro.categorias.contains(where: { $0.id == categoria }) {
+            r.categoria = categoria
+            r.conta = loja.dinheiro.contaHabitual(categoria) ?? r.conta
+        }
         if let p = DiaLocal.partes(hoje) { regra = Regra(diaDoMes: p.dia, mes: p.mes) }
         if let recorrente {
-            r = RascunhoLancamento(tipo: recorrente.kind, conta: recorrente.accountId, categoria: recorrente.categoryId, centavos: recorrente.amountCents, descricao: recorrente.description)
+            r = RascunhoLancamento(tipo: recorrente.kind, conta: recorrente.accountId, categoria: recorrente.categoryId, centavos: recorrente.amountCents, descricao: recorrente.description, comoTarefa: recorrente.asTask)
             regra = Regra(recorrente)
         }
     }
@@ -442,6 +451,7 @@ struct LancarTela: View {
 private struct CamposRegra: View {
     @Environment(\.paleta) private var p
     @Binding var regra: Regra
+    @Binding var comoTarefa: Bool
 
     var body: some View {
         Campo(rotulo: "repete", centro: true) {
@@ -455,6 +465,12 @@ private struct CamposRegra: View {
             Campo(rotulo: "dia", centro: true) { passo("Dia do mês", $regra.diaDoMes, 1...31) }
         }
         if regra.frequencia == .anual { Campo(rotulo: "mês", centro: true) { passo("Mês", $regra.mes, 1...12) } }
+        Campo(rotulo: "no dia", centro: true) {
+            Segmento(opcoes: [(false, "entra só"), (true, "vira tarefa")], atual: comoTarefa, prefixo: "modo") { comoTarefa = $0 }
+        }
+        if comoTarefa {
+            Text("A tarefa aparece no Hoje no dia. Concluir lança o valor.").font(Fonte.sans(12.5)).foregroundStyle(p.dim).padding(.top, 8)
+        }
     }
 
     private func passo(_ nome: String, _ valor: Binding<Int>, _ faixa: ClosedRange<Int>) -> some View {
@@ -475,6 +491,32 @@ private struct SeletorCategoria: View {
         FluxoChips {
             ForEach(categorias) { c in Chip(texto: c.name, ligado: atual == c.id, id: "categoria-\(c.name)") { escolher(c.id) } }
             Chip(texto: "nenhuma", ligado: atual == nil, id: "categoria-nenhuma") { escolher(nil) }
+        }
+    }
+}
+
+private struct SeletorDevedor: View {
+    let devedores: [String]
+    let atual: String?
+    let escolher: (String?) -> Void
+    @State private var nomeando = false
+    @State private var nome = ""
+
+    var body: some View {
+        let nomes = atual.map { [$0] + devedores.filter { d in d != atual } } ?? devedores
+        FluxoChips {
+            Chip(texto: "não", ligado: atual == nil, id: "devedor-nenhum") { escolher(nil) }
+            ForEach(nomes.prefix(4), id: \.self) { d in Chip(texto: d, ligado: d == atual, id: "devedor-\(d)") { escolher(d) } }
+            Chip(texto: "outra pessoa", id: "devedor-outro") { nomeando = true }
+        }
+        .alert("Quem vai devolver?", isPresented: $nomeando) {
+            TextField("nome", text: $nome)
+            Button("Cancelar", role: .cancel) { nome = "" }
+            Button("Pronto") {
+                let limpo = nome.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !limpo.isEmpty { escolher(String(limpo.prefix(200))) }
+                nome = ""
+            }
         }
     }
 }
@@ -585,7 +627,13 @@ private struct CorpoFicha: View {
                         }
                     }
                     Campo(rotulo: "tipo", centro: true) {
-                        Segmento(opcoes: [(TipoLancamento.saida, "saída"), (.entrada, "entrada")], atual: l.kind, prefixo: "ficha-tipo") { t in if t != l.kind { loja.mudar(l) { $0.kind = t } } }
+                        Segmento(opcoes: [(TipoLancamento.saida, "saída"), (.entrada, "entrada")], atual: l.kind, prefixo: "ficha-tipo") { t in
+                            guard t != l.kind else { return }
+                            loja.mudar(l) {
+                                $0.kind = t
+                                if t == .entrada { $0.reimbursableBy = nil; $0.reimbursedOn = nil }
+                            }
+                        }
                     }
                     Campo(rotulo: "dia", centro: true) {
                         SeletorDia(dia: l.day, hoje: hoje) { d in if d != l.day { loja.mudar(l) { $0.day = d } } }
@@ -593,8 +641,24 @@ private struct CorpoFicha: View {
                     if let rec = l.recurringId {
                         nota(dados.recorrentes.first { $0.id == rec }.map { "↻ gerado por \($0.description) · \(Regra($0).texto)" } ?? "↻ gerado por uma recorrente excluída")
                     }
+                    if l.kind == .saida {
+                        Campo(rotulo: "devolvem?") {
+                            SeletorDevedor(devedores: dados.devedores, atual: l.reimbursableBy) { quem in
+                                guard quem != l.reimbursableBy else { return }
+                                loja.mudar(l, quem.map { "a receber de \($0)" } ?? "salvo") {
+                                    $0.reimbursableBy = quem
+                                    if quem == nil { $0.reimbursedOn = nil }
+                                }
+                            }
+                        }
+                    }
                     if let quem = l.reimbursableBy {
                         nota(l.reimbursedOn.map { "devolvido por \(quem) · \(rotuloDoDia($0, hoje: hoje))" } ?? "a receber de \(quem)")
+                        if l.reimbursedOn == nil {
+                            Button("Recebi") { loja.receber(l) }.buttonStyle(Pilula(cor: p.acento)).padding(.top, 8).accessibilityIdentifier("ficha-recebi")
+                        } else {
+                            Button("Ainda não recebi") { loja.mudar(l, "voltou a ficar em aberto") { $0.reimbursedOn = nil } }.buttonStyle(Pilula()).padding(.top, 8).accessibilityIdentifier("ficha-nao-recebi")
+                        }
                     }
                     if let ms = doIso(l.createdAt) {
                         Text("criado \(rotuloDoDia(DiaLocal.de(ms, offsetMin: offsetLocal()), hoje: hoje))").rotulo(p, cor: p.dim, tamanho: 10).padding(.top, 16)
@@ -679,7 +743,7 @@ struct MetasTela: View {
                 Color.clear.frame(width: 44, height: 44)
             }
             .foregroundStyle(p.texto).padding(.horizontal, 14).padding(.top, 20)
-            HStack(spacing: 6) {
+            ScrollView(.horizontal) { HStack(spacing: 6) {
                 ForEach(FolhaDinheiro.Vista.allCases, id: \.self) { v in
                     let on = v == vista
                     Button { vista = v } label: {
@@ -692,15 +756,17 @@ struct MetasTela: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("dinheiro-vista-\(v.rawValue)")
                 }
-                Spacer()
             }
-            .padding(.horizontal, 22).padding(.vertical, 12)
+            .padding(.horizontal, 22).padding(.vertical, 12) }
+            .scrollIndicators(.hidden)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     switch vista {
                     case .metas: metas
                     case .recorrentes: recorrentes
                     case .contas: contas
+                    case .analise: AnaliseVista(dados: loja.dinheiro, mes: loja.mes, hoje: loja.diaAtual())
+                    case .receber: receber
                     }
                 }
                 .padding(.horizontal, 14).padding(.bottom, 80)
@@ -772,7 +838,7 @@ struct MetasTela: View {
     }
 
     @ViewBuilder private var recorrentes: some View {
-        dica("Entram sozinhas no dia marcado, quando o Anota sincroniza.")
+        dica("Entram sozinhas no dia marcado, ou viram tarefa no Hoje.")
         ForEach(loja.dinheiro.recorrentes) { r in
             let regra = Regra(r)
             HStack(spacing: 10) {
@@ -782,7 +848,7 @@ struct MetasTela: View {
                             .font(Fonte.ponto(regra.frequencia == .semanal ? 17 : 24)).textCase(.uppercase).foregroundStyle(p.acento).frame(width: 42)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(r.description).font(Fonte.sans(15, .medium)).foregroundStyle(p.texto).lineLimit(1)
-                            Text("\(r.active ? regra.texto : "pausada") · \(loja.dinheiro.nomeDaConta(r.accountId).lowercased())").font(Fonte.mono(10)).foregroundStyle(p.dim).lineLimit(1)
+                            Text("\(r.active ? regra.texto : "pausada")\(r.asTask ? " · tarefa" : "") · \(loja.dinheiro.nomeDaConta(r.accountId).lowercased())").font(Fonte.mono(10)).foregroundStyle(p.dim).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                         Text(reais(r.kind == .entrada ? r.amountCents : -r.amountCents, sinal: true)).font(Fonte.sans(14, .medium)).monospacedDigit()
@@ -799,13 +865,30 @@ struct MetasTela: View {
         nova("+ nova recorrente", "nova-recorrente") { folha = .recorrente(nil) }
     }
 
+    @ViewBuilder private var receber: some View {
+        let abertos = loja.dinheiro.aReceber
+        dica(abertos.isEmpty ? "Ninguém te deve nada. Marque “devolvem?” num gasto para ele aparecer aqui." : "Gastos que alguém vai devolver. Eles não contam nas metas.")
+        ForEach(abertos) { l in
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l.description).font(Fonte.sans(15, .medium)).foregroundStyle(p.texto).lineLimit(1)
+                    Text("\(l.reimbursableBy ?? "") · \(rotuloDoDia(l.day, hoje: loja.diaAtual()))").font(Fonte.mono(10)).foregroundStyle(p.dim).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Text(reais(l.amountCents)).font(Fonte.sans(15, .medium)).foregroundStyle(p.texto).monospacedDigit().fixedSize()
+                Chip(texto: "recebi", ligado: true, id: "recebi-\(l.description)", rotulo: "Recebi \(l.description)") { loja.receber(l) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12).cartao(p)
+        }
+    }
+
     @ViewBuilder private var contas: some View {
         dica("Se o banco mostra outro saldo, informe o real: o Anota grava a diferença como ajuste.")
         ForEach(loja.mesFinanceiro.contas) { s in
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(s.conta.name).rotulo(p, cor: p.dim).lineLimit(1)
-                    Text("R$ \(reais(s.saldoCents))").font(Fonte.sans(20, .medium)).foregroundStyle(p.texto).monospacedDigit().contentTransition(.numericText(value: Double(s.saldoCents)))
+                    Text(comReais(s.saldoCents)).font(Fonte.sans(20, .medium)).foregroundStyle(p.texto).monospacedDigit().contentTransition(.numericText(value: Double(s.saldoCents)))
                         .accessibilityIdentifier("saldo-\(s.conta.name)")
                 }
                 Spacer()

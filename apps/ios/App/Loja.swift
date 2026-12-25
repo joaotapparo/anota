@@ -28,7 +28,7 @@ enum Aba: String, CaseIterable {
 }
 
 enum Vista: Hashable {
-    case hoje, inbox, areas
+    case hoje, inbox, areas, compras
     case area(String)
     case projeto(String)
 }
@@ -44,6 +44,8 @@ final class Loja {
     var ajustes = false
     var capturando = false
     var aguaAberta = false
+    var buscando = false
+    var semanaAberta = false
     private(set) var dinheiro = DadosDinheiro()
     private(set) var mesFinanceiro = MesFinanceiro()
     var mes = DiaLocal.de(agoraMs(), offsetMin: offsetLocal()).mes { didSet { mesFinanceiro = dinheiro.mes(mes) } }
@@ -54,6 +56,7 @@ final class Loja {
     let paleta: Paleta
     var ilha: String?
     let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
+    var avisosDinheiro: Bool { didSet { UserDefaults.standard.set(avisosDinheiro, forKey: "anota.avisos-dinheiro"); aoMudarLembretes() } }
     var resumoDiario: Bool { didSet { UserDefaults.standard.set(resumoDiario, forKey: "anota.resumo"); aoMudarLembretes() } }
     var noHorario: Bool { didSet { UserDefaults.standard.set(noHorario, forKey: "anota.no-horario"); aoMudarLembretes() } }
 
@@ -68,6 +71,7 @@ final class Loja {
     private let rede = NWPathMonitor()
     private let caixaConexao: CaixaConexao
     private var refletir: Task<Void, Never>?
+    private var abrirLancar: String??
     private let apresentador = Apresentador()
 
     init() {
@@ -89,6 +93,7 @@ final class Loja {
         paleta = Paleta.padrao
         resumoDiario = UserDefaults.standard.object(forKey: "anota.resumo") as? Bool ?? true
         noHorario = UserDefaults.standard.object(forKey: "anota.no-horario") as? Bool ?? true
+        avisosDinheiro = UserDefaults.standard.object(forKey: "anota.avisos-dinheiro") as? Bool ?? true
         let lida = Loja.lerConexao()
         conexao = lida
         caixaConexao = CaixaConexao(lida)
@@ -133,6 +138,8 @@ final class Loja {
         sync = .nunca
         ajustes = false
         aguaAberta = false
+        buscando = false
+        semanaAberta = false
         folha = nil
         capturando = false
         foco = nil
@@ -142,18 +149,25 @@ final class Loja {
     func abrir(_ url: URL) {
         foco = nil
         folha = nil
+        buscando = false
+        semanaAberta = false
         switch url.host() ?? "" {
         case "inbox": aba = .tarefas; vista = .inbox
         case "habitos", "corpo": aba = .corpo
         case "tarefas": aba = .tarefas
         case "dinheiro": aba = .dinheiro
+        case "compras": aba = .tarefas; vista = .compras
+        case "lancar":
+            aba = .dinheiro
+            let categoria = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "categoria" }?.value
+            if dinheiro.contas.isEmpty { abrirLancar = .some(categoria) } else { folha = .lancar(categoria: categoria) }
         default: aba = .hoje
         }
     }
 
     private func aoMudarLembretes() {
-        let banco = banco, resumo = resumoDiario, hora = noHorario
-        Task { await Notificacoes.reagendar(banco, resumoDiario: resumo, noHorario: hora) }
+        let banco = banco, resumo = resumoDiario, hora = noHorario, dinheiro = avisosDinheiro
+        Task { await Notificacoes.reagendar(banco, resumoDiario: resumo, noHorario: hora, dinheiro: dinheiro) }
     }
 
     private func refletirFora() {
@@ -197,6 +211,11 @@ final class Loja {
                         self.dinheiro = d
                         self.mesFinanceiro = d.mes(self.mes)
                     }
+                    if let categoria = self.abrirLancar, !d.contas.isEmpty {
+                        self.abrirLancar = nil
+                        self.folha = .lancar(categoria: categoria)
+                    }
+                    self.refletirFora()
                 }
             } catch {}
         }
@@ -456,6 +475,13 @@ final class Loja {
 
     func doProjeto(_ id: String) -> [Tarefa] {
         (try? banco.escritor.read { try Vistas.doProjeto($0, id) }) ?? []
+    }
+
+    func buscar(_ texto: String) -> Achados { (try? banco.escritor.read { try Vistas.buscar($0, texto, limite: 12) }) ?? Achados() }
+
+    func semana() -> ResumoDaSemana {
+        let dia = diaAtual()
+        return (try? banco.escritor.read { try Vistas.semana($0, hoje: dia, offset: offsetLocal()) }) ?? ResumoDaSemana()
     }
 
     func historico(_ h: Habito, dias: Int) -> [String] {

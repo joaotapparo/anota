@@ -314,6 +314,105 @@ final class FluxoUITests: XCTestCase {
         XCTAssertEqual((corpo["budgets"] as? [[String: Any]])?.first?["monthly_limit_cents"] as? Int, 10000)
     }
 
+    private func foto(_ nome: String) {
+        guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { return }
+        Thread.sleep(forTimeInterval: 1)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: pasta).appendingPathComponent("\(nome).png"))
+    }
+
+    func testRodada14ReembolsoComprasBuscaEContaComoTarefa() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "dinheiro"])
+        semearDinheiro(app)
+        fecharCom(app.buttons["Voltar"])
+        let descricao = app.textFields["lancar-descricao"], saldo = app.staticTexts["dinheiro-saldo"]
+
+        abrirCom(app.buttons["anotar"], descricao)
+        descricao.tap()
+        descricao.typeText("jantar dividido\n")
+        let nome = app.alerts.textFields.firstMatch
+        abrirCom(app.buttons["devedor-outro"], nome)
+        nome.typeText("Fulana")
+        app.alerts.buttons["Pronto"].tap()
+        XCTAssertTrue(app.buttons["devedor-Fulana"].waitForExistence(timeout: 5))
+        digitar(app, "3000")
+        foto("30-lancar-devolvem")
+        app.buttons["lancar-ok"].tap()
+        esperar(saldo, "label == '-30,00' OR label == '−30,00'", 5)
+        let recebi = app.buttons["recebi-jantar dividido"]
+        abrirCom(app.buttons["dinheiro-receber"], recebi)
+        foto("31-a-receber")
+        recebi.tap()
+        esperar(recebi, "exists == false", 5)
+        selecionar(app.buttons["dinheiro-vista-Recorrentes"])
+        abrirCom(app.buttons["nova-recorrente"], descricao)
+        descricao.tap()
+        descricao.typeText("conta de luz\n")
+        digitar(app, "8000")
+        for _ in 0..<4 where !app.buttons["modo-vira tarefa"].isHittable { app.scrollViews.containing(.textField, identifier: "lancar-descricao").firstMatch.swipeUp(velocity: .slow) }
+        selecionar(app.buttons["modo-vira tarefa"])
+        foto("32-vira-tarefa")
+        app.buttons["lancar-ok"].tap()
+        XCTAssertTrue(app.buttons["recorrente-conta de luz"].waitForExistence(timeout: 5))
+        selecionar(app.buttons["dinheiro-vista-Análise"])
+        esperar(app.staticTexts["previsao-saldo"], "label CONTAINS '80,00'", 5)
+        foto("33-analise")
+        fecharCom(app.buttons["Voltar"])
+        esperar(saldo, "label == '0,00'", 5)
+
+        app.buttons["aba-tarefas"].tap()
+        selecionar(app.buttons["vista-Lista"])
+        capturar(app, "leite, 2 kg de arroz, café")
+        let arroz = app.buttons["compra-arroz"], leite = app.buttons["compra-leite"]
+        XCTAssertTrue(arroz.waitForExistence(timeout: 5))
+        XCTAssertEqual(arroz.label, "arroz, 2 kg")
+        selecionar(arroz)
+        selecionar(leite)
+        foto("34-lista")
+        abrirCom(app.buttons["compra-fechar"], app.staticTexts["compra-total"])
+        XCTAssertTrue(app.buttons["compra-categoria-Mercado"].isSelected)
+        digitar(app, "5550")
+        foto("35-fechar-compra")
+        app.buttons["compra-gravar"].tap()
+        esperar(arroz, "exists == false", 5)
+        XCTAssertTrue(app.buttons["compra-café"].exists)
+        app.buttons["desfazer"].tap()
+        XCTAssertTrue(arroz.waitForExistence(timeout: 5))
+        abrirCom(app.buttons["compra-fechar"], app.staticTexts["compra-total"])
+        digitar(app, "5550")
+        app.buttons["compra-gravar"].tap()
+        esperar(arroz, "exists == false", 5)
+
+        app.buttons["aba-hoje"].tap()
+        let busca = app.textFields["busca"]
+        abrirCom(app.buttons["abrir-busca"], busca)
+        busca.tap()
+        busca.typeText("jantar")
+        XCTAssertTrue(app.buttons["achado-gasto"].waitForExistence(timeout: 5))
+        foto("36-busca")
+        abrirCom(app.buttons["achado-gasto"], app.buttons["ficha-nao-recebi"])
+        foto("37-ficha-recebido")
+        app.swipeDown(velocity: .fast)
+
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-url", servidor, "-anota-token", token]
+        app.launch()
+        let tarefa = app.buttons["Concluir Pagar conta de luz"]
+        XCTAssertTrue(tarefa.waitForExistence(timeout: 20))
+        foto("38-hoje")
+        trazer(app, app.buttons["abrir-semana"])
+        abrirCom(app.buttons["abrir-semana"], app.buttons["semana-fechar"])
+        XCTAssertNotEqual(app.staticTexts["semana-gastos"].label, "R$ 0,00")
+        foto("39-semana")
+        fecharCom(app.buttons["semana-fechar"])
+        app.swipeDown(velocity: .fast)
+        for _ in 0..<4 where tarefa.exists {
+            if tarefa.isHittable { tarefa.tap() }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        app.buttons["aba-dinheiro"].tap()
+        XCTAssertTrue(app.buttons["lancamento-conta de luz"].waitForExistence(timeout: 20))
+    }
+
     func testZGaleriaDinheiro() throws {
         guard let pasta = ProcessInfo.processInfo.environment["ANOTA_FOTOS"] else { throw XCTSkip("defina ANOTA_FOTOS para gravar as telas") }
         func foto(_ nome: String) {
@@ -355,6 +454,16 @@ final class FluxoUITests: XCTestCase {
         foto("27-recorrentes")
         selecionar(app.buttons["dinheiro-vista-Contas"])
         foto("28-contas")
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-vitrine"]
+        app.launch()
+        let lancar = app.buttons["mercado, +"]
+        XCTAssertTrue(lancar.waitForExistence(timeout: 10))
+        for _ in 0..<5 { app.swipeUp(velocity: .fast) }
+        foto("29-widget-gasto")
+        lancar.tap()
+        XCTAssertTrue(app.buttons["categoria-Mercado"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["categoria-Mercado"].isSelected)
     }
 
     func testZGaleria() throws {

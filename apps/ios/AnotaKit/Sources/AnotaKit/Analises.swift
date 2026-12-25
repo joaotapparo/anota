@@ -239,3 +239,29 @@ public func lerGasto(_ frase: String, categorias: [(id: String, nome: String)], 
     if descricao.isEmpty { descricao = tipo == .saida ? "gasto" : "entrada" }
     return GastoFalado(kind: tipo, amountCents: total, description: String(descricao.prefix(500)), categoryId: categoria?.id, accountId: conta?.id, day: dia)
 }
+
+public extension DadosDinheiro {
+    func contaHabitual(_ categoria: String?) -> String? {
+        let vivas = contas.filter { !$0.archived }, ids = Set(vivas.map(\.id))
+        let recentes = lancamentos.filter { $0.kind == .saida && ids.contains($0.accountId) }.sorted { ($0.day, $0.createdAt) > ($1.day, $1.createdAt) }
+        return (recentes.first { $0.categoryId == categoria } ?? recentes.first)?.accountId ?? vivas.first?.id
+    }
+
+    func categoriasUsadas(_ limite: Int) -> [Categoria] {
+        var usos: [String: Int] = [:]
+        for l in lancamentos where l.kind == .saida { if let c = l.categoryId { usos[c, default: 0] += 1 } }
+        return Array(categorias.sorted { (usos[$0.id] ?? 0, $1.name) > (usos[$1.id] ?? 0, $0.name) }.prefix(limite))
+    }
+}
+
+public enum ErroGasto: Error { case semValor, semConta }
+
+public extension Repositorio {
+    func lancarFrase(_ frase: String) async throws -> (lancamento: Lancamento, dados: DadosDinheiro) {
+        let dados = try await banco.escritor.read { try DadosDinheiro.ler($0) }
+        let vivas = dados.contas.filter { !$0.archived }, hoje = DiaLocal.de(relogio.agora(), offsetMin: relogio.offset())
+        guard let g = lerGasto(frase, categorias: dados.categorias.map { ($0.id, $0.name) }, contas: vivas.map { ($0.id, $0.name) }, hoje: hoje) else { throw ErroGasto.semValor }
+        guard let conta = g.accountId ?? dados.contaHabitual(g.categoryId) else { throw ErroGasto.semConta }
+        return (try await lancar(conta: conta, categoria: g.categoryId, tipo: g.kind, centavos: g.amountCents, descricao: g.description, dia: g.day), dados)
+    }
+}

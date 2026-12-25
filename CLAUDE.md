@@ -57,25 +57,34 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - No web, todo campo de valor usa `EntradaMoeda`, que mantém o cursor no fim; os dígitos entram da direita para a esquerda.
 - Os testes de `dinheiro.spec.ts` rodam em série e dependem um do outro.
 
+## Rodada 14 (24/12/2026)
+- Feita direto no visual aprovado, sem mockup próprio, na branch `rodada-14`. **Schema 5** (migração `0005`): publicar exige migração, deploy e instalação no iPhone juntos.
+- Web e iPhone: reembolsos ("devolvem?" e "a receber"), previsão do fim do mês, comparação entre meses, conta que vira tarefa, lista de compras, busca única e resumo da semana.
+- Conta como tarefa: `as_task` sincroniza; `bill_tasks` só existe no servidor e liga a tarefa ao período. Concluir lança, reabrir desfaz (`contas.ts`). No iPhone sem rede, o lançamento aparece depois do sync. Ao editar uma recorrente no app, passe sempre `comoTarefa`: o padrão é `false`.
+- Regras em `packages/shared/src/analises.ts` e `AnotaKit/Analises.swift`; `lerGasto` é conferido nos dois pela fixture `gastos.json`.
+- iPhone: telas em `App/Telas/Rodada14.swift`, intent `LancarGasto` na Siri (a Siri pergunta o gasto, porque a frase de um atalho não aceita texto livre), widget `GastoWidget` e os links `anota://lancar?categoria=<id>` e `anota://compras`.
+- Avisos (`Lembretes.swift`): véspera da conta às 19h, meta em 80% e estourada (uma vez cada por mês) e validade do app, 2 dias e 1 dia antes, lida do `embedded.mobileprovision`.
+- Alexa: `apps/server/src/alexa.ts` e `alexaAssinatura.ts`, montada antes do `autenticar`. Só funciona com o segredo `ALEXA_SKILL_ID`; o passo a passo está em `apps/alexa/README.md`. O Worker usa `nodejs_compat` por causa do X509.
+- Backup: `apps/server/scripts/backup.sh` exporta, confere abrindo no SQLite e guarda as 12 últimas `semanal-*.sql.gz` em `~/Backups/anota`; `instalar-backup.sh` agenda para domingo ao meio-dia (`remover` desliga).
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
 
 ## Onde paramos (19/12/2026)
 
-Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) ficou fora deste ciclo. A Fase 7 (superapp por módulos) está em andamento: o próximo passo é o 7d. O que aconteceu depois das fases:
+Todo o plano original (Fases 0 a 5) está feito, publicado e aprovado pelo usuário no uso real. A Fase 6 (Alexa) foi escrita na rodada 14. A Fase 7 (superapp por módulos) está em andamento: o próximo passo é o 7d. O que aconteceu depois das fases:
 - Web: capturar com uma área ou projeto aberto deixa a tarefa nele, sem passar pela inbox. O painel console.log foi removido. O desfazer da captura foi para o aviso embaixo do campo e apaga também no servidor.
 - Produção: https://anota.joaotapparo.workers.dev, que serve a API e o web. O token fica no Keychain do Mac (`security find-generic-password -s anota-producao -a AUTH_TOKEN -w`) e como `wrangler secret`. O `wrangler` está logado só com `account:read`, `user:read`, `workers_scripts:write` e `d1:write`, com a credencial no Keychain. Se uma operação pedir outra permissão, explique ao usuário qual é e para quê antes de pedir.
 - iPhone: o app foi instalado por Wi-Fi, sem cabo, com conta Apple gratuita. O perfil dura 7 dias a partir de quando foi gerado; renove com `apps/ios/instalar-iphone.sh` (veja Comandos). O App Group já está registrado.
 
 Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de começar:
 1. O usuário ativar o 2FA na conta Cloudflare (está no plano, em Segurança).
-2. Backup mensal: script com `wrangler d1 export anota --remote` para o Mac.
+2. Criar a skill da Alexa no console da Amazon (`apps/alexa/README.md`).
 3. Script de reinstalação no iPhone com um comando só, por causa da validade de 7 dias.
 4. CI do iOS: rodar `swift test` do `AnotaKit` no GitHub Actions (runner macOS).
 5. Verificação da Fase 5: o usuário usar o app fora de casa, no 4G.
 6. O usuário gravar os segredes da publicação automática (veja acima).
-7. Depois da Fase 7, a Alexa.
 
 Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a porta 8790. Ele não foi iniciado por este agente e não deve ser encerrado sem perguntar.
 

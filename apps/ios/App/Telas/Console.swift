@@ -48,7 +48,7 @@ struct Console: View {
 
             VStack(spacing: 10) {
                 if let aviso = loja.aviso, !loja.capturando { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                if loja.capturando { CapturaFolha(habitos: loja.aba == .corpo).transition(.opacity.combined(with: .offset(y: 24))) }
+                if loja.capturando { CapturaFolha(modo: loja.aba == .corpo ? .habito : loja.aba == .tarefas && loja.vista == .compras ? .compra : .tarefa).transition(.opacity.combined(with: .offset(y: 24))) }
                 BarraAbas()
             }
             .padding(.horizontal, 12)
@@ -70,10 +70,18 @@ struct Console: View {
             AguaTela().environment(loja).environment(\.paleta, p)
                 .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
         }
+        .sheet(isPresented: $loja.buscando) {
+            BuscaTela().environment(loja).environment(\.paleta, p)
+                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
+        .sheet(isPresented: $loja.semanaAberta) {
+            SemanaTela(r: loja.semana()).environment(loja).environment(\.paleta, p)
+                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        }
         .sheet(item: $loja.folha) { folha in
             Group {
                 switch folha {
-                case .lancar: LancarTela()
+                case .lancar(let categoria): LancarTela(categoria: categoria)
                 case .ficha(let id): FichaLancamento(id: id)
                 case .metas(let vista): MetasTela(vista: vista)
                 }
@@ -104,7 +112,7 @@ struct BarraAbas: View {
 
             Button {
                 if loja.aba == .dinheiro {
-                    if !loja.dinheiro.contas.isEmpty { loja.folha = .lancar }
+                    if !loja.dinheiro.contas.isEmpty { loja.folha = .lancar() }
                     return
                 }
                 withAnimation(.spring(duration: 0.5, bounce: 0.3)) { loja.capturando.toggle() }
@@ -183,25 +191,31 @@ struct AvisoBarra: View {
 }
 
 struct CapturaFolha: View {
+    enum Modo {
+        case tarefa, habito, compra
+        var titulo: String { switch self { case .tarefa: "anota ›"; case .habito: "novo hábito ›"; case .compra: "na lista ›" } }
+        var exemplo: String { switch self { case .tarefa: "ligar para o síndico amanhã 9h"; case .habito: "meditar 10 min"; case .compra: "leite, 2 kg de arroz, café" } }
+        var rotulo: String { switch self { case .tarefa: "Capturar tarefa"; case .habito: "Criar hábito"; case .compra: "Pôr na lista de compras" } }
+    }
     @Environment(Loja.self) private var loja
     @Environment(\.paleta) private var p
-    var habitos = false
+    var modo = Modo.tarefa
     @State private var texto = ""
     @FocusState private var focado: Bool
 
     var body: some View {
-        let c = texto.isEmpty || habitos ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
+        let c = texto.isEmpty || modo != .tarefa ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
         VStack(alignment: .leading, spacing: 8) {
-            Text(habitos ? "novo hábito ›" : "anota ›").font(Fonte.mono(11, .medium)).foregroundStyle(p.acento)
+            Text(modo.titulo).font(Fonte.mono(11, .medium)).foregroundStyle(p.acento)
             ZStack(alignment: .leading) {
                 Text(espelho(c)).font(Fonte.sans(22)).tracking(-0.4).lineLimit(2).allowsHitTesting(false)
-                TextField("", text: $texto, prompt: Text(habitos ? "meditar 10 min" : "ligar para o síndico amanhã 9h").foregroundStyle(Color.white.opacity(0.3)), axis: .vertical)
+                TextField("", text: $texto, prompt: Text(modo.exemplo).foregroundStyle(Color.white.opacity(0.3)), axis: .vertical)
                     .font(Fonte.sans(22)).tracking(-0.4).foregroundStyle(.clear).tint(p.acento)
                     .lineLimit(1...2)
                     .focused($focado).submitLabel(.done).autocorrectionDisabled().textContentType(nil)
                     .onChange(of: texto) { _, novo in if novo.contains("\n") { texto = novo.replacingOccurrences(of: "\n", with: ""); enviar() } }
                     .accessibilityIdentifier("captura")
-                    .accessibilityLabel(habitos ? "Criar hábito" : "Capturar tarefa")
+                    .accessibilityLabel(modo.rotulo)
             }
             HStack(spacing: 8) {
                 if let r = c.flatMap(rotuloData) {
@@ -234,7 +248,8 @@ struct CapturaFolha: View {
     }
 
     private func destino(_ c: Captura?) -> String {
-        if habitos { return "todo dia · edite na ficha" }
+        if modo == .habito { return "todo dia · edite na ficha" }
+        if modo == .compra { return texto.isEmpty ? "separe por vírgula" : { $0 == 1 ? "1 item" : "\($0) itens" }(lerItens(texto).count) }
         guard let c else { return "enter para anotar" }
         return c.inbox ? "vai para a inbox" : "entra no seu hoje"
     }
@@ -243,7 +258,11 @@ struct CapturaFolha: View {
         let bruto = texto.trimmingCharacters(in: .whitespaces)
         guard !bruto.isEmpty else { return }
         Task {
-            if habitos {
+            if modo == .compra {
+                let n = await loja.anotarCompras(bruto)
+                guard n > 0 else { return }
+                loja.avisar("✓", n == 1 ? "1 item na lista" : "\(n) itens na lista")
+            } else if modo == .habito {
                 guard await loja.criarHabito(bruto) else { return }
                 loja.avisar("✓", "hábito criado")
             } else {

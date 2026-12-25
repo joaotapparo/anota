@@ -213,7 +213,7 @@ O Anota deixa de ser só tarefas e vira o painel da vida, crescido um módulo po
 | 3 | iOS core | `xcodebuild test` + Simulator em modo avião: capturar, concluir, reconectar e sincronizar |
 | 4 | Widgets e Siri | Widget mostra e marca feito; "Ei Siri, anota comprar café" |
 | 5 | Deploy | `wrangler deploy`; repetir o fluxo fora de casa por LTE |
-| 6 | Alexa | Fora deste ciclo |
+| 6 | Alexa | Código e testes na rodada 14; falta criar a skill no console da Amazon |
 | 7 | Superapp por módulos: hábitos, semana, registros, finanças | Um passo por vez, com a verificação da seção da Fase 7 |
 
 Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS só vira código após o OK do design de iOS e widgets.
@@ -274,3 +274,12 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - Contas múltiplas e permissões.
 - Cifragem de ponta a ponta (avaliada e descartada).
 - App nativo para Mac (pode ser uma extensão do iOS no futuro).
+
+## Decisões da rodada 14
+
+- A tarefa de uma conta nasce até 5 dias antes, com vencimento no dia da conta, criada pelo cron ou por `/v1/financas/resumo`. O id do lançamento é reservado na criação, para concluir duas vezes não lançar duas vezes.
+- A previsão soma ao saldo de hoje as recorrentes que ainda não entraram no mês, inclusive as atrasadas. Gasto avulso não é estimado.
+- A comparação do mês corrente vai só até o mesmo dia do mês anterior.
+- Gasto falado sem conta usa a última conta usada na mesma categoria.
+- Alexa: Skill ID, assinatura e 150 s de tolerância no lugar do token. A resposta sai pelas mesmas rotas da API, então as validações são as mesmas.
+- O backup confere a cópia antes de guardar e só apaga arquivos `semanal-*`.

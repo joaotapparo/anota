@@ -329,3 +329,78 @@ struct HabitosWidget: Widget {
             .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
+
+private let urlLancar = URL(string: "anota://lancar")!
+
+struct GastoVista: View {
+    @Environment(\.widgetFamily) private var familiaDoSistema
+    let e: Entrada
+    var familiaFixa: WidgetFamily? = nil
+    private var familia: WidgetFamily { familiaFixa ?? familiaDoSistema }
+
+    var body: some View {
+        let p = e.paleta, r = e.resumo
+        Group {
+            switch familia {
+            case .accessoryCircular:
+                VStack(spacing: 0) {
+                    Text("+").font(Fonte.sans(26, .light))
+                    Text("gasto").font(Fonte.mono(9, .medium)).textCase(.uppercase)
+                }
+                .containerBackground(.clear, for: .widget)
+            case .systemMedium:
+                HStack(alignment: .top, spacing: 14) {
+                    numeros(p, r)
+                    VStack(spacing: 6) {
+                        ForEach(r.categorias.prefix(3)) { c in
+                            Link(destination: destino(c)) { botao(c.name, p, cheio: false) }
+                        }
+                        Link(destination: urlLancar) { botao("lançar", p, cheio: true) }
+                    }
+                    .frame(width: 138)
+                }
+                .containerBackground(p.fundo, for: .widget)
+            default:
+                VStack(alignment: .leading, spacing: 8) {
+                    numeros(p, r)
+                    botao("lançar", p, cheio: true)
+                }
+                .containerBackground(p.fundo, for: .widget)
+            }
+        }
+        .widgetURL(urlLancar)
+    }
+
+    private func numeros(_ p: Paleta, _ r: Resumo) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            RotuloWidget(texto: "gasto no mês", p: p)
+            Text(reais(r.gastoCents)).font(Fonte.display(30)).tracking(-1.2).foregroundStyle(p.texto).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+            if let pct = r.metasPct { Text("\(pct)% das metas").rotulo(p, cor: pct >= 100 ? p.acento : p.dim, tamanho: 9) }
+            Spacer(minLength: 0)
+        }
+        .privacySensitive()
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func destino(_ c: Categoria) -> URL { urlLancar.appending(queryItems: [URLQueryItem(name: "categoria", value: c.id)]) }
+
+    private func botao(_ texto: String, _ p: Paleta, cheio: Bool) -> some View {
+        HStack {
+            Text(texto.lowercased()).lineLimit(1)
+            Spacer(minLength: 4)
+            Text("+")
+        }
+        .font(Fonte.mono(11, .medium)).foregroundStyle(cheio ? p.noAcento : p.texto)
+        .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 27)
+        .background(cheio ? p.acento : p.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+struct GastoWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "gasto", provider: Provedor()) { GastoVista(e: $0) }
+            .configurationDisplayName("Lançar gasto")
+            .description("O gasto do mês e um toque para lançar, já na categoria.")
+            .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
+    }
+}

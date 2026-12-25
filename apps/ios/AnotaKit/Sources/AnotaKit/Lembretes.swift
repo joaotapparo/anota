@@ -50,3 +50,53 @@ public enum Lembretes {
         return String(format: "%02d:%02d", p.hora, p.minuto)
     }
 }
+
+public extension Lembretes {
+    static let horaDaConta = 19
+    static let metaPerto = 80
+
+    static func planejarContas(_ d: DadosDinheiro, agora: Int64, offset: Int, dias: Int = 35) -> [Lembrete] {
+        let hoje = DiaLocal.de(agora, offsetMin: offset)
+        guard let de = DiaLocal.somar(hoje, 1), let ate = DiaLocal.somar(hoje, dias) else { return [] }
+        let feitos = Set(d.lancamentos.compactMap { l in l.recurringId.map { "\($0)|\(l.recurringPeriod ?? "")" } })
+        let itens = d.recorrentes.filter { $0.kind == .saida }.flatMap { vencimentos($0, de: de, ate: ate) }.filter { !feitos.contains($0.id) }
+        return Dictionary(grouping: itens, by: \.vencimento).compactMap { dia, contas in
+            guard let n = DiaLocal.numero(dia), let p = DiaLocal.partes(dia) else { return nil }
+            let quando = Int64(n - 1) * msDia - Int64(offset) * 60_000 + Int64(horaDaConta) * 3_600_000
+            guard quando > agora else { return nil }
+            let total = contas.reduce(0) { $0 + $1.recorrente.amountCents }
+            let nomes = contas.map(\.recorrente.description).sorted().joined(separator: " · ")
+            return Lembrete(id: String(format: "conta-%04d-%02d-%02d", p.ano, p.mes, p.dia), quando: quando, titulo: contas.count == 1 ? "vence amanhã · \(nomes)" : "\(contas.count) contas vencem amanhã", corpo: contas.count == 1 ? "R$ \(reais(total))" : "\(nomes) · R$ \(reais(total))")
+        }
+        .sorted { $0.quando < $1.quando }
+    }
+
+    static func metasEmAlerta(_ d: DadosDinheiro, mes: String, avisados: Set<String>) -> [Lembrete] {
+        d.mes(mes).metas.compactMap { g in
+            guard let c = g.categoria, let limite = g.limiteCents, limite > 0 else { return nil }
+            let pct = g.gastoCents * 100 / limite
+            guard pct >= metaPerto else { return nil }
+            let estourou = g.gastoCents > limite
+            let id = "meta-\(c.id)-\(mes)-\(estourou ? 100 : metaPerto)"
+            guard !avisados.contains(id) else { return nil }
+            let nome = c.name.lowercased()
+            return estourou
+                ? Lembrete(id: id, quando: 0, titulo: "meta de \(nome) estourou", corpo: "passou R$ \(reais(g.gastoCents - limite)) do limite de R$ \(reais(limite))")
+                : Lembrete(id: id, quando: 0, titulo: "meta de \(nome) em \(pct)%", corpo: "sobram R$ \(reais(limite - g.gastoCents)) até o fim do mês")
+        }
+    }
+
+    static func validade(_ fim: Int64, agora: Int64) -> [Lembrete] {
+        [(Int64(2), "o Anota expira em 2 dias"), (1, "o Anota expira amanhã")].compactMap { dias, titulo in
+            let quando = fim - dias * msDia
+            return quando > agora ? Lembrete(id: "validade-\(dias)", quando: quando, titulo: titulo, corpo: "reinstale pelo Mac para o app continuar abrindo") : nil
+        }
+    }
+
+    static func lerValidade(perfil: Data) -> Int64? {
+        guard let inicio = perfil.range(of: Data("<?xml".utf8)), let fim = perfil.range(of: Data("</plist>".utf8)), inicio.lowerBound < fim.upperBound,
+              let plist = try? PropertyListSerialization.propertyList(from: perfil[inicio.lowerBound..<fim.upperBound], format: nil) as? [String: Any],
+              let data = plist["ExpirationDate"] as? Date else { return nil }
+        return Int64(data.timeIntervalSince1970 * 1000)
+    }
+}
