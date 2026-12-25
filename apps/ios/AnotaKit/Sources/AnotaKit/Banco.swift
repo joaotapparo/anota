@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-public let versaoSchema = 5
+public let versaoSchema = 6
 
 public final class Banco: Sendable {
     public let escritor: any DatabaseWriter
@@ -117,6 +117,20 @@ public final class Banco: Sendable {
                 ALTER TABLE recurring_transactions ADD COLUMN as_task INTEGER NOT NULL DEFAULT 0;
                 CREATE TABLE shopping_items (
                   id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, quantity TEXT NOT NULL DEFAULT '', checked_at TEXT, closed_at TEXT,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                """)
+        }
+        m.registerMigration("v6") { db in
+            try db.execute(sql: """
+                CREATE TABLE task_details (
+                  id TEXT PRIMARY KEY NOT NULL, minutes INTEGER, kind TEXT NOT NULL DEFAULT 'do', place TEXT, next_step TEXT NOT NULL DEFAULT '',
+                  steps TEXT NOT NULL DEFAULT '[]', occurrence TEXT, step INTEGER NOT NULL DEFAULT 0, wait_until TEXT,
+                  postponed INTEGER NOT NULL DEFAULT 0, postponed_on TEXT, hidden_until TEXT, sessions INTEGER NOT NULL DEFAULT 0,
+                  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+                );
+                CREATE TABLE day_plans (
+                  id TEXT PRIMARY KEY NOT NULL, day TEXT NOT NULL, task_ids TEXT NOT NULL DEFAULT '[]', accepted_at TEXT, closed_at TEXT,
                   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
                 );
                 """)

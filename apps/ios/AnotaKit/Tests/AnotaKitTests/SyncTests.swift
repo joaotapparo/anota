@@ -6,7 +6,7 @@ import Testing
 final class ServidorFalso: Transporte, @unchecked Sendable {
     private let trava = NSLock()
     var online = true
-    var schema = 5
+    var schema = 6
     var lancamentos: [String: Lancamento] = [:]
     var contas: [String: Conta] = [:]
     var orcamentos: [String: Orcamento] = [:]

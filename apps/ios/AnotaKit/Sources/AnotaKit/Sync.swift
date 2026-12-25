@@ -57,8 +57,10 @@ struct Pull: Decodable {
     let recurring_transactions: [Recorrente]
     let balance_adjustments: [Ajuste]
     let shopping_items: [ItemCompra]
+    let task_details: [Detalhe]
+    let day_plans: [PlanoDoDia]
 
-    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas, accounts, categories, transactions, budgets, recurring_transactions, balance_adjustments, shopping_items }
+    enum CodingKeys: String, CodingKey { case cursor, areas, projects, tasks, habits, habit_checks, registros, registro_metas, accounts, categories, transactions, budgets, recurring_transactions, balance_adjustments, shopping_items, task_details, day_plans }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -77,15 +79,18 @@ struct Pull: Decodable {
         recurring_transactions = try c.decodeIfPresent([Recorrente].self, forKey: .recurring_transactions) ?? []
         balance_adjustments = try c.decodeIfPresent([Ajuste].self, forKey: .balance_adjustments) ?? []
         shopping_items = try c.decodeIfPresent([ItemCompra].self, forKey: .shopping_items) ?? []
+        task_details = try c.decodeIfPresent([Detalhe].self, forKey: .task_details) ?? []
+        day_plans = try c.decodeIfPresent([PlanoDoDia].self, forKey: .day_plans) ?? []
     }
 }
 struct Push: Encodable {
     let areas: [Area]; let projects: [Projeto]; let tasks: [Tarefa]; let habits: [Habito]; let habit_checks: [HabitoCheck]; let registros: [Registro]; let registro_metas: [RegistroMeta]
     let accounts: [Conta]; let categories: [Categoria]; let transactions: [Lancamento]; let budgets: [Orcamento]; let recurring_transactions: [Recorrente]; let balance_adjustments: [Ajuste]; let shopping_items: [ItemCompra]
+    let task_details: [Detalhe]; let day_plans: [PlanoDoDia]
 
     var total: Int {
         areas.count + projects.count + tasks.count + habits.count + habit_checks.count + registros.count + registro_metas.count
-            + accounts.count + categories.count + transactions.count + budgets.count + recurring_transactions.count + balance_adjustments.count + shopping_items.count
+            + accounts.count + categories.count + transactions.count + budgets.count + recurring_transactions.count + balance_adjustments.count + shopping_items.count + task_details.count + day_plans.count
     }
 }
 struct Falha: Decodable { let erro: String }
@@ -165,7 +170,9 @@ public actor SyncEngine {
                 budgets: try Orcamento.fetchAll(db, keys: try Fila.ids(db, .orcamento)),
                 recurring_transactions: try Recorrente.fetchAll(db, keys: try Fila.ids(db, .recorrente)),
                 balance_adjustments: try Ajuste.fetchAll(db, keys: try Fila.ids(db, .ajuste)),
-                shopping_items: try ItemCompra.fetchAll(db, keys: try Fila.ids(db, .compra))
+                shopping_items: try ItemCompra.fetchAll(db, keys: try Fila.ids(db, .compra)),
+                task_details: try Detalhe.fetchAll(db, keys: try Fila.ids(db, .detalhe)),
+                day_plans: try PlanoDoDia.fetchAll(db, keys: try Fila.ids(db, .plano))
             )
         }
         let total = lote.total
@@ -186,6 +193,8 @@ public actor SyncEngine {
             for x in lote.recurring_transactions { try Fila.tirar(db, .recorrente, x.id, seAinda: x.updatedAt) }
             for x in lote.balance_adjustments { try Fila.tirar(db, .ajuste, x.id, seAinda: x.updatedAt) }
             for x in lote.shopping_items { try Fila.tirar(db, .compra, x.id, seAinda: x.updatedAt) }
+            for x in lote.task_details { try Fila.tirar(db, .detalhe, x.id, seAinda: x.updatedAt) }
+            for x in lote.day_plans { try Fila.tirar(db, .plano, x.id, seAinda: x.updatedAt) }
         }
         return total
     }
@@ -227,6 +236,14 @@ public actor SyncEngine {
             aplicadas += try Self.aplicar(db, pull.recurring_transactions)
             aplicadas += try Self.aplicar(db, pull.balance_adjustments)
             aplicadas += try Self.aplicar(db, pull.shopping_items)
+            aplicadas += try Self.aplicar(db, pull.task_details)
+            for m in pull.day_plans where try PlanoDoDia.fetchOne(db, key: m.id).map({ m.updatedAt > $0.updatedAt }) ?? true {
+                for outro in try PlanoDoDia.fetchAll(db, sql: "SELECT * FROM day_plans WHERE day = ? AND id != ?", arguments: [m.day, m.id]) {
+                    try outro.delete(db)
+                    try db.execute(sql: "DELETE FROM pendentes WHERE tipo = ? AND id = ?", arguments: [Tipo.plano.rawValue, outro.id])
+                }
+                try m.save(db); aplicadas += 1
+            }
             for m in pull.budgets where try Orcamento.fetchOne(db, key: m.id).map({ m.updatedAt > $0.updatedAt }) ?? true {
                 for outra in try Orcamento.fetchAll(db, sql: "SELECT * FROM budgets WHERE category_id = ? AND id != ?", arguments: [m.categoryId, m.id]) {
                     try outra.delete(db)
