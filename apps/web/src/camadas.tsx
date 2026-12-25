@@ -1,6 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import { REDUZ } from "./efeitos";
-import { dois } from "./vista";
 
 interface Particula {
   x: number;
@@ -14,7 +13,7 @@ interface Particula {
 }
 
 type Pixels = {
-  estourar: (x: number, y: number, n?: number, forca?: number) => void;
+  estourar: (x: number, y: number, n?: number, forca?: number, tom?: string) => void;
   chuva: () => void;
 };
 
@@ -26,12 +25,7 @@ function cor(variavel: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(variavel).trim();
 }
 
-export interface Cortina {
-  fase: "abrir" | "fechar";
-  cor: string;
-}
-
-export function Camadas({ cortina }: { cortina: Cortina | null }) {
+export function Camadas() {
   const tela = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -68,10 +62,10 @@ export function Camadas({ cortina }: { cortina: Cortina | null }) {
       particulas.push(...lista);
       if (quadro === 0) quadro = requestAnimationFrame(laco);
     };
-    const paleta = (): string[] => [cor("--acento"), cor("--ok") || cor("--acento"), cor("--texto")];
-    pixels.estourar = (x, y, n = 12, forca = 1) =>
+    const paleta = (): string[] => [cor("--tinta"), cor("--sinal"), cor("--contorno")];
+    pixels.estourar = (x, y, n = 14, forca = 1, tom = "--tinta") =>
       soltar(
-        Array.from({ length: n }, (_, i) => {
+        Array.from({ length: n }, () => {
           const angulo = Math.random() * Math.PI * 2;
           const velocidade = (1.5 + Math.random() * 3.5) * forca;
           return {
@@ -82,7 +76,7 @@ export function Camadas({ cortina }: { cortina: Cortina | null }) {
             g: 0.16,
             t: 2 + Math.round(Math.random() * 3),
             vida: 26 + Math.random() * 16,
-            cor: paleta()[i % 3] ?? cor("--acento"),
+            cor: cor(tom),
           };
         }),
       );
@@ -96,7 +90,7 @@ export function Camadas({ cortina }: { cortina: Cortina | null }) {
           g: 0.015,
           t: 2 + Math.round(Math.random() * 4),
           vida: 520,
-          cor: paleta()[i % 3] ?? cor("--acento"),
+          cor: paleta()[i % 3] ?? cor("--tinta"),
         })),
       );
     return () => {
@@ -107,44 +101,11 @@ export function Camadas({ cortina }: { cortina: Cortina | null }) {
     };
   }, []);
 
-  return (
-    <>
-      <div className="grade" aria-hidden="true" />
-      <div className="scanlines" aria-hidden="true" />
-      <div className="grao" aria-hidden="true" />
-      <canvas className="pixels" ref={tela} aria-hidden="true" />
-      {cortina !== null && <div className={`cortina ${cortina.fase}`} style={{ "--c": cortina.cor } as CSSProperties} aria-hidden="true" />}
-    </>
-  );
+  return <canvas className="pixels" ref={tela} aria-hidden="true" />;
 }
 
-export function Boot({ conta, saindo, erro, aoTentar, aoSair }: { conta: number; saindo: boolean; erro?: string; aoTentar: () => void; aoSair: () => void }) {
-  return (
-    <div className={`boot${saindo ? " saindo" : ""}`} aria-hidden={erro === undefined}>
-      <div className="boot-marca">
-        ANOTA<span className="cursor-bloco" />
-      </div>
-      {erro === undefined ? (
-        <>
-          <div className="boot-conta">
-            <span>{dois(conta)}</span>
-            <small>%</small>
-          </div>
-          <div className="boot-barra">
-            <i style={{ transform: `scaleX(${conta / 100})` }} />
-          </div>
-        </>
-      ) : (
-        <div className="boot-erro">
-          <span>{erro}</span>
-          <button type="button" className="btn principal" onClick={aoTentar}>
-            tentar de novo
-          </button>
-          <button type="button" className="btn" onClick={aoSair}>
-            sair
-          </button>
-        </div>
-      )}
-    </div>
-  );
+export function faiscas(el: Element | null | undefined, tom?: string): void {
+  if (el === null || el === undefined) return;
+  const r = el.getBoundingClientRect();
+  pixels.estourar(r.left + r.width / 2, r.top + r.height / 2, 14, 1, tom);
 }

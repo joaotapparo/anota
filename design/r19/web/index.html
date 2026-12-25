@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="cereja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 19 · Aparelho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/web/app.css">
+<link rel="stylesheet" href="../../r13/web/app.css">
+<link rel="stylesheet" href="../../r18/web/app.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-rota="inicio">
+
+<header class="comando" id="comando">
+  <div class="comando-linha">
+    <button class="logo" data-ir="inicio" aria-label="Início"><span id="logo" class="estrela"></span></button>
+    <nav class="nav" id="nav">
+      <button data-ir="inicio" data-rola>Início</button>
+      <button data-ir="tarefas" data-rola>Tarefas</button>
+      <button data-ir="corpo" data-rola>Corpo</button>
+      <button data-ir="dinheiro" data-rola>Dinheiro</button>
+      <i class="nav-luz" id="navLuz"></i>
+    </nav>
+    <button class="lupa" id="som" aria-pressed="false" aria-label="Som das teclas" title="som das teclas"><svg viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8zM13 7.5a4 4 0 0 1 0 5M15.4 5a7 7 0 0 1 0 10"/></svg></button><button class="lupa" data-ab="busca" aria-label="Buscar" title="buscar  /"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg></button>
+  </div>
+  <div class="letreiro"><div class="letreiro-trilho" id="letreiro"></div></div>
+</header>
+
+<div id="osd" aria-hidden="true"></div>
+<main id="palco">
+
+  <!-- INÍCIO -->
+  <section class="tela" id="t-inicio" data-tela="inicio">
+    <header class="b-cab">
+      <div>
+        <p class="mono kicker" data-entra><span id="bData" data-decifra>domingo 20.12</span> — <span id="bHora">15:00:00</span> — sync ok</p>
+        <h1 class="b-titulo"><span class="linha" style="--d:0"><span><span class="cinza" id="bSaud">Boa tarde.</span> Hoje são <b class="caixa"><i id="bNum">9</i></b> coisas.</span></span></h1>
+      </div>
+      <div class="b-anota" data-entra>
+        <label class="b-seg cresce"><span class="mono">anota</span><input id="bEntrada" placeholder="dentista sexta 15h, ou 45,90 feira" autocomplete="off" spellcheck="false"></label>
+        <div class="b-seg"><span class="mono" id="bQuandoRot">quando</span><b id="bQuando">—</b></div>
+        <div class="b-seg"><span class="mono">vai para</span><b id="bDestino">inbox</b></div>
+        <button class="b-mais" id="bMais" aria-label="anotar">+</button>
+      </div>
+    </header>
+    <div class="b18">
+      <article class="card heroi" id="bHeroi" data-entra></article>
+      <article class="card cal" data-entra>
+        <div class="card-cab"><b id="bMes"></b><span class="cal-nav"><button data-mes="-1" aria-label="mês anterior">←</button><button data-mes="1" aria-label="próximo mês">→</button></span></div>
+        <div class="cal-sem mono"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div>
+        <div class="cal-grade" id="bCal"></div>
+      </article>
+      <article class="card console dia18" data-entra>
+        <header><b id="dNum">00</b><span class="mono" id="dNome"></span></header>
+        <div class="d-lista" id="dLista"></div>
+        <form id="dForma"><input id="dNovo" aria-label="anotar neste dia" autocomplete="off"><button aria-label="anotar">+</button></form>
+        <div class="d-pe mono" id="dPe"></div>
+      </article>
+    </div>
+    <div class="b18 baixo">
+      <article class="card bilhete console" id="bAgua" data-entra></article>
+      <article class="card habitos-c" data-entra><div class="card-cab"><b>Hábitos</b><span class="mono" id="bHabN">0/3</span></div><div id="bHabitos"></div></article>
+      <button class="card gastos" data-ir="dinheiro" data-entra><div class="card-cab"><div><b>Dinheiro</b><span class="mono">gastos por mês</span></div><div class="gas-l"><strong id="bGastoTotal"></strong><span class="mono" id="bLivre"></span></div></div><div class="g-barras" id="bBarras"></div></button>
+      <button class="card inbox" data-vista-ir="inbox" data-entra><div class="card-cab"><b>Inbox</b><span class="mono">triar ↗</span></div><b class="pilha-num" id="bInboxN">05</b><div class="notas" id="bNotas"></div></button>
+    </div>
+  </section>
+
+  <!-- TAREFAS -->
+  <section class="tela" id="t-tarefas" data-tela="tarefas" hidden>
+    <aside class="lat grao">
+      <p class="mono lat-rot" data-entra>vistas</p>
+      <ul class="vistas" id="vistas"></ul>
+      <div class="dial19" data-entra><button id="dial" aria-label="próxima vista" title="clique ou role para trocar de vista"><i id="dialPino"></i></button><span class="mono" id="dialNome"></span></div>
+      <div class="lat-semana" data-entra>
+        <p class="mono lat-rot">semana</p>
+        <div class="barrinhas" id="barrinhas"></div>
+      </div>
+    </aside>
+    <div class="lista-area">
+      <header class="contador">
+        <div class="contador-num">
+          <b id="tarNum">06</b>
+          <div class="mono contador-lado" data-entra>
+            <span id="tarRot">abertas</span>
+            <span id="tarDe">de 08 hoje</span>
+            <span class="laranja" id="tarAtraso">2 atrasadas</span>
+          </div>
+        </div>
+        <div class="onda-caixa" data-entra>
+          <canvas class="onda19" id="onda" aria-hidden="true"></canvas>
+          <div class="mono onda-eixo"><span>0</span><span id="ondaFeitas">2 feitas</span><span id="ondaTotal">8</span></div>
+        </div>
+      </header>
+      <div class="lista" id="lista"></div>
+      <p class="mono dica-lista" data-entra><kbd>↑</kbd><kbd>↓</kbd> escolhe <kbd>enter</kbd> abre <kbd>x</kbd> conclui <kbd>esc</kbd> fecha</p>
+    </div>
+    <aside class="ficha console" id="ficha" aria-hidden="true"></aside>
+  </section>
+
+  <!-- CORPO -->
+  <section class="tela" id="t-corpo" data-tela="corpo" hidden>
+    <div class="corpo-agua">
+      <p class="mono kicker" data-entra>02 · água · <span data-decifra>hoje</span></p>
+      <div class="gigante-linha">
+        <b class="gigante" id="aguaNum">1,25</b>
+        <span class="mono gigante-lado" data-entra><span>litros</span><span id="aguaMeta">de 2,00</span></span>
+      </div>
+      <div class="tracejado" id="aguaTracos" data-entra></div>
+      <div class="mono tracejado-eixo" data-entra><span>0</span><span id="aguaCopos">5 copos de 250 ml</span><span>meta 2,00</span></div>
+      <div class="grafico" data-entra>
+        <svg id="aguaGrafico" viewBox="0 0 560 150" preserveAspectRatio="none"></svg>
+        <div class="mono grafico-eixo"><span>06:00</span><span>10:00</span><span>14:00</span><span>18:00</span><span>22:00</span></div>
+      </div>
+      <div class="agua-acoes" data-entra>
+        <button class="pilula" data-ml="250"><span class="pilula-ic">+</span><span data-rola>250 ml</span><span class="mono pilula-hora" id="ultimaHora">última 12:15</span></button>
+        <button class="circulo" data-ml="500" data-ima=".2"><span>+500</span></button>
+      </div>
+    </div>
+
+    <div class="corpo-garrafa" data-entra>
+      <div class="capsula vidro refrata" id="capsula">
+        <canvas id="aguaCanvas"></canvas>
+        <span class="capsula-brilho"></span>
+      </div>
+      <ol class="mono escala"><li>2,0</li><li>1,5</li><li>1,0</li><li>0,5</li><li>0</li></ol>
+    </div>
+
+    <div class="corpo-habitos">
+      <p class="mono kicker" data-entra>03 · hábitos · <span id="habConta">0/3</span></p>
+      <div class="tiles" id="tiles"></div>
+      <div class="semana-hab" data-entra>
+        <div class="mono semana-cab" id="semanaCab"></div>
+        <div id="semanaHab"></div>
+      </div>
+      <div class="recorde" data-entra>
+        <b id="recordeNum">12</b>
+        <div><em>dias seguidos</em><span class="mono" id="recordeNome">meditar 10 min · maior série</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DINHEIRO -->
+  <section class="tela" id="t-dinheiro" data-tela="dinheiro" hidden>
+    <aside class="lat grao">
+      <p class="mono lat-rot" data-entra>dinheiro</p>
+      <ul class="vistas" id="dvs"></ul>
+      <p class="mono lat-rot" data-entra>contas</p>
+      <ul class="vistas contas18" id="dcontas"></ul>
+      <div class="lat-acoes" data-entra>
+        <button class="cta" data-ab="lancar"><span data-rola>Lançar</span><span class="cta-seta"><i>↗</i><i>↗</i></span></button>
+        <button class="mono" data-ab="fatura">importar fatura</button><button class="mono" data-ab="ajuste">ajustar saldo</button>
+      </div>
+    </aside>
+    <div class="palco18">
+      <div class="holo" aria-hidden="true"><i class="fita f1"></i><i class="fita f2"></i><i class="fita f3"></i><i class="brilho"></i></div>
+      <div class="dv dv-ex" data-secao="extrato">
+        <div class="dv-esq"><div class="mono din-topo" data-entra><span>dinheiro anda devagar</span><span class="etiqueta" id="dinMes"></span></div><h2 class="saldo-grande"><span class="linha" style="--d:0"><span>SALDO</span></span><span class="linha" style="--d:1"><span><span class="caixa-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b id="saldoNum">0</b><span class="centavos" id="saldoNumC"></span></span></span></h2>
+          <p class="mono saldo-mes" data-entra><span class="verde" id="dinEntrou"></span> · <span class="vermelho" id="dinSaiu"></span></p>
+          <button class="fita19" data-dv="previsao" data-entra aria-label="ver a previsão"><svg id="fita19" viewBox="0 0 350 198"></svg><span id="dinLivre"></span></button>
+          <div class="medidor" data-entra><svg id="medidor"></svg><div class="medidor-centro"><span class="mono pilula-mini" id="medMes"></span><b id="metasNum"></b><span class="mono">das metas usadas</span></div></div>
+          <ul class="categorias" id="categorias" data-entra></ul></div>
+        <div class="console tab18" id="tab18" data-entra>
+          <header class="faixa abas13"><span id="recortes"></span><input id="q13" placeholder="filtrar" aria-label="filtrar o extrato" autocomplete="off"></header>
+          <div class="extrato-lista" id="extrato"></div><div class="ficha13" id="ficha13" hidden></div>
+        </div>
+      </div>
+      <div class="dv dv-ga" data-secao="gastos" hidden>
+        <div class="dv-esq"><div class="mono din-topo" data-entra><span>para onde o dinheiro vai</span></div><h2 class="saldo-grande"><span class="linha" style="--d:0"><span>GASTOS</span></span><span class="linha" style="--d:1"><span><span class="caixa-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b id="gasNum">0</b><span class="centavos" id="gasNumC"></span></span></span></h2><p class="mono saldo-mes" id="gasSub" data-entra></p><div id="gasListas" data-entra></div></div>
+        <div class="console lado18" data-entra><p class="faixa"><span>se eu cortar</span></p><div class="medidor"><svg id="medCorte"></svg><div class="medidor-centro"><b id="corteNum"></b><span class="mono">dava pra cortar</span></div></div><div id="corteLista"></div><div class="ano18"><span class="mono">em um ano sobram</span><b><small>R$</small><span id="anoNum">0</span></b></div><div class="res18 mono"><div id="resTxt"></div><div id="resSegs"></div></div></div>
+      </div>
+      <div class="dv dv-pr" data-secao="previsao" hidden>
+        <div class="pre-cab"><div><div class="mono din-topo" data-entra><span>próximos 35 dias</span></div><h2 class="saldo-grande"><span class="linha" style="--d:0"><span id="preRot">LIVRE</span></span><span class="linha" style="--d:1"><span><span class="caixa-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b id="preNum">0</b><span class="centavos" id="preNumC"></span></span></span></h2><p class="mono saldo-mes" id="preSub" data-entra></p></div>
+          <div class="console sim18" data-entra><p class="faixa"><span>e se eu gastar</span></p><div class="lancar-valor"><span>R$</span><input id="simQ" inputmode="numeric" placeholder="0,00" aria-label="valor para simular"></div><p id="simVer"></p></div></div>
+        <div class="pre-caixa" id="preCaixa" data-entra><i class="varre" aria-hidden="true"></i><svg id="preGraf" viewBox="0 0 1080 216" preserveAspectRatio="none"></svg><div class="mono grafico-eixo" id="preEixo"></div><div class="console dica18" id="preDica"></div></div>
+        <div class="pre-cards" id="preCards" data-entra></div>
+      </div>
+      <div class="dv dv-ca" data-secao="cartao" hidden>
+        <div class="dv-esq"><div class="mono din-topo" data-entra><span>fatura aberta</span><span class="etiqueta" id="carVence"></span></div>
+          <div class="cartao18" id="cartao18" data-entra><div class="holo" aria-hidden="true"><i class="fita f1"></i><i class="fita f2"></i><i class="fita f3"></i></div><span class="mono">anota · crédito</span><i class="chip18"></i><i class="tarja19"></i><b><small>R$</small><span id="carNum">0</span><span class="centavos" id="carNumC"></span></b><span class="mono">•••• •••• •••• 0000</span></div>
+          <p class="mono d-rot" data-entra>já comprometido nas próximas faturas</p><div class="g-barras" id="carBarras" data-entra></div></div>
+        <div class="console lado18" data-entra><p class="faixa"><span>parcelas</span><button data-ab="fatura">importar fatura ↗</button></p><div id="carParc"></div><p class="faixa"><span>me devem</span></p><div id="carDevem"></div></div>
+      </div>
+      <div class="dv dv-fi" data-secao="fixas" hidden>
+        <div class="dv-esq"><div class="mono din-topo" data-entra><span>sai todo mês, sem perguntar</span></div><h2 class="saldo-grande"><span class="linha" style="--d:0"><span>FIXAS</span></span><span class="linha" style="--d:1"><span><span class="caixa-ic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b id="fixNum">0</b><span class="centavos" id="fixNumC"></span></span></span></h2><p class="mono saldo-mes" id="fixSub" data-entra></p><div class="medidor" data-entra><svg id="medFix"></svg><div class="medidor-centro"><b id="fixPct"></b><span class="mono">do que entra já tem dono</span></div></div>
+          <div class="console devo18" data-entra><p class="faixa"><span>eu devo</span><b id="devoN"></b></p><div id="devoLista"></div><form id="fDevo"><input id="devoV" name="v" inputmode="numeric" placeholder="valor" aria-label="valor"><input name="q" placeholder="para quem?" aria-label="para quem"><button class="p-bt">anotar</button></form></div></div>
+        <div class="console lado18" data-entra><p class="faixa"><span>todo mês</span><span>dia · conta · valor</span></p><div class="extrato-lista" id="fixLista"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="captura console" id="captura" aria-hidden="true">
+  <div class="captura-linha">
+    <span class="mono captura-rot">anota ›</span>
+    <input id="capturaEntrada" placeholder="comprar café amanhã 9h" autocomplete="off" spellcheck="false">
+    <kbd>enter</kbd>
+  </div>
+  <div class="captura-analise faixa" id="capturaAnalise"><span>vai para a <b>inbox</b></span></div>
+</div>
+<div class="captura console busca18" id="busca" aria-hidden="true"><div class="captura-linha"><span class="mono captura-rot">busca ›</span><input id="buscaQ" aria-label="buscar em tudo" placeholder="o que você procura?" autocomplete="off" spellcheck="false"><kbd>esc</kbd></div><div id="buscaLista"></div></div>
+<div class="veu" id="veu"></div>
+<div class="lancar console" id="janela" aria-hidden="true"></div>
+
+<div class="lancar console" id="lancar" aria-hidden="true">
+  <p class="faixa"><span>novo lançamento</span><span>esc fecha</span></p>
+  <div class="lancar-tipo13" id="lancarTipo"><button class="on" data-tipo="saida">saída</button><button data-tipo="entrada">entrada</button><span></span><button class="on" data-conta="c">conta</button><button data-conta="v">vale</button><button data-conta="k">cartão</button></div>
+  <div class="lancar-valor"><span>R$</span><input id="lancarValor" inputmode="decimal" value="0,00"></div>
+  <input class="lancar-desc" id="lancarDesc" placeholder="o que foi?" autocomplete="off">
+  <div class="lancar-cats" id="lancarCats"></div>
+  <div class="lancar-acoes"><button class="btn claro" id="lancarCancelar">esc</button><button class="btn" id="lancarOk"><span data-rola>Lançar</span> ↗</button></div>
+</div>
+
+<div class="lancar console ajuste13" id="ajuste" aria-hidden="true">
+  <p class="faixa"><span>ajustar saldo</span><span>esc fecha</span></p>
+  <div class="lancar-tipo13" id="ajusteConta"><button class="on" data-conta="c">conta</button><button data-conta="v">vale</button><button data-conta="r">reserva</button></div>
+  <p class="mono ajuste-agora" id="ajusteAgora"></p>
+  <div class="lancar-valor"><span>R$</span><input id="ajusteValor" inputmode="decimal" placeholder="saldo real do banco"></div>
+  <p class="mono ajuste-dif" id="ajusteDif">o anota grava a diferença como ajuste</p>
+  <div class="lancar-acoes"><button class="btn claro" id="ajusteCancelar">esc</button><button class="btn" id="ajusteOk"><span data-rola>Gravar ajuste</span> ↗</button></div>
+</div>
+
+<div class="lab"><span>Rodada 19 · mockup</span><button id="repetir">repetir abertura</button></div>
+
+<script src="../../comum/nucleo.js"></script>
+<script src="../../r11/dados.js"></script>
+<script src="../../r11/marca.js"></script>
+<script src="../../r11/base.js"></script>
+<script src="aparelho.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

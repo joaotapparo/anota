@@ -16,8 +16,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Token").fill(TOKEN);
   await page.keyboard.press("Enter");
+  await expect(page.locator(".t-inicio")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".t-inicio")).toBeVisible();
 });
 
 test.afterEach(() => {
@@ -25,34 +25,35 @@ test.afterEach(() => {
 });
 
 test("capturar no início põe a tarefa no plano do dia e concluir pelo plano", async ({ page }) => {
-  const entrada = page.getByLabel("Capturar tarefa");
+  const entrada = page.getByLabel("Anotar tarefa ou gasto");
   await entrada.fill("revisar contrato hoje 17h");
   await entrada.press("Enter");
   await expect(entrada).toHaveValue("");
-  const linha = page.locator(".p-linha", { hasText: "revisar contrato" });
+  const linha = page.locator(".d-t", { hasText: "revisar contrato" });
   await expect(linha).toBeVisible();
-  await expect(linha.locator(".p-ic")).toHaveText("17:00");
+  await expect(linha).toContainText("17:00");
   await linha.getByRole("button", { name: "Concluir revisar contrato" }).click();
   await expect(linha).toHaveClass(/feita/);
-  await expect(aviso(page)).toContainText("tarefa concluída");
+  await expect(aviso(page)).toContainText("concluída");
 });
 
 test("beber água soma no bilhete, aparece no corpo e o desfazer apaga", async ({ page }) => {
-  const total = page.locator(".bilhete [data-agua-total]");
-  await page.getByRole("button", { name: "Beber 250 ml" }).click();
-  await expect(total).toHaveText("0,25");
-  await page.getByRole("button", { name: "Beber 250 ml" }).click();
-  await expect(total).toHaveText("0,50");
+  const total = page.locator("[data-med='água'] b");
+  await page.getByRole("button", { name: "beber 250 ml" }).click();
+  await expect(total).toHaveText("0,25 l");
+  await page.getByRole("button", { name: "beber 250 ml" }).click();
+  await expect(total).toHaveText("0,50 l");
   await desfazer(page).click();
-  await expect(total).toHaveText("0,25");
+  await expect(total).toHaveText("0,25 l");
 
   await page.keyboard.press("3");
   await expect(page.locator(".corpo-agua [data-agua-total]")).toHaveText("0,25");
-  await page.getByRole("button", { name: "+500" }).click();
+  await page.getByRole("button", { name: "beber 500 ml" }).click();
   await expect(page.locator(".corpo-agua [data-agua-total]")).toHaveText("0,75");
-  await page.locator(".metas-agua .chip", { hasText: "3,0" }).click();
+  await page.getByRole("button", { name: "mudar a meta" }).click();
+  await page.locator(".metas-agua").getByRole("button", { name: "3 l", exact: true }).click();
   await expect(aviso(page)).toContainText("meta de água");
-  await expect(page.locator(".gigante-lado")).toContainText("de 3,00");
+  await expect(page.locator(".corpo-agua .gigante-lado")).toContainText("de 3,00");
 
   await page.reload();
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
@@ -73,11 +74,21 @@ test("a navegação vai pelas teclas 1 a 4", async ({ page }) => {
 });
 
 test("abrir uma tarefa do plano leva à ficha em tarefas", async ({ page }) => {
-  const entrada = page.getByLabel("Capturar tarefa");
+  const entrada = page.getByLabel("Anotar tarefa ou gasto");
   await entrada.fill("pedir orçamento do pintor hoje 16h");
   await entrada.press("Enter");
-  await page.locator(".p-linha", { hasText: "pedir orçamento do pintor" }).locator(".p-tt").click();
+  await page.locator(".d-t", { hasText: "pedir orçamento do pintor" }).locator(".d-tt").click();
   await expect(page.locator(".t-tarefas")).toBeVisible();
-  await expect(page.locator(".tarefa.is-sel .titulo-tarefa")).toHaveText("pedir orçamento do pintor");
-  await expect(page.locator(".foco-titulo")).toHaveText("pedir orçamento do pintor");
+  await expect(page.locator(".tarefa.sel .titulo-tarefa")).toHaveText("pedir orçamento do pintor");
+  await expect(page.locator(".ficha-titulo")).toHaveText("pedir orçamento do pintor");
+});
+
+test("escolher um dia da semana mostra o dia, e anotar nele marca a data", async ({ page }) => {
+  await page.locator("[data-dia='1']").click();
+  await expect(page.locator("#dNome")).toContainText("amanhã");
+  await page.getByLabel("anotar neste dia").fill("levar o bolo");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".d-t", { hasText: "levar o bolo" })).toBeVisible();
+  await page.getByRole("button", { name: "voltar para hoje" }).click();
+  await expect(page.locator(".d-t", { hasText: "levar o bolo" })).toHaveCount(0);
 });

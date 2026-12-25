@@ -41,7 +41,7 @@ export function ResumoSemana({ estado, hoje, offset, aoFechar }: ResumoSemanaPro
         })}
       </div>
       <div className="lancar-acoes">
-        <button type="submit" className="btn principal">
+        <button type="submit" className="btn">
           fechar
         </button>
       </div>

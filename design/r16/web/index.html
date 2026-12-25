@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Doto:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<link rel="stylesheet" href="app.css">
+<title>Anota · R16 · Dinheiro</title>
+</head>
+<body>
+<div class="app">
+  <header class="topo"><div class="abas" id="abas" role="navigation" aria-label="Dinheiro"></div><div class="nav" id="nav"></div><div class="acoes"><button class="bt" data-em-breve>Importar fatura</button><button class="bt" data-em-breve>Ajustar saldo</button></div></header>
+  <div class="tela t-lancamentos" data-tela="lancamentos">
+  <main class="livro">
+    <aside class="lado cartao" id="lado"></aside>
+    <section class="folha cartao">
+      <div class="barra"><div class="mes"><button aria-label="Mês anterior" data-mes="-1">‹</button><span id="mesLivro"></span><button aria-label="Próximo mês" data-mes="1">›</button></div><form class="entrada" id="form"><input class="campo" id="frase" aria-label="Lançar um gasto" placeholder="Lançar: 45,90 feira mercado vale ontem" autocomplete="off"><div class="lido" id="lido"></div></form><input class="campo busca" id="busca" type="search" aria-label="Buscar no mês" placeholder="Buscar"></div>
+      <div class="rol"><table><thead><tr><th><input type="checkbox" id="todas" aria-label="Selecionar todas"></th><th>Dia</th><th>Descrição</th><th>Categoria</th><th>Pago com</th><th>Valor</th></tr></thead><tbody id="linhas"></tbody></table></div>
+      <footer id="pe"></footer>
+    </section>
+  </main>
+  </div>
+  <div class="tela t-previsao" data-tela="previsao" hidden>
+  <section class="visor">
+    <div class="frase">
+      <div class="livre"><span id="livreNome"></span><strong id="livre"></strong><small id="ate"></small></div>
+      <p class="conta" id="conta"></p>
+      <form class="ese" id="ese"><label for="eseValor">E se eu gastar</label><input class="campo" id="eseValor" inputmode="decimal" placeholder="R$ 300" autocomplete="off"><select class="campo" id="eseModo" aria-label="Como pagar"><option value="1v">à vista</option><option value="1">1× no cartão</option><option value="3">3× no cartão</option><option value="6">6× no cartão</option><option value="10">10× no cartão</option></select><button class="bt" type="button" id="eseLimpa" hidden>Tirar</button></form>
+    </div>
+    <div class="grafico" id="grafico"><svg role="img" aria-label="Saldo previsto da conta até o fim de fevereiro"></svg><div class="dica" id="dica" hidden></div></div>
+  </section>
+  <main class="colunas"><section class="col cartao"><div class="cab"><h2>O que vem</h2><span>até o fim de fevereiro</span></div><ul id="vem"></ul></section><section class="col cartao"><div class="cab"><h2>Mês a mês</h2></div><div class="rolax"><table><thead><tr><th></th><th>Entra</th><th>Contas</th><th>Cartão</th><th>Dívidas</th><th>Fica no fim</th></tr></thead><tbody id="meses"></tbody></table></div></section></main>
+  </div>
+  <div class="tela t-calendario" data-tela="calendario" hidden>
+  <main class="mesa">
+    <section class="cal cartao"><div class="mes"><button aria-label="Mês anterior" data-mes="-1">‹</button><span id="mesCal"></span><button aria-label="Próximo mês" data-mes="1">›</button></div><div class="sem"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div><div class="grade" id="grade"></div></section>
+    <aside class="painel" id="painel"></aside>
+  </main>
+  </div>
+  <div class="tela t-compromissos" data-tela="compromissos" hidden>
+  <main class="tres"><section class="bloco cartao fat" id="fatura"></section><div class="pilha"><section class="bloco cartao"><div id="devo"></div><form class="nova" id="novaDivida"><input class="campo" id="fraseDivida" aria-label="Nova dívida" placeholder="200 devolver ao Beto" autocomplete="off"><button class="bt forte">Anotar</button></form></section><section class="bloco cartao" id="devem"></section></div><section class="bloco cartao" id="fixas"></section></main>
+  </div>
+</div>
+<script src="comum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

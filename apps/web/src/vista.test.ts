@@ -1,10 +1,10 @@
-import { uuidv7, type Tarefa } from "@anota/shared";
+import { inicioDoDiaLocal, uuidv7, type Tarefa } from "@anota/shared";
 import { describe, expect, it } from "vitest";
-import { codigoArea, conjunto, destinoDaCaptura, concluidaHoje, diaDe, grupos, idVista, paraVista, rotuloData, vencimento, vistaDe } from "./vista";
+import { codigoArea, conjunto, destinoDaCaptura, concluidaHoje, grupos, idVista, paraVista, rotuloData, vencimento, type Dia } from "./vista";
 
 const OFFSET = -180;
 const AGORA = Date.UTC(2026, 11, 17, 15);
-const dia = diaDe(AGORA, OFFSET);
+const dia: Dia = { inicio: inicioDoDiaLocal(AGORA, OFFSET), fim: inicioDoDiaLocal(AGORA, OFFSET) + 86_400_000, offset: OFFSET };
 
 function tarefa(parcial: Partial<Tarefa> = {}): Tarefa {
   const instante = "2026-12-01T12:00:00.000Z";
@@ -107,10 +107,8 @@ describe("rótulos e identificadores", () => {
     expect(rotuloData(Date.UTC(2026, 11, 21, 12), dia)).toBe("seg 21 · 09:00");
   });
 
-  it("vistaDe e idVista são inversas e recusam lixo", () => {
-    for (const v of ["hoje", "inbox", "area:abc", "project:def"]) expect(idVista(vistaDe(v) ?? "hoje")).toBe(v);
-    expect(vistaDe("outra:abc")).toBeNull();
-    expect(vistaDe("area:")).toBeNull();
+  it("idVista dá um nome a cada vista", () => {
+    expect((["hoje", { tipo: "area", id: "abc" }, { tipo: "project", id: "def" }] as const).map((v) => idVista(v))).toEqual(["hoje", "area:abc", "project:def"]);
   });
 
   it("o código da área são as duas primeiras letras sem acento", () => {
@@ -136,5 +134,24 @@ describe("destino da captura (regressão)", () => {
   it("em hoje e na inbox, quem decide é o parser", () => {
     expect(destinoDaCaptura("hoje", { inbox: true })).toEqual({ area_id: null, project_id: null, inbox: true });
     expect(destinoDaCaptura("inbox", { inbox: false })).toEqual({ area_id: null, project_id: null, inbox: false });
+  });
+});
+
+describe("próximos e todas", () => {
+  const amanhaCedo = vista({ title: "a", due_at: "2026-12-18T12:00:00.000Z" });
+  const amanha = vista({ title: "b", due_at: "2026-12-18T03:00:00.000Z" });
+  const depois = vista({ title: "c", due_at: "2026-12-30T03:00:00.000Z" });
+  const solta = vista({ title: "d", inbox: true });
+  const daArea = { ...vista({ title: "e" }), area: "x" };
+
+  it("próximos agrupa por dia e ordena pela data", () => {
+    const ts = conjunto("proximos", [depois, amanhaCedo, solta, amanha]);
+    expect(ts.map((t) => t.titulo)).toEqual(["b", "a", "c"]);
+    expect(grupos("proximos", ts).map(([nome, lista]) => [nome, lista.length])).toEqual([["amanhã", 2], ["30/12", 1]]);
+  });
+
+  it("todas agrupa por área e deixa a inbox de fora", () => {
+    const ts = conjunto("todas", [solta, daArea, amanha]);
+    expect(grupos("todas", ts, () => "Casa").map(([nome, lista]) => [nome, lista.length])).toEqual([["casa", 1], ["sem área", 1]]);
   });
 });

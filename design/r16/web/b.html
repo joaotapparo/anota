@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Doto:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<title>Anota · R16 · B · Fôlego</title>
+<style>
+@media (min-width:1001px) and (min-height:860px) { body { overflow:hidden; } .app { height:100vh; } .colunas { flex:1; min-height:0; } .col { min-height:0; } }
+.visor { background:var(--console); color:#f1f0ec; border-radius:22px; padding:20px 24px 12px; box-shadow:0 0 0 1px #000; }
+.frase { display:grid; grid-template-columns:auto 1fr auto; align-items:end; gap:32px; }
+.livre span,.livre small { display:block; color:#a9a8a2; font-size:14px; }
+.livre strong { display:block; margin:2px 0; font:900 58px/1 var(--ponto); letter-spacing:-.03em; white-space:nowrap; }
+.livre strong.ruim { color:#ff4d6f; }
+.conta { color:#c9c8c2; line-height:1.55; max-width:46ch; padding-bottom:2px; } .conta b { color:#fff; font-weight:500; }
+.ese { display:flex; gap:6px; align-items:center; padding:7px; border-radius:14px; background:rgba(255,255,255,.08); }
+.ese label { padding:0 6px 0 8px; }
+.ese .campo { height:36px; color:var(--tinta); } .ese input { width:104px; } .ese .bt { height:36px; color:var(--tinta); }
+.grafico { position:relative; height:246px; margin-top:12px; touch-action:pan-y; }
+.grafico svg { display:block; width:100%; height:100%; overflow:visible; font:12px var(--sans); }
+.dica { position:absolute; top:0; min-width:170px; padding:9px 12px; border-radius:10px; background:#f6f5f1; color:var(--tinta); pointer-events:none; font-size:13px; box-shadow:0 10px 24px -8px #000; }
+.dica b { font-weight:600; } .dica div { display:flex; justify-content:space-between; gap:14px; }
+.colunas { display:grid; grid-template-columns:1.25fr 1fr 1.1fr; gap:14px; margin-top:14px; }
+.col { padding:16px 8px 8px; display:flex; flex-direction:column; }
+.col .cab { padding:0 12px 8px; } .col > ul,.col > .rola { overflow:auto; }
+.li { display:grid; grid-template-columns:58px 1fr auto auto; align-items:center; gap:10px; min-height:42px; padding:0 12px; border-radius:10px; }
+.li:hover { background:#fff; } .li .q { color:var(--tinta-3); font-size:13px; } .li small { display:block; color:var(--tinta-3); font-size:12px; line-height:1.2; }
+.li.gasto { grid-template-columns:58px 1fr auto; min-height:36px; }
+.li.dois { grid-template-columns:1fr auto auto; } .li input[type=date] { width:128px; height:30px; padding:0 8px; border-radius:8px; font-size:13px; }
+.sub { padding:12px 12px 4px; font-weight:500; font-size:13px; color:var(--tinta-3); }
+.lancar { display:flex; gap:6px; padding:0 12px 8px; } .lancar .campo { flex:1; height:36px; }
+.cats { display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; padding:6px 12px 10px; font-size:13px; } .cats div > span { display:flex; justify-content:space-between; margin-bottom:4px; }
+@media (max-width:1240px) { .cats { grid-template-columns:1fr; } .frase { grid-template-columns:auto 1fr; } .ese { grid-column:1/-1; justify-self:start; } }
+@media (max-width:1000px) { .colunas { grid-template-columns:1fr; } .app { padding-bottom:70px; } }
+@media (max-width:640px) { .frase { grid-template-columns:1fr; gap:14px; } .livre strong { font-size:46px; } .ese { flex-wrap:wrap; } .ese label { width:100%; } .visor { padding:16px 14px 10px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo"><div class="mes" style="gap:10px">Dinheiro</div><div class="nav" id="nav"></div><div class="acoes"><button class="bt" data-em-breve>Todos os lançamentos</button><button class="bt" data-em-breve>Importar fatura</button></div></header>
+  <section class="visor">
+    <div class="frase">
+      <div class="livre"><span id="livreNome"></span><strong id="livre"></strong><small id="ate"></small></div>
+      <p class="conta" id="conta"></p>
+      <form class="ese" id="ese"><label for="eseValor">E se eu gastar</label><input class="campo" id="eseValor" inputmode="decimal" placeholder="R$ 300" autocomplete="off"><select class="campo" id="eseModo" aria-label="Como pagar"><option value="1v">à vista</option><option value="1">1× no cartão</option><option value="3">3× no cartão</option><option value="6">6× no cartão</option><option value="10">10× no cartão</option></select><button class="bt" type="button" id="eseLimpa" hidden>Tirar</button></form>
+    </div>
+    <div class="grafico" id="grafico"><svg role="img" aria-label="Saldo previsto da conta até o fim de fevereiro"></svg><div class="dica" id="dica" hidden></div></div>
+  </section>
+  <main class="colunas">
+    <section class="col cartao"><div class="cab"><h2>O que vem</h2><span id="vemTotal"></span></div><ul id="vem"></ul></section>
+    <section class="col cartao"><div class="rola" id="acerto"></div></section>
+    <section class="col cartao"><div class="cab"><h2>Gastos de dezembro</h2><span id="gastoTotal"></span></div><form class="lancar" id="form"><input class="campo" id="frase" aria-label="Lançar um gasto" placeholder="45,90 feira mercado" autocomplete="off"><button class="bt forte" style="height:36px">Lançar</button></form><div class="rola"><div class="cats" id="cats"></div><ul id="ultimos"></ul></div></section>
+  </main>
+</div>
+<script src="comum.js"></script>
+<script>
+let foco = null, pts = [];
+const PROX = '2026-12-30';
+function desenhar() {
+  pts = serie();
+  const ate = pts.filter((p) => p.dia < PROX), m = menor(pts), mPerto = menor(ate), livre = mPerto.saldo;
+  const l = $('#livre'); l.textContent = inteiro(Math.abs(livre)); $('#livreNome').textContent = livre < 0 ? 'Vai faltar' : 'Dá para gastar'; l.className = livre < 0 ? 'ruim' : '';
+  $('#ate').textContent = `até o salário de ${curto(PROX)}`;
+  const saiAntes = futuros().filter((e) => e.dia < PROX && e.cents < 0), t = -saiAntes.reduce((s, e) => s + e.cents, 0);
+  $('#conta').innerHTML = `Você tem <b>${reais(CONTAS[0].saldo)}</b> na conta e <b>${reais(t)}</b> já têm destino antes do próximo salário. ${m.saldo < 0 ? `O saldo fica negativo em <b>${curto(m.dia)}</b>.` : `O dia mais apertado até fevereiro é <b>${curto(m.dia)}</b>.`}`;
+  $('#eseLimpa').hidden = !simulado;
+  grafico();
+  const vem = futuros().filter((e) => e.tipo !== 'divida' && e.tipo !== 'simulado' && e.dia <= '2027-01-31');
+  $('#vemTotal').textContent = 'até 31 jan';
+  $('#vem').innerHTML = vem.map((e) => `<li class="li" data-dia="${e.dia}"><span class="q">${curto(e.dia)}</span><span>${esc(e.nome)}${e.tipo === 'fatura' ? `<small>compras ${NUM.format(comprasDoCartao() / 100)} e parcelas ${NUM.format(parcelasEm(0) / 100)}</small>` : ''}</span><span class="val${e.cents > 0 ? ' mais' : ''}">${sinal(e.cents)}</span><button class="bt mini" data-pagar="${e.id}">${e.cents > 0 ? 'Recebi' : 'Paguei'}</button></li>`).join('');
+  const restam = PARCELAS.reduce((s, p) => s + p.cents * (p.de - p.atual + 1), 0), rec = aReceber();
+  $('#acerto').innerHTML = `<div class="cab"><h2>Eu devo</h2><span>${reais(DIVIDAS.filter((d) => !pagos.has(d.id)).reduce((s, d) => s + d.cents, 0) + restam)}</span></div>${DIVIDAS.filter((d) => !pagos.has(d.id)).map((d) => `<div class="li" style="grid-template-columns:1fr auto auto"><span>${d.nome}<small>${reais(d.cents)}</small></span><input class="campo" type="date" data-divida="${d.id}" value="${d.dia}" min="${HOJE}" max="${FIM}" aria-label="Quando: ${d.nome}"><button class="bt mini" data-pagar="${d.id}">Paguei</button></div>`).join('')}<p class="sub">Parcelas no cartão</p>${PARCELAS.map((p) => `<div class="li dois"><span>${p.nome}<small>${p.atual} de ${p.de}, faltam ${reais(p.cents * (p.de - p.atual + 1))}</small></span><span class="val">${NUM.format(p.cents / 100)}</span></div>`).join('')}<div class="cab" style="padding-top:16px"><h2>Me devem</h2><span>${reais(rec.reduce((s, [, v]) => s + v, 0))}</span></div>${rec.map(([q, v]) => `<div class="li dois"><span>${esc(q)}</span><span class="val">${NUM.format(v / 100)}</span><button class="bt mini" data-receber="${esc(q)}">Recebi</button></div>`).join('') || '<p class="leve" style="padding:4px 12px">Ninguém te deve nada</p>'}`;
+  const gs = CATS.map((c) => ({ ...c, g: gasto(c.nome) })).filter((c) => c.g > 0).sort((a, b) => b.g / b.limite - a.g / a.limite);
+  $('#gastoTotal').textContent = reais(-lanc.filter((x) => x.cents < 0 && !x.de).reduce((s, x) => s + x.cents, 0));
+  $('#cats').innerHTML = gs.map((c) => `<div><span><span>${c.nome}</span><span class="${c.g > c.limite ? 'ruim' : 'leve'}">${c.g > c.limite ? `passou ${NUM.format((c.g - c.limite) / 100)}` : `restam ${NUM.format((c.limite - c.g) / 100)}`}</span></span><div class="trilho${c.g > c.limite ? ' estoura' : ''}"><i style="width:${Math.min(100, (c.g / c.limite) * 100)}%"></i></div></div>`).join('');
+  $('#ultimos').innerHTML = lanc.filter((x) => x.cents < 0).sort((a, b) => b.dia.localeCompare(a.dia)).slice(0, 8).map((x) => `<li class="li gasto"><span class="q">${rotulo(x.dia)}</span><span>${esc(x.desc)}</span><span class="val">${sinal(x.cents)}</span></li>`).join('');
+}
+function grafico() {
+  const caixa = $('#grafico'), w = caixa.clientWidth, h = caixa.clientHeight, e = 58, base = h - 44;
+  const vals = pts.map((p) => p.saldo), min = Math.min(0, ...vals), max = Math.max(...vals, 100000), passo = (max - min) / 100 > 6000 ? 200000 : 100000;
+  const x = (i) => e + (i / (pts.length - 1)) * (w - e - 14), y = (v) => 14 + ((max - v) / (max - min)) * (base - 14);
+  let d = `M${x(0)} ${y(vals[0])}`; for (let i = 1; i < vals.length; i++) d += `H${x(i)}V${y(vals[i])}`;
+  const m = menor(pts), im = pts.indexOf(m), nivel = []; for (let v = Math.ceil(min / passo) * passo; v <= max; v += passo) nivel.push(v);
+  const fora = im > pts.length * .75, zero = y(0);
+  const eixo = pts.map((p, i) => [p, i]).filter(([p, i]) => i === 0 || p.dia.endsWith('-01') || p.dia.endsWith('-15'));
+  $('svg', caixa).innerHTML = `<defs><clipPath id="cima"><rect x="0" y="0" width="${w}" height="${zero}"/></clipPath><clipPath id="baixo"><rect x="0" y="${zero}" width="${w}" height="${h}"/></clipPath></defs>
+  ${nivel.map((v) => `<line x1="${e}" x2="${w - 14}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity="${v === 0 ? .4 : .1}"/><text x="${e - 10}" y="${y(v) + 4}" text-anchor="end" fill="#a9a8a2">${v === 0 ? '0' : `${v / 100000} mil`}</text>`).join('')}
+  <path d="${d}V${zero}H${x(0)}Z" fill="#fff" fill-opacity=".09" clip-path="url(#cima)"/><path d="${d}V${zero}H${x(0)}Z" fill="#f5103f" fill-opacity=".5" clip-path="url(#baixo)"/>
+  <path d="${d}" fill="none" stroke="#f1f0ec" stroke-width="2" clip-path="url(#cima)"/><path d="${d}" fill="none" stroke="#ff4d6f" stroke-width="2" clip-path="url(#baixo)"/>
+  ${pts.map((p, i) => p.ev.map((v, k) => `<rect x="${x(i) - 3}" y="${base + 6 + k * 8}" width="6" height="6" rx="${v.cents > 0 ? 3 : 0}" fill="${v.cents > 0 ? '#8ea2ff' : v.tipo === 'simulado' ? '#ff4d6f' : '#c9c8c2'}"/>`).join('')).join('')}
+  ${eixo.map(([p, i]) => `<text x="${x(i)}" y="${h - 4}" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#a9a8a2">${i === 0 ? 'hoje' : curto(p.dia)}</text>`).join('')}
+  <circle cx="${x(im)}" cy="${y(m.saldo)}" r="5" fill="#f5103f" stroke="#111" stroke-width="2"/><text x="${x(im) + (fora ? -12 : 12)}" y="${Math.min(zero - 8, y(m.saldo) - 10)}" text-anchor="${fora ? 'end' : 'start'}" fill="#fff" font-weight="500">${inteiro(m.saldo)}</text>
+  ${foco === null ? '' : `<line x1="${x(foco)}" x2="${x(foco)}" y1="0" y2="${base}" stroke="#fff" stroke-opacity=".6"/><circle cx="${x(foco)}" cy="${y(vals[foco])}" r="4" fill="#fff"/>`}`;
+  const dica = $('#dica'); dica.hidden = foco === null;
+  if (foco !== null) { const p = pts[foco]; dica.innerHTML = `<div><span>${semana(p.dia)}, ${curto(p.dia)}</span><b>${reais(p.saldo)}</b></div>${p.ev.map((v) => `<div><span>${esc(v.nome)}</span><span class="val${v.cents > 0 ? ' mais' : ''}">${sinal(v.cents)}</span></div>`).join('')}`; dica.style.left = `${x(foco) > w / 2 ? x(foco) - dica.offsetWidth - 12 : x(foco) + 12}px`; }
+}
+const g = $('#grafico');
+g.onpointermove = (e) => { const r = g.getBoundingClientRect(); foco = Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left - 58) / (r.width - 72)) * (pts.length - 1)))); grafico(); };
+g.onpointerleave = () => { foco = null; grafico(); };
+$('#vem').onpointerover = (e) => { const li = e.target.closest('[data-dia]'); if (li) { foco = pts.findIndex((p) => p.dia === li.dataset.dia); grafico(); } };
+$('#vem').onpointerleave = () => { foco = null; grafico(); };
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.dataset.pagar) { foco = null; pagar(b.dataset.pagar); } else if (b?.dataset.receber) receber(b.dataset.receber); });
+document.addEventListener('change', (e) => { const d = DIVIDAS.find((x) => x.id === e.target.dataset.divida); if (d && e.target.value >= HOJE && e.target.value <= FIM) { d.dia = e.target.value; desenhar(); } });
+const simular = () => { const v = Math.round(Number($('#eseValor').value.replace(/[^\d,]/g, '').replace(',', '.')) * 100), modo = $('#eseModo').value; simulado = v > 0 ? { nome: 'E se', cents: v, modo: modo === '1v' ? 'à vista' : 'cartão', vezes: parseInt(modo, 10) } : null; desenhar(); };
+$('#eseValor').oninput = simular; $('#eseModo').onchange = simular;
+$('#eseLimpa').onclick = () => { $('#eseValor').value = ''; simular(); };
+$('#ese').onsubmit = (e) => e.preventDefault();
+$('#form').onsubmit = (e) => { e.preventDefault(); if (lancarFrase($('#frase').value)) $('#frase').value = ''; else avisar('Escreva o valor e o que foi, como 45,90 feira'); };
+addEventListener('resize', grafico);
+moldura('b'); desenhar();
+</script>
+</body>
+</html>

@@ -40,29 +40,31 @@ export function embaralhar(el: HTMLElement | null, final: string, duracao = 380,
   quadros.set(el, requestAnimationFrame(passo));
 }
 
+export function decifrar(el: HTMLElement, final: string, duracao: number): void {
+  if (REDUZ) {
+    el.textContent = final;
+    return;
+  }
+  const quadro = quadros.get(el);
+  if (quadro !== undefined) cancelAnimationFrame(quadro);
+  const inicio = performance.now();
+  const passo = (agora: number) => {
+    const p = Math.min(1, Math.max(0, (agora - inicio) / duracao));
+    const fixos = Math.floor(final.length * (1 - (1 - p) ** 4));
+    el.textContent = final.slice(0, fixos) + [...final.slice(fixos)].map((c) => (c === " " ? " " : glifo())).join("");
+    if (p < 1) quadros.set(el, requestAnimationFrame(passo));
+    else {
+      el.textContent = final;
+      quadros.delete(el);
+    }
+  };
+  quadros.set(el, requestAnimationFrame(passo));
+}
+
 export function useEmbaralhar(ref: RefObject<HTMLElement | null>, texto: string, duracao?: number, forcar?: boolean): void {
   useLayoutEffect(() => {
     embaralhar(ref.current, texto, duracao, forcar);
   }, [ref, texto, duracao, forcar]);
-}
-
-export function useDigitar(ref: RefObject<HTMLElement | null>, texto: string, ms = 10): void {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    if (REDUZ) {
-      el.textContent = texto;
-      return;
-    }
-    let i = 0;
-    el.textContent = "";
-    const temporizador = setInterval(() => {
-      i += 1;
-      el.textContent = texto.slice(0, i);
-      if (i >= texto.length) clearInterval(temporizador);
-    }, ms);
-    return () => clearInterval(temporizador);
-  }, [ref, texto, ms]);
 }
 
 export function useAgora(intervalo: number): number {
@@ -72,26 +74,6 @@ export function useAgora(intervalo: number): number {
     return () => clearInterval(temporizador);
   }, [intervalo]);
   return agora;
-}
-
-export function useContagem(duracao: number): number {
-  const [conta, setConta] = useState(0);
-  useLayoutEffect(() => {
-    if (REDUZ || duracao === 0) {
-      setConta(100);
-      return;
-    }
-    const t0 = performance.now();
-    let quadro = 0;
-    const passo = (agora: number) => {
-      const p = Math.min(1, (agora - t0) / duracao);
-      setConta(Math.round((1 - Math.pow(1 - p, 3)) * 100));
-      if (p < 1) quadro = requestAnimationFrame(passo);
-    };
-    quadro = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(quadro);
-  }, [duracao]);
-  return conta;
 }
 
 export function fotografar(): Map<string, DOMRect> {

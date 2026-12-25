@@ -1,37 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const TOKEN = "token-e2e";
-const PESSOAL = "01a283df-9e00-7000-8000-000000000002";
 
-const habito = (pagina: Page, titulo: string) => pagina.locator(".tarefa.habito", { has: pagina.locator(".titulo-tarefa", { hasText: titulo }) });
-const desfazer = (pagina: Page) => pagina.getByRole("status").getByRole("button", { name: "desfazer" });
+const azulejo = (pagina: Page, titulo: string) => pagina.locator("#tiles .tile", { hasText: titulo });
+const linha = (pagina: Page, titulo: string) => pagina.locator(`[data-habito="${titulo}"]`);
 const aviso = (pagina: Page) => pagina.getByRole("status");
+const desfazer = (pagina: Page) => aviso(pagina).getByRole("button", { name: "desfazer" });
 
-async function entrar(pagina: Page) {
-  await pagina.goto("/");
-  await pagina.getByLabel("Token").fill(TOKEN);
-  await pagina.keyboard.press("Enter");
-  await expect(pagina.getByLabel("Capturar tarefa")).toBeVisible({ timeout: 15_000 });
-  await expect(pagina.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
+async function criar(pagina: Page, titulo: string, opcoes: string[] = []) {
+  await pagina.getByRole("button", { name: "novo hábito" }).click();
+  const janela = pagina.getByRole("dialog", { name: "novo hábito" });
+  await janela.getByLabel("nome do hábito").fill(titulo);
+  for (const o of opcoes) await janela.getByRole("button", { name: o, exact: true }).click();
+  await janela.getByRole("button", { name: "Criar hábito" }).click();
+  await expect(janela).toHaveCount(0);
 }
 
-async function irAHabitos(pagina: Page) {
-  await pagina.locator('.aba-rota[data-rota="corpo"]').click();
-  await expect(pagina.getByLabel("Capturar hábito")).toBeVisible();
-  await expect(pagina.locator(".semana-celula")).toHaveCount(7);
-}
-
-async function capturarHabito(pagina: Page, texto: string) {
-  const entrada = pagina.getByLabel("Capturar hábito");
-  await entrada.fill(texto);
-  await entrada.press("Enter");
-  await expect(entrada).toHaveValue("");
-}
-
-async function abrirFicha(pagina: Page, titulo: string) {
-  await habito(pagina, titulo).locator(".titulo-tarefa").click();
-  await expect(pagina.locator(".ficha-foco")).toBeVisible();
-  await expect(pagina.locator(".foco-titulo")).toHaveText(titulo);
+async function editar(pagina: Page, titulo: string) {
+  await linha(pagina, titulo).getByRole("button", { name: titulo, exact: true }).click();
+  const janela = pagina.getByRole("dialog", { name: "editar hábito" });
+  await expect(janela.getByLabel("nome do hábito")).toHaveValue(titulo);
+  return janela;
 }
 
 let erros: string[] = [];
@@ -42,7 +31,14 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (mensagem) => {
     if (mensagem.type() === "error") erros.push(mensagem.text());
   });
-  await entrar(page);
+  await page.clock.setFixedTime(new Date("2026-12-18T15:00:00-03:00"));
+  await page.goto("/");
+  await page.getByLabel("Token").fill(TOKEN);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".t-inicio")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
+  await page.locator('.aba-rota[data-rota="corpo"]').click();
+  await expect(page.locator(".corpo-agua")).toBeVisible();
 });
 
 test.afterEach(() => {
@@ -50,86 +46,82 @@ test.afterEach(() => {
 });
 
 test("corpo mostra a água e os hábitos, e as vistas ficam só em tarefas", async ({ page }) => {
-  await expect(page.locator(".t-inicio")).toBeVisible();
-  await page.keyboard.press("2");
-  await expect(page.locator("#abas")).toBeVisible();
-  await irAHabitos(page);
   await expect(page.locator("#abas")).toHaveCount(0);
-  await expect(page.locator(".corpo-agua")).toBeVisible();
-  await expect(page.locator(".titulo")).toContainText("hábitos");
-  await expect(page.locator(".semana-celula.is-hoje")).toHaveCount(1);
-  await expect(page.locator(".lista-vazia")).toContainText("nenhum hábito");
+  await expect(page.locator(".corpo-habitos")).toContainText("nenhum hábito ainda");
   await page.locator('.aba-rota[data-rota="tarefas"]').click();
   await expect(page.locator("#abas")).toBeVisible();
-  await expect(page.locator(".semana")).toHaveCount(0);
+  await expect(page.locator(".corpo-habitos")).toHaveCount(0);
 });
 
-test("capturar cria um hábito diário, marcar anima e o desfazer desmarca", async ({ page }) => {
-  await irAHabitos(page);
-  await capturarHabito(page, 'anota "beber água"');
-  const linha = habito(page, "beber água");
-  await expect(linha).toBeVisible();
-  await expect(page.locator('[data-grupo="hoje"] .tarefa.habito', { hasText: "beber água" })).toHaveCount(1);
-  await expect(linha.locator(".ficha", { hasText: "diária" })).toBeVisible();
+test("criar um hábito diário, marcar soma a série e o desfazer desmarca", async ({ page }) => {
+  await criar(page, "beber chá");
   await expect(aviso(page)).toContainText("hábito criado");
-
-  await linha.locator(".caixa").click();
-  await expect(linha).toHaveClass(/is-feita/);
-  await expect(aviso(page)).toContainText("feito · série de 1");
-  await expect(page.locator(".semana-celula.is-hoje .q")).toHaveText("01/01");
+  const t = azulejo(page, "beber chá");
+  await expect(t).toContainText("diária");
+  await t.getByRole("button").click();
+  await expect(t).toHaveClass(/\bfeito\b/);
+  await expect(t.locator(".serie")).toHaveText("1");
+  await expect(page.locator("#habConta")).toHaveText("1/1");
   await desfazer(page).click();
-  await expect(linha).not.toHaveClass(/is-feita/);
-
+  await expect(t).not.toHaveClass(/\bfeito\b/);
   await page.reload();
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
-  await expect(linha).toBeVisible();
-  await expect(linha).not.toHaveClass(/is-feita/);
+  await expect(t).toBeVisible();
+  await expect(t).not.toHaveClass(/\bfeito\b/);
+});
+
+test("marcar um dia passado pela semana aumenta a série e fica salvo", async ({ page }) => {
+  await criar(page, "caminhar");
+  await azulejo(page, "caminhar").getByRole("button").click();
+  const ontem = linha(page, "caminhar").locator('[data-dia="2026-12-17"]');
+  await ontem.click();
+  await expect(ontem).toHaveAttribute("aria-pressed", "true");
+  await expect(azulejo(page, "caminhar").locator(".serie")).toHaveText("2");
+  await page.reload();
+  await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
+  await expect(ontem).toHaveAttribute("aria-pressed", "true");
 });
 
 test("marcar um hábito por intervalo não o tira do dia", async ({ page }) => {
-  await irAHabitos(page);
-  await capturarHabito(page, "estudar swift");
-  await abrirFicha(page, "estudar swift");
-  await page.getByLabel("A cada quantos dias").fill("2");
-  await expect(aviso(page)).toContainText("a cada 2 dias");
-  await expect(habito(page, "estudar swift").locator(".ficha", { hasText: "a cada 2 dias" })).toBeVisible();
-  await habito(page, "estudar swift").locator(".caixa").click();
-  await expect(habito(page, "estudar swift")).toHaveClass(/is-feita/);
-  await expect(page.locator('[data-grupo="hoje"] .tarefa.habito', { hasText: "estudar swift" })).toHaveCount(1);
-  await expect(habito(page, "estudar swift")).not.toHaveClass(/fora-do-dia/);
+  await page.getByRole("button", { name: "novo hábito" }).click();
+  const janela = page.getByRole("dialog", { name: "novo hábito" });
+  await janela.getByLabel("nome do hábito").fill("estudar swift");
+  await janela.getByRole("button", { name: "de tempo em tempo" }).click();
+  await janela.getByLabel("A cada quantos dias").fill("2");
+  await janela.getByRole("button", { name: "Criar hábito" }).click();
+  const t = azulejo(page, "estudar swift");
+  await expect(t).toContainText("a cada 2 dias");
+  await t.getByRole("button").click();
+  await expect(t).toHaveClass(/\bfeito\b/);
 });
 
-test("a ficha muda a frequência e a área, com desfazer", async ({ page }) => {
-  await irAHabitos(page);
-  await capturarHabito(page, "lavar roupa");
-  await abrirFicha(page, "lavar roupa");
-  await page.locator('.painel [data-hfreq][data-tipo="semanal"][data-dia="3"]').click();
-  await expect(aviso(page)).toContainText("repete qua");
-  await expect(habito(page, "lavar roupa")).toHaveClass(/fora-do-dia/);
-  await expect(page.locator('[data-grupo="fora"] .tarefa.habito', { hasText: "lavar roupa" })).toHaveCount(1);
+test("mudar os dias da semana tira do dia, e o desfazer devolve", async ({ page }) => {
+  await criar(page, "lavar roupa");
+  const janela = await editar(page, "lavar roupa");
+  await janela.getByRole("button", { name: "dias da semana" }).click();
+  for (const d of ["seg", "sex"]) await janela.getByRole("button", { name: d, exact: true }).click();
+  await janela.getByRole("button", { name: "Pessoal" }).click();
+  await janela.getByRole("button", { name: "Salvar" }).click();
+  await expect(azulejo(page, "lavar roupa")).toHaveCount(0);
+  await expect(linha(page, "lavar roupa")).toBeVisible();
+  const outra = await editar(page, "lavar roupa");
+  await expect(outra.getByRole("button", { name: "Pessoal" })).toHaveAttribute("aria-pressed", "true");
+  await expect(outra.getByRole("button", { name: "qua", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await desfazer(page).click();
-  await expect(habito(page, "lavar roupa")).not.toHaveClass(/fora-do-dia/);
-
-  await habito(page, "lavar roupa").locator(".titulo-tarefa").click();
-  await page.locator(`.painel [data-harea][data-destino="${PESSOAL}"]`).click();
-  await expect(aviso(page)).toContainText("movido para");
-  await expect(page.locator(`.painel [data-harea][data-destino="${PESSOAL}"].is-on`)).toHaveCount(1);
-  await expect(habito(page, "lavar roupa").locator(".ficha", { hasText: "pe" })).toBeVisible();
+  await expect(azulejo(page, "lavar roupa")).toBeVisible();
 });
 
-test("excluir pela ficha, desfazer recria, e os atalhos valem para hábitos", async ({ page }) => {
-  await irAHabitos(page);
-  await capturarHabito(page, "medicar o gato");
-  await abrirFicha(page, "medicar o gato");
-  await page.locator(".painel [data-excluir]").click();
-  await expect(habito(page, "medicar o gato")).toHaveCount(0);
-  await expect(aviso(page)).toContainText("hábito excluído");
+test("arquivar, reabrir, excluir e desfazer", async ({ page }) => {
+  await criar(page, "medicar o gato");
+  await (await editar(page, "medicar o gato")).getByRole("button", { name: "arquivar" }).click();
+  await expect(azulejo(page, "medicar o gato")).toHaveCount(0);
+  await expect(linha(page, "medicar o gato")).toContainText("arquivado");
+  await (await editar(page, "medicar o gato")).getByRole("button", { name: "reabrir" }).click();
+  await expect(azulejo(page, "medicar o gato")).toBeVisible();
+  await (await editar(page, "medicar o gato")).getByRole("button", { name: "excluir" }).click();
+  await expect(linha(page, "medicar o gato")).toHaveCount(0);
+  await expect(aviso(page)).toContainText("excluído");
   await desfazer(page).click();
-  await expect(habito(page, "medicar o gato")).toBeVisible();
-
-  await page.keyboard.press("Enter");
-  await expect(habito(page, "medicar o gato")).toHaveClass(/is-feita/);
-  await habito(page, "medicar o gato").locator(".titulo-tarefa").click();
-  await page.keyboard.press("Backspace");
-  await expect(habito(page, "medicar o gato")).toHaveCount(0);
+  await expect(azulejo(page, "medicar o gato")).toBeVisible();
 });

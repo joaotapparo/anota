@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Registro } from "@anota/shared";
-import { goles, litros, metaMl, META_PADRAO_ML, porHora, registrosDoDia, serieDeAgua, totalMl } from "./aguaVista";
+import { goles, litros, metaMl, META_PADRAO_ML, registrosDoDia, serieDeAgua, totalMl } from "./aguaVista";
 
 let n = 0;
 function registro(day: string, value: number, recorded_at: string | null, extra: Partial<Registro> = {}): Registro {
@@ -36,10 +36,9 @@ describe("água", () => {
     expect(metaMl([{ id: "x", kind: "agua", goal: 3000, created_at: "", updated_at: "", deleted_at: null }])).toBe(3000);
   });
 
-  it("converte a hora para o fuso local e soma por hora", () => {
+  it("converte a hora para o fuso local", () => {
     const r = [registro("2026-12-20", 250, "2026-12-20T12:30:00.000Z"), registro("2026-12-20", 300, "2026-12-20T12:50:00.000Z")];
     expect(goles(r, -180).map((g) => g.hora)).toEqual(["09:30", "09:50"]);
-    expect(porHora(r, -180)[9]).toBe(550);
   });
 
   it("conta a série de dias com a meta batida", () => {

@@ -18,12 +18,12 @@ async function entrar(page: Page, hora: string): Promise<void> {
   await page.goto("/");
   await page.getByLabel("Token").fill(TOKEN);
   await page.keyboard.press("Enter");
+  await expect(page.locator(".t-inicio")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".t-inicio")).toBeVisible();
 }
 
 const capturar = async (page: Page, texto: string): Promise<void> => {
-  const entrada = page.getByLabel("Capturar tarefa");
+  const entrada = page.getByLabel("Anotar tarefa ou gasto");
   await entrada.fill(texto);
   await entrada.press("Enter");
   await expect(entrada).toHaveValue("");
@@ -56,7 +56,7 @@ test.afterEach(() => {
 test("o plano sugere uma coisa, quebra em 10 minutos, cronometra e conta o pedaço", async ({ page }) => {
   await entrar(page, "18:00");
   await capturar(page, "zz procurar falhas hoje 18h");
-  await page.locator(".agora15").click();
+  await page.locator("[data-agora15]").click();
   const caixa = page.locator("dialog.lancar");
   await expect(caixa.locator("[data-sugestao]")).toHaveText("zz procurar falhas");
   await foto(page, "50-e-agora");
@@ -65,8 +65,11 @@ test("o plano sugere uma coisa, quebra em 10 minutos, cronometra e conta o peda�
   await caixa.getByRole("button", { name: "usar este passo" }).click();
   await expect(caixa.locator(".plano15-passo")).toHaveText("ler as regras");
   await caixa.getByRole("button", { name: "começar" }).click();
-  await expect(caixa.locator("[data-tempo]")).toHaveText("10:00");
+  await expect(caixa).toHaveCount(0);
+  await expect(page.locator("#hHora")).toHaveText("10:00");
   await page.clock.setFixedTime(em("18:04"));
+  await expect(page.locator("#hHora")).toHaveText("06:00");
+  await page.locator("[data-agora15]").click();
   await expect(caixa.locator("[data-tempo]")).toHaveText("06:00");
   await foto(page, "51-cronometro");
   await caixa.getByRole("button", { name: "terminei este passo" }).click();
@@ -84,8 +87,8 @@ test("adiar em três dias pede uma saída, e a compra decidida vai para a lista 
       await page.reload();
       await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
     }
-    await expect(page.locator(".agora15")).toContainText("comprar um tênis");
-    await page.locator(".agora15").click();
+    await page.locator("[data-agora15]").click();
+    await expect(caixa.locator("[data-sugestao]")).toHaveText("comprar um tênis");
     await caixa.getByRole("button", { name: "não agora" }).click();
     await expect(caixa.locator(".plano15-aviso")).toContainText(i === 2 ? "adiada 3 vezes" : "fica para depois");
   }
@@ -98,13 +101,13 @@ test("adiar em três dias pede uma saída, e a compra decidida vai para a lista 
   await page.keyboard.press("Escape");
   await page.keyboard.press("2");
   await page.locator('[data-vista="compras"]').click();
-  await expect(page.getByText("até R$ 250")).toBeVisible();
+  await expect(page.locator("#comLista").getByText("até R$ 250")).toBeVisible();
 });
 
 test("aceitar o plano, trocar e fechar o dia", async ({ page }) => {
   await entrar(page, "19:00");
   for (const t of ["zz regar as plantas hoje", "zz ligar para a oficina hoje", "zz separar documentos hoje", "zz limpar a mesa hoje"]) await capturar(page, t);
-  await page.getByRole("button", { name: "seu dia ↗" }).click();
+  await page.getByRole("button", { name: "seu dia" }).click();
   const caixa = page.locator("dialog.lancar");
   const linhas = caixa.locator(".plano15-lista li");
   await expect(linhas).toHaveCount(3);
@@ -127,7 +130,7 @@ test("aceitar o plano, trocar e fechar o dia", async ({ page }) => {
 test("a ficha grava duração, lugar e tipo", async ({ page }) => {
   await entrar(page, "20:00");
   await capturar(page, "zz revisar o contrato hoje");
-  await page.locator(".p-linha", { hasText: "zz revisar o contrato" }).locator(".p-tt").click();
+  await page.locator(".d-t", { hasText: "zz revisar o contrato" }).locator(".d-tt").click();
   const casa = page.locator('[data-plano-campo="place"]', { hasText: "casa" });
   await casa.click();
   await expect(casa).toHaveAttribute("aria-pressed", "true");

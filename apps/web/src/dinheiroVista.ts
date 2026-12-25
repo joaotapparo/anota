@@ -1,4 +1,4 @@
-import { periodoRecorrente, somarDias, vencimentosEntre, type Ajuste, type Categoria, type Conta, type Lancamento, type Orcamento, type Recorrente, type RegraRecorrente } from "@anota/shared";
+import { fimDoMes, periodoRecorrente, somarDias, vencimentosEntre, type Ajuste, type Categoria, type Conta, type Lancamento, type Orcamento, type ItemCompra, type Previsto, type Recorrente, type RegraRecorrente } from "@anota/shared";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -138,4 +138,109 @@ export function metasPerto(resumo: ResumoDoMes): GastoDaCategoria[] {
 export function vencemAmanha(recorrentes: readonly Recorrente[], lancamentos: readonly Lancamento[], hoje: string): Recorrente[] {
   const amanha = somarDias(hoje, 1);
   return recorrentes.filter((r) => r.kind === "expense" && vencimentosEntre(r, amanha, amanha).some((p) => !lancamentos.some((l) => l.recurring_id === r.id && l.recurring_period === p.periodo)));
+}
+
+export const DIAS_DA_PREVISAO = 36;
+
+export interface DiaFuturo {
+  dia: string;
+  saldo: number;
+  itens: Previsto[];
+}
+
+const soma = (itens: readonly Previsto[]): number => itens.reduce((s, p) => s + valorAssinado(p.recorrente), 0);
+
+export function futuro(saldo: number, recorrentes: readonly Recorrente[], lancamentos: readonly Lancamento[], hoje: string, dias = DIAS_DA_PREVISAO): DiaFuturo[] {
+  const feitos = new Set(lancamentos.flatMap((l) => (l.recurring_id === null ? [] : [`${l.recurring_id}|${l.recurring_period ?? ""}`])));
+  const ate = somarDias(hoje, dias - 1);
+  const porDia = new Map<string, Previsto[]>();
+  for (const p of recorrentes.flatMap((r) => vencimentosEntre(r, r.as_task ? `${hoje.slice(0, 7)}-01` : hoje, ate))) {
+    if (feitos.has(`${p.recorrente.id}|${p.periodo}`)) continue;
+    const dia = p.vencimento < hoje ? hoje : p.vencimento;
+    porDia.set(dia, [...(porDia.get(dia) ?? []), p]);
+  }
+  let corre = saldo;
+  return Array.from({ length: dias }, (_, i) => {
+    const dia = somarDias(hoje, i);
+    const itens = porDia.get(dia) ?? [];
+    corre += soma(itens);
+    return { dia, saldo: corre, itens };
+  });
+}
+
+export interface Livre {
+  valor: number;
+  dia: string;
+  dias: number;
+}
+
+export function livreAte(serie: readonly DiaFuturo[]): Livre {
+  const entrada = serie.findIndex((d, i) => i > 0 && d.itens.some((p) => p.recorrente.kind === "income"));
+  const dias = entrada === -1 ? Math.max(0, serie.length - 1) : entrada;
+  const antes = serie.slice(0, Math.max(1, entrada === -1 ? serie.length : entrada));
+  return { valor: Math.min(...antes.map((d) => d.saldo)), dia: serie[dias]?.dia ?? "", dias };
+}
+
+export const ehGasto = (l: Lancamento): boolean => l.kind === "expense" && l.reimbursable_by === null;
+export const gastoNoDia = (lancamentos: readonly Lancamento[], dia: string): number => lancamentos.reduce((s, l) => s + (l.day === dia && ehGasto(l) ? l.amount_cents : 0), 0);
+
+export interface DiaDoMes {
+  dia: number;
+  data: string;
+  v: number;
+  tipo: "hoje" | "entra" | "vem" | "saiu" | "nada";
+  rot: string;
+  fala: string;
+}
+
+const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+export const emReais = (centavos: number): string => `${centavos < 0 ? "−" : ""}${inteiro.format(Math.round(Math.abs(centavos) / 100))}`;
+
+export function diasDoMes(mes: string, lancamentos: readonly Lancamento[], serie: readonly DiaFuturo[], hoje: string): DiaDoMes[] {
+  const total = Number(fimDoMes(`${mes}-01`).slice(8, 10));
+  return Array.from({ length: total }, (_, i) => {
+    const data = `${mes}-${String(i + 1).padStart(2, "0")}`;
+    const depois = data > hoje;
+    const saiu = depois ? 0 : gastoNoDia(lancamentos, data);
+    const entrou = depois ? 0 : lancamentos.reduce((s, l) => s + (l.day === data && l.kind === "income" ? l.amount_cents : 0), 0);
+    const vem = depois ? soma(serie.find((d) => d.dia === data)?.itens ?? []) : 0;
+    const entra = depois ? vem > 0 : entrou > saiu;
+    const v = depois ? Math.abs(vem) : Math.max(saiu, entrou);
+    const tipo = data === hoje ? "hoje" : v === 0 ? "nada" : entra ? "entra" : depois ? "vem" : "saiu";
+    const verbo = depois ? (entra ? "entra" : "sai") : entra ? "entrou" : "saiu";
+    return { dia: i + 1, data, v, tipo, rot: v === 0 ? "" : `${entra ? "+" : "−"}${emReais(v)}`, fala: `${rotuloDoDia(data, hoje)} · ${v === 0 ? (depois ? "nada marcado" : "nada gasto") : `${verbo} ${reais(v)}`}` };
+  });
+}
+
+export function gastosPorMes(lancamentos: readonly Lancamento[], mes: string, quantos = 6): { mes: string; v: number }[] {
+  return Array.from({ length: quantos }, (_, i) => {
+    const m = mudarMes(mes, i - quantos + 1);
+    return { mes: m, v: lancamentos.reduce((s, l) => s + (l.day.startsWith(m) && ehGasto(l) ? l.amount_cents : 0), 0) };
+  });
+}
+
+export function costuma(itens: readonly ItemCompra[], abertos: readonly ItemCompra[], quantos = 4): ItemCompra[] {
+  const chave = (i: ItemCompra): string => i.title.trim().toLowerCase();
+  const vistos = new Set(abertos.map(chave));
+  return itens
+    .filter((i) => i.closed_at !== null && i.checked_at !== null && i.deleted_at === null)
+    .toSorted((a, b) => (b.closed_at ?? "").localeCompare(a.closed_at ?? "") || a.id.localeCompare(b.id))
+    .filter((i) => {
+      if (vistos.has(chave(i))) return false;
+      vistos.add(chave(i));
+      return true;
+    })
+    .slice(0, quantos);
+}
+
+export function haQuantosDias(dia: string, hoje: string): string {
+  const n = Math.round((Date.parse(hoje) - Date.parse(dia)) / 86_400_000);
+  return n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`;
+}
+
+export const custoMensal = (r: Pick<Recorrente, "frequency" | "amount_cents">): number => (r.frequency === "weekly" ? Math.round((r.amount_cents * 52) / 12) : r.frequency === "yearly" ? Math.round(r.amount_cents / 12) : r.amount_cents);
+
+export function diaNoMes(r: RegraRecorrente, hoje: string): number {
+  if (r.frequency !== "weekly") return Math.min(r.day_of_month ?? 1, Number(fimDoMes(hoje).slice(8)));
+  return Number((periodoRecorrente(r, hoje)?.vencimento ?? hoje).slice(8));
 }

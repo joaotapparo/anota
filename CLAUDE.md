@@ -78,6 +78,15 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Testes de interface: `-anota-contexto <minuto>,<dia útil 0|1>` fixa o horário das regras e `-anota-adiadas <n>` simula adiamentos.
 - Próxima rodada: fatura do cartão da XP, que precisa de um arquivo exportado.
 
+## Web r29 (25/12/2026)
+- Construída na branch `web-r29` a partir de `design/r29/web/`, aprovado pelo usuário, no estilo do `DESIGN.md`. **Não publicada** e sem migração (continua no schema 6). As seções r11, r13 e r14 deste arquivo descrevem o visual anterior do web; as regras de negócio continuam valendo.
+- Telas: `Inicio.tsx`, `Tarefas.tsx` (com `Compras.tsx` e `Ficha.tsx`), `Corpo.tsx` (água e hábitos) e `Dinheiro.tsx` (seções extrato, para onde vai, previsão, a receber e contas fixas, no hash `#dinheiro/<secao>`). `Sprawl.tsx` guarda estado, atalhos e o aviso único. Estilo em `src/estilos/papel.css`.
+- Desenhos em canvas ficam em `src/instrumentos/`, um por arquivo; o React fala com eles por `usePeca` e `usePor` (`pecas.tsx`). Peças comuns de tela também estão em `pecas.tsx`.
+- Mudança que falha volta atrás e mostra "não salvou · sem rede" com "tentar de novo" (`executar(op, true)`); o id de um item novo é criado fora da operação, para a repetição não duplicar.
+- Enter abre a ficha; com ela aberta, conclui. `x` conclui sempre. `/` abre a busca (não há botão). Hábito se cria e edita pela janela, e um dia passado se marca na semana.
+- Fora desta etapa, por pedirem migração: "eu devo", gasto necessário ou cortável, e cartão, fatura e parcelas.
+- A suíte ponta a ponta pode ser dividida: `ANOTA_E2E_PORTA=8801 ANOTA_E2E_PRONTO=1 npx playwright test dinheiro rodada14` usa banco e porta próprios e pula o build. `rodada14` depende de `dinheiro`.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
@@ -120,6 +129,7 @@ Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a p
 - As decisões tomadas na implementação da Fase 1 estão na seção "Decisões da Fase 1" do `PLAN.md`.
 
 ## Regras
+- **Visual:** `DESIGN.md` é obrigatório em toda tela nova ou refatorada. A tela de referência é Dinheiro › Para onde vai.
 - **Regressão:** todo bug recebe primeiro um teste que falha, depois a correção; o teste fica. Commit no formato `fix: … (regressão)`.
 - **Segredos:** `.env*`, `.dev.vars` e `.wrangler/` ficam fora do git. O token só existe em `wrangler secret` e no Keychain do iPhone.
 - Repo público: nenhum dado pessoal nos fixtures de teste.

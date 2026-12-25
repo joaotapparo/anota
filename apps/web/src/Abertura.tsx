@@ -1,108 +1,86 @@
-import { useEffect, useRef, useState } from "react";
-import { REDUZ } from "./efeitos";
-import { matrizDeEstrela } from "./estrela";
+import { useEffect, useRef, type RefObject } from "react";
+import { abertura } from "./instrumentos/abertura";
+import type { Barra } from "./instrumentos/barra";
+import { useAtual } from "./pecas";
+
+export interface Chamada {
+  nome: string;
+  valor: string;
+  nota: string;
+  atencao?: boolean;
+}
+
+export interface TextosDaAbertura {
+  dia: string;
+  saudacao: string;
+  total: number;
+  chamadas: Chamada[];
+}
 
 interface AberturaProps {
-  linhas: string[] | null;
-  erro?: string;
+  textos: TextosDaAbertura | null;
+  marca: RefObject<Barra | null>;
+  erro: string | undefined;
   aoTentar: () => void;
   aoSair: () => void;
   aoTerminar: () => void;
 }
 
-function estatica(canvas: HTMLCanvasElement): () => void {
-  const g = canvas.getContext("2d");
-  if (g === null) return () => undefined;
-  let vivo = true;
-  const desenhar = () => {
-    if (!vivo) return;
-    const w = Math.max(1, Math.ceil(canvas.clientWidth / 3));
-    const h = Math.max(1, Math.ceil(canvas.clientHeight / 3));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    const img = g.createImageData(w, h);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255;
-      img.data[i] = v;
-      img.data[i + 1] = v;
-      img.data[i + 2] = v;
-      img.data[i + 3] = 140;
-    }
-    g.putImageData(img, 0, 0);
-    if (!REDUZ) requestAnimationFrame(desenhar);
-  };
-  desenhar();
-  return () => {
-    vivo = false;
-  };
-}
-
-export function Abertura({ linhas, erro, aoTentar, aoSair, aoTerminar }: AberturaProps) {
-  const ruido = useRef<HTMLCanvasElement>(null);
-  const estrela = useRef<HTMLCanvasElement>(null);
-  const [mostradas, setMostradas] = useState(0);
-  const [saindo, setSaindo] = useState(false);
-  const terminar = useRef(aoTerminar);
-  terminar.current = aoTerminar;
+export function Abertura({ textos, marca, erro, aoTentar, aoSair, aoTerminar }: AberturaProps) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const terminar = useAtual(aoTerminar);
+  const pronta = textos !== null;
+  const total = useAtual(textos?.total ?? 0);
 
   useEffect(() => {
-    const paradas: (() => void)[] = [];
-    if (ruido.current !== null) paradas.push(estatica(ruido.current));
-    if (estrela.current !== null) paradas.push(matrizDeEstrela(estrela.current));
-    return () => paradas.forEach((p) => p());
-  }, []);
-
-  useEffect(() => {
-    if (linhas === null) return;
-    if (mostradas < linhas.length) {
-      const t = window.setTimeout(() => setMostradas((n) => n + 1), REDUZ ? 0 : 120 + Math.random() * 90);
-      return () => window.clearTimeout(t);
-    }
-    const t = window.setTimeout(() => setSaindo(true), REDUZ ? 0 : 260);
-    return () => window.clearTimeout(t);
-  }, [linhas, mostradas]);
-
-  useEffect(() => {
-    if (!saindo) return;
-    const t = window.setTimeout(() => terminar.current(), REDUZ ? 0 : 650);
-    return () => window.clearTimeout(t);
-  }, [saindo]);
-
-  const total = linhas?.length ?? 1;
-  const pct = linhas === null ? Math.min(40, mostradas) : Math.round((mostradas / total) * 100);
+    if (!pronta || raiz.current === null) return;
+    const fim = new AbortController();
+    abertura(raiz.current, fim.signal, { total: total.current, barra: () => marca.current, aoPartir: () => undefined, aoChegar: () => terminar.current() });
+    return () => fim.abort();
+  }, [pronta, marca, terminar, total]);
 
   return (
-    <div className={`boot${saindo ? " desliga" : ""}`} role="progressbar" aria-valuenow={pct} aria-label="Abrindo o Anota">
-      <div className="tela-boot">
-        <canvas className="boot-ruido" ref={ruido} />
-        <div className="boot-marca">
-          <canvas className="boot-estrela" ref={estrela} />
-          <strong>ANOTA</strong>
-          <em>sintonizando o canal do dia</em>
-        </div>
-        <pre className="boot-log">
-          {(linhas ?? []).slice(0, mostradas).map((l, i) => (
-            <span key={i}>{`${l}\n`}</span>
-          ))}
-        </pre>
-        <span className="boot-pct">{`${String(pct).padStart(3, "0")}%`}</span>
-        <div className="boot-barra">
-          <i style={{ width: `${pct}%` }} />
-        </div>
-        {erro !== undefined && (
-          <div className="boot-erro" role="alert">
-            <p>{erro}</p>
-            <button type="button" className="btn-r claro" onClick={aoTentar}>
-              tentar de novo
-            </button>
-            <button type="button" className="btn-r" onClick={aoSair}>
-              trocar token
-            </button>
+    <div className="boot abre27" ref={raiz} role="progressbar" aria-label="Abrindo o Anota">
+      <i className="fundo27" />
+      <canvas aria-hidden="true" />
+      {textos !== null ? (
+        <>
+          <p className="mono dia27">{textos.dia}</p>
+          <div className="num27">
+            <b>0</b>
+            <span className="mono">
+              {textos.total === 1 ? "coisa" : "coisas"}
+              <br />
+              hoje
+            </span>
           </div>
-        )}
-      </div>
+          <p className="oi27">{textos.saudacao}</p>
+          {textos.chamadas.map((c) => (
+            <div key={c.nome} className="cham27">
+              <span className="mono">{c.nome}</span>
+              <b>{c.valor}</b>
+              <em className={c.atencao === true ? "atencao" : ""}>{c.nota}</em>
+            </div>
+          ))}
+          <span className="mono pula27">toque para pular</span>
+        </>
+      ) : (
+        erro !== undefined && (
+          <div className="boot-erro" role="alert">
+            <h2>{erro}</h2>
+            <p>Seus dados continuam guardados no servidor.</p>
+            <div>
+              <button type="button" className="pilula" onClick={aoTentar}>
+                <span className="pilula-ic">↻</span>
+                <span>Tentar de novo</span>
+              </button>
+              <button type="button" className="link29" onClick={aoSair}>
+                trocar token
+              </button>
+            </div>
+          </div>
+        )
+      )}
     </div>
   );
 }

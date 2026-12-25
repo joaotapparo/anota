@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Doto:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<link rel="stylesheet" href="app.css">
+<title>Anota · R17 · Vida, Tarefas e Dinheiro</title>
+</head>
+<body>
+<div class="app">
+  <header class="topo"><nav class="nav" id="nav" aria-label="Principal"></nav><form class="anotar" id="anotar"><input id="anota" aria-label="Anotar qualquer coisa" placeholder="Anote qualquer coisa: dentista sexta 15h, ou 45,90 feira" autocomplete="off"><kbd>n</kbd><div class="leitura" id="leitura" hidden></div></form><div class="icones"><button class="icone" aria-label="Buscar" data-acao="busca"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg></button><button class="icone" aria-label="Configurações" data-aba="ajustes"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></button></div></header>
+  <div class="tela t-vida" data-tela="vida"><main class="vida"><section class="dia cartao" id="dia"></section><section class="cal cartao"><div class="cal-cab"><div class="mes"><span id="mesVida"></span><button aria-label="Mês anterior" data-mes="-1">‹</button><button aria-label="Próximo mês" data-mes="1">›</button></div><button class="camada" data-camada="tarefas">Tarefas</button><button class="camada" data-camada="contas">Dinheiro</button><div class="seg" role="group" aria-label="Ver como"><button data-vista="mes">Mês</button><button data-vista="proximos">Próximos dias</button></div></div><div class="sem" id="semana"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div><div class="grade" id="grade"></div><div class="proximos" id="proximos" hidden></div></section></main></div>
+  <div class="tela t-tarefas" data-tela="tarefas" hidden><main class="tar"><nav class="vistas cartao" id="vistas" aria-label="Listas"></nav><section class="lista cartao" id="listaT"></section><aside class="ficha cartao" id="fichaT" hidden></aside></main></div>
+  <div class="tela t-ajustes" data-tela="ajustes" id="ajustes" hidden></div>
+  <div class="sub" id="sub" hidden><div class="abas" id="abas" role="navigation" aria-label="Dinheiro"></div><div class="acoes"><button class="bt" data-acao="importar">Importar fatura</button><button class="bt" data-acao="saldo">Ajustar saldo</button></div></div>
+  <div class="tela t-gastos" data-tela="gastos" hidden><main class="gas"><section class="g-visor" id="gResumo"></section><div class="g-cols"><section class="cartao"><div class="cab"><h2>Com o que mais gasto</h2><div class="seg" role="group" aria-label="Agrupar por"><button data-modo="categoria">categoria</button><button data-modo="lugar">lugar</button></div></div><ul class="rank" id="gRank"></ul><p class="nota">O risco marca a sua média dos últimos cinco meses.</p></section><section class="cartao" id="gCortar"></section><section class="cartao" id="gGuardar"></section></div></main></div>
+  <div class="tela t-lancamentos" data-tela="lancamentos">
+  <main class="livro">
+    <aside class="lado cartao" id="lado"></aside>
+    <section class="folha cartao">
+      <div class="barra"><div class="mes"><button aria-label="Mês anterior" data-mes="-1">‹</button><span id="mesLivro"></span><button aria-label="Próximo mês" data-mes="1">›</button></div><span class="entrada"></span><input class="campo busca" id="busca" type="search" aria-label="Buscar no mês" placeholder="Buscar"></div>
+      <div class="rol"><table><thead><tr><th><input type="checkbox" id="todas" aria-label="Selecionar todas"></th><th>Dia</th><th>Descrição</th><th>Categoria</th><th>Pago com</th><th>Valor</th></tr></thead><tbody id="linhas"></tbody></table></div>
+      <footer id="pe"></footer>
+    </section>
+    <aside class="ficha cartao" id="fichaL" hidden></aside>
+  </main>
+  </div>
+  <div class="tela t-previsao" data-tela="previsao" hidden>
+  <section class="visor">
+    <div class="frase">
+      <div class="livre"><span id="livreNome"></span><strong id="livre"></strong><small id="ate"></small></div>
+      <p class="conta" id="conta"></p>
+      <form class="ese" id="ese"><label for="eseValor">E se eu gastar</label><input class="campo" id="eseValor" inputmode="decimal" placeholder="R$ 300" autocomplete="off"><select class="campo" id="eseModo" aria-label="Como pagar"><option value="1v">à vista</option><option value="1">1× no cartão</option><option value="3">3× no cartão</option><option value="6">6× no cartão</option><option value="10">10× no cartão</option></select><button class="bt" type="button" id="eseLimpa" hidden>Tirar</button></form>
+    </div>
+    <div class="grafico" id="grafico"><svg role="img" aria-label="Saldo previsto da conta até o fim de fevereiro"></svg><div class="dica" id="dica" hidden></div></div>
+  </section>
+  <main class="colunas"><section class="col cartao"><div class="cab"><h2>O que vem</h2><span>até o fim de fevereiro</span></div><ul id="vem"></ul></section><section class="col cartao"><div class="cab"><h2>Mês a mês</h2></div><div class="rolax"><table><thead><tr><th></th><th>Entra</th><th>Contas</th><th>Cartão</th><th>Dívidas</th><th>Fica no fim</th></tr></thead><tbody id="meses"></tbody></table></div></section></main>
+  </div>
+  <div class="tela t-compromissos" data-tela="compromissos" hidden>
+  <main class="tres"><section class="bloco cartao fat" id="fatura"></section><div class="pilha"><section class="bloco cartao"><div id="devo"></div><form class="nova" id="novaDivida"><input class="campo" id="fraseDivida" aria-label="Nova dívida" placeholder="200 devolver ao Beto" autocomplete="off"><button class="bt forte">Anotar</button></form></section><section class="bloco cartao" id="devem"></section></div><section class="bloco cartao" id="fixas"></section></main>
+  </div>
+</div>
+<div class="entrar" id="entrar" hidden><form id="fEntrar"><h1>Anota</h1><p class="leve">Cole o seu token para entrar neste computador.</p><input class="campo" id="token" type="password" aria-label="Token" placeholder="token" autocomplete="off"><button class="bt forte">Entrar</button></form></div>
+<script src="comum.js"></script>
+<script src="app.js"></script>
+<script src="gastos.js"></script>
+<script src="vida.js"></script>
+<script src="resto.js"></script>
+<script>abrirAba(location.hash.slice(1));</script>
+</body>
+</html>

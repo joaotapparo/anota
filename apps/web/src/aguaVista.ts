@@ -29,12 +29,6 @@ export function goles(registros: readonly Registro[], offset: number): Gole[] {
   });
 }
 
-export function porHora(registros: readonly Registro[], offset: number): number[] {
-  const horas = Array.from({ length: 24 }, () => 0);
-  for (const g of goles(registros, offset)) horas[Math.floor(g.minuto / 60)] = (horas[Math.floor(g.minuto / 60)] ?? 0) + g.ml;
-  return horas;
-}
-
 export function serieDeAgua(registros: readonly Registro[], hoje: string, meta: number): number {
   const totais = new Map<string, number>();
   for (const r of registros) if (r.kind === "agua" && r.deleted_at === null) totais.set(r.day, (totais.get(r.day) ?? 0) + (r.value ?? 0));

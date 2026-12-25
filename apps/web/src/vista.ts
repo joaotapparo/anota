@@ -1,6 +1,6 @@
-import { doIso, inicioDoDiaLocal, MS_DIA, partesLocais, type Tarefa } from "@anota/shared";
+import { doIso, MS_DIA, partesLocais, type Tarefa } from "@anota/shared";
 
-export type Vista = "hoje" | "inbox" | { tipo: "area" | "project"; id: string };
+export type Vista = "hoje" | "proximos" | "inbox" | "todas" | { tipo: "area" | "project"; id: string };
 
 export interface Dia {
   inicio: number;
@@ -28,26 +28,13 @@ export interface TarefaVista {
 export type Grupo = [nome: string, ts: TarefaVista[], tipo: "" | "atrasadas" | "feitas"];
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const DIAS_LONGOS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 export const dois = (n: number): string => String(n).padStart(2, "0");
 
-export function diaDe(agora: number, offset: number): Dia {
-  const inicio = inicioDoDiaLocal(agora, offset);
-  return { inicio, fim: inicio + MS_DIA, offset };
-}
-
 export function idVista(vista: Vista): string {
   return typeof vista === "string" ? vista : `${vista.tipo}:${vista.id}`;
-}
-
-export function vistaDe(valor: string): Vista | null {
-  if (valor === "hoje" || valor === "inbox") return valor;
-  const separador = valor.indexOf(":");
-  if (separador === -1) return null;
-  const tipo = valor.slice(0, separador);
-  const id = valor.slice(separador + 1);
-  return (tipo === "area" || tipo === "project") && id !== "" ? { tipo, id } : null;
 }
 
 export function codigoArea(nome: string): string {
@@ -159,11 +146,25 @@ export function concluidaHoje(t: TarefaVista, dia: Dia): boolean {
 export function conjunto(vista: Vista, ts: TarefaVista[]): TarefaVista[] {
   if (vista === "inbox") return ts.filter((t) => t.inbox);
   if (vista === "hoje") return ts.filter((t) => t.classe === "atrasada" || t.classe === "hoje" || t.tarefa.pinned);
+  if (vista === "proximos") return ts.filter((t) => !t.feita && t.classe === "agendada").toSorted((a, b) => (a.tarefa.due_at ?? "").localeCompare(b.tarefa.due_at ?? ""));
+  if (vista === "todas") return ts.filter((t) => !t.inbox);
   if (vista.tipo === "area") return ts.filter((t) => t.area === vista.id);
   return ts.filter((t) => t.projeto === vista.id);
 }
 
-export function grupos(vista: Vista, ts: TarefaVista[]): Grupo[] {
+function porChave(ts: TarefaVista[], chave: (t: TarefaVista) => string): Grupo[] {
+  const mapa = new Map<string, TarefaVista[]>();
+  for (const t of ts) mapa.set(chave(t), [...(mapa.get(chave(t)) ?? []), t]);
+  return [...mapa].map(([nome, lista]) => [nome, lista, ""]);
+}
+
+export function grupos(vista: Vista, ts: TarefaVista[], nomeDaArea: (id: string) => string = (id) => id): Grupo[] {
+  if (vista === "proximos") return porChave(ts, (t) => (t.quando ?? "sem data").split(" · ")[0] ?? "");
+  if (vista === "todas") {
+    const saida = porChave(ts.filter((t) => !t.feita), (t) => (t.area === null ? "sem área" : nomeDaArea(t.area).toLowerCase())).toSorted((a, b) => a[0].localeCompare(b[0]));
+    const prontas = ts.filter((t) => t.feita);
+    return prontas.length > 0 ? [...saida, ["concluídas", prontas, "feitas"]] : saida;
+  }
   const abertas = ts.filter((t) => !t.feita);
   const feitas = ts.filter((t) => t.feita);
   if (vista === "inbox") {
@@ -185,16 +186,6 @@ export function grupos(vista: Vista, ts: TarefaVista[]): Grupo[] {
   }
   if (feitas.length > 0) saida.push(["concluídas", feitas, "feitas"]);
   return saida;
-}
-
-export function infoVista(vista: Vista, visiveis: TarefaVista[], contexto: { nome: string; tipo: string; saudacao: string; data: string }): [string, string] {
-  const n = visiveis.filter((t) => !t.feita).length;
-  if (vista === "hoje") {
-    const atrasadas = visiveis.filter((t) => !t.feita && t.classe === "atrasada").length;
-    return ["hoje", `${contexto.saudacao} · ${contexto.data} · ${dois(n)} abertas${atrasadas ? ` · ${dois(atrasadas)} atrasadas` : ""}`];
-  }
-  if (vista === "inbox") return ["inbox", `sem área · ${dois(n)} itens · clique num código para triar`];
-  return [contexto.nome, `${contexto.tipo} · ${dois(n)} abertas`];
 }
 
 export interface DestinoCaptura {

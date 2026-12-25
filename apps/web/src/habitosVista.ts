@@ -1,6 +1,4 @@
-import { cabeNoDia, diaSemana, lerFrequencia, rotuloFrequencia, serieDe, somarDias, textoFrequencia, DIAS_CURTOS, DIAS_LONGOS, type FrequenciaHabito, type Habito } from "@anota/shared";
-
-export type Modulo = "tarefas" | "habitos";
+import { cabeNoDia, lerFrequencia, rotuloFrequencia, serieDe, textoFrequencia, type FrequenciaHabito, type Habito } from "@anota/shared";
 
 export interface HabitoVista {
   habito: Habito;
@@ -9,18 +7,6 @@ export interface HabitoVista {
   feita: boolean;
   cabe: boolean;
   serie: number;
-}
-
-export type GrupoHabito = [nome: string, vistas: HabitoVista[], tipo: "hoje" | "fora" | "arquivados"];
-
-export interface CelulaSemana {
-  desloc: number;
-  dia: string;
-  nome: string;
-  numero: number;
-  feitos: number;
-  devidos: number;
-  futuro: boolean;
 }
 
 type ChecksDe = (id: string) => readonly string[];
@@ -46,40 +32,12 @@ export function vistasDeHabitos(habitos: readonly Habito[], dia: string, checksD
     .toSorted((a, b) => Number(b.cabe) - Number(a.cabe));
 }
 
-export const nomeDoDia = (dia: string): string => `${DIAS_LONGOS[diaSemana(dia)] ?? ""} ${dia.slice(8)}.${dia.slice(5, 7)}`;
+export const HORA_DO_RISCO = 1080;
 
-export function gruposDeHabitos(vistas: readonly HabitoVista[], dia: string, hoje: string): GrupoHabito[] {
-  const ativos = vistas.filter((v) => !v.habito.archived);
-  const grupos: GrupoHabito[] = [
-    [dia === hoje ? "de hoje" : nomeDoDia(dia), ativos.filter((v) => v.cabe), "hoje"],
-    ["fora do dia", ativos.filter((v) => !v.cabe), "fora"],
-    ["arquivados", vistas.filter((v) => v.habito.archived), "arquivados"],
-  ];
-  return grupos.filter((g) => g[1].length > 0);
+export function emRisco(vistas: readonly HabitoVista[], agoraMin: number): HabitoVista | null {
+  if (agoraMin < HORA_DO_RISCO) return null;
+  return vistas.filter((v) => v.cabe && !v.feita && v.serie > 0).toSorted((a, b) => b.serie - a.serie)[0] ?? null;
 }
-
-export function semanaDeHabitos(habitos: readonly Habito[], hoje: string, checksDe: ChecksDe = () => SEM): CelulaSemana[] {
-  const ativos = habitos.filter((h) => !h.archived).map((h) => ({ id: h.id, f: lerFrequencia(h.frequency) }));
-  const segunda = -((diaSemana(hoje) + 6) % 7);
-  return Array.from({ length: 7 }, (_, k) => {
-    const desloc = segunda + k;
-    const dia = somarDias(hoje, desloc);
-    const devidos = ativos.filter((h) => cabeNoDia(h.f, dia, checksDe(h.id)));
-    return {
-      desloc,
-      dia,
-      nome: DIAS_CURTOS[diaSemana(dia)] ?? "",
-      numero: Number(dia.slice(8)),
-      feitos: devidos.filter((h) => checksDe(h.id).includes(dia)).length,
-      devidos: devidos.length,
-      futuro: desloc > 0,
-    };
-  });
-}
-
-export const tituloDeHabitos = (dia: string, hoje: string): string => (dia === hoje ? "hábitos" : nomeDoDia(dia));
-
-export const tituloDeCaptura = (bruto: string): string => bruto.replace(/^(?:anota|>)\s+/i, "").replace(/^["“”']+|["“”']+$/g, "").trim();
 
 export const numeroDoIntervalo = (texto: string): number | null => (/^\d{1,3}$/.test(texto) ? Math.max(2, Math.min(999, Number(texto))) : null);
 

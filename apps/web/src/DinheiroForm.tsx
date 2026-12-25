@@ -1,8 +1,9 @@
-import { type Categoria, type Conta, type Recorrente } from "@anota/shared";
+import { uuidv7, type Categoria, type Conta, type Recorrente } from "@anota/shared";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { RecorrenteNova } from "./api";
 import { centavosDigitados, comSinal, reais } from "./dinheiroVista";
 import { EntradaMoeda, formatar } from "./Moeda";
+import { Rola } from "./pecas";
 
 type Tipo = Recorrente["kind"];
 type Frequencia = Recorrente["frequency"];
@@ -49,9 +50,11 @@ export function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: stri
       <form autoComplete="off" onSubmit={enviar}>
         <p className="faixa">
           <span>{titulo}</span>
-          <span>esc fecha</span>
+          <button type="button" className="esc29" onClick={aoFechar}>
+            esc fecha
+          </button>
         </p>
-        {children}
+        <div className="j-corpo">{children}</div>
       </form>
     </dialog>
   );
@@ -108,8 +111,8 @@ interface LancarProps {
   contaInicial: string | null;
   recorrente?: Recorrente | null;
   aoFechar: () => void;
-  aoLancar?: (r: Rascunho) => Promise<boolean>;
-  aoSalvarRegra?: (campos: CamposDaRegra) => Promise<boolean>;
+  aoLancar?: (r: Rascunho, id: string) => Promise<boolean>;
+  aoSalvarRegra?: (campos: CamposDaRegra, id: string) => Promise<boolean>;
   aoExcluir?: () => Promise<boolean>;
 }
 
@@ -129,6 +132,7 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
   const [comoTarefa, setComoTarefa] = useState(recorrente?.as_task ?? false);
   const [ocupado, setOcupado] = useState(false);
   const [falta, setFalta] = useState(false);
+  const [id] = useState(uuidv7);
 
   const concluir = async (operacao: Promise<boolean> | undefined): Promise<void> => {
     if (operacao === undefined) return;
@@ -150,24 +154,27 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
       amount_cents: centavos,
       description: descricao.trim() || (categorias.find((c) => c.id === categoria)?.name.toLowerCase() ?? (tipo === "expense" ? "gasto" : "entrada")),
     };
-    if (!regra) void concluir(aoLancar?.({ ...campos, day: dia, reimbursable_by: tipo === "expense" ? devedor : null }));
+    if (!regra) void concluir(aoLancar?.({ ...campos, day: dia, reimbursable_by: tipo === "expense" ? devedor : null }, id));
     else
       void concluir(
-        aoSalvarRegra({
+        aoSalvarRegra(
+          {
           ...campos,
           frequency: frequencia,
           day_of_month: frequencia === "weekly" ? null : diaDoMes,
           day_of_week: frequencia === "weekly" ? diaDaSemana : null,
           month: frequencia === "yearly" ? mes : null,
           as_task: comoTarefa,
-        }),
+          },
+          id,
+        ),
       );
   };
 
   const limitar = (texto: string, max: number): number => Math.min(max, Math.max(1, Number(texto.replace(/\D/g, "")) || 1));
 
   return (
-    <Dialogo titulo={regra ? (recorrente ? "editar recorrente" : "nova recorrente") : "novo lançamento"} aoFechar={aoFechar} aoEnviar={enviar}>
+    <Dialogo titulo={regra ? (recorrente ? "editar conta fixa" : "nova conta fixa") : "novo lançamento"} aoFechar={aoFechar} aoEnviar={enviar}>
       <div className="lancar-tipo13">
         <Chips rotulo="Tipo" opcoes={[["expense", "saída"], ["income", "entrada"]]} valor={tipo} aoEscolher={setTipo} />
         <Chips rotulo="Conta" opcoes={contas.map((c): [string, string] => [c.id, c.name])} valor={conta} aoEscolher={setConta} />
@@ -226,31 +233,32 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
       )}
       <div className="lancar-acoes">
         {aoExcluir !== undefined && (
-          <button type="button" className="btn perigo" disabled={ocupado} onClick={() => void concluir(aoExcluir())}>
+          <button type="button" className="btn claro perigo29" disabled={ocupado} onClick={() => void concluir(aoExcluir())}>
             excluir
           </button>
         )}
-        <button type="button" className="btn" onClick={aoFechar}>
-          esc
+        <button type="button" className="btn claro" onClick={aoFechar}>
+          cancelar
         </button>
-        <button type="submit" className="btn principal" disabled={ocupado}>
-          {regra ? "salvar" : "lançar"} ↗
+        <button type="submit" className="btn" disabled={ocupado}>
+          <Rola>{regra ? "Salvar" : "Lançar"}</Rola>
         </button>
       </div>
     </Dialogo>
   );
 }
 
-export function AjustarSaldo({ contas, saldos, contaInicial, aoFechar, aoGravar }: { contas: Conta[]; saldos: Map<string, number>; contaInicial: string | null; aoFechar: () => void; aoGravar: (conta: string, real: number) => Promise<boolean> }) {
+export function AjustarSaldo({ contas, saldos, contaInicial, aoFechar, aoGravar }: { contas: Conta[]; saldos: Map<string, number>; contaInicial: string | null; aoFechar: () => void; aoGravar: (conta: string, real: number, id: string) => Promise<boolean> }) {
   const [conta, setConta] = useState(contaInicial ?? contas[0]?.id ?? "");
   const [texto, setTexto] = useState("");
+  const [id] = useState(uuidv7);
   const [ocupado, setOcupado] = useState(false);
   const real = centavosDigitados(texto, true);
   const atual = saldos.get(conta) ?? 0;
   const gravar = async () => {
     if (real === null || ocupado) return;
     setOcupado(true);
-    if (await aoGravar(conta, real)) aoFechar();
+    if (await aoGravar(conta, real, id)) aoFechar();
     else setOcupado(false);
   };
   return (
@@ -274,11 +282,11 @@ export function AjustarSaldo({ contas, saldos, contaInicial, aoFechar, aoGravar 
       </div>
       <p className="mono ajuste-nota">{real === null ? "o anota grava a diferença como ajuste" : real === atual ? "o saldo já confere" : `ajuste de ${comSinal(real - atual)}`}</p>
       <div className="lancar-acoes">
-        <button type="button" className="btn" onClick={aoFechar}>
-          esc
+        <button type="button" className="btn claro" onClick={aoFechar}>
+          cancelar
         </button>
-        <button type="submit" className="btn principal" disabled={ocupado || real === null}>
-          gravar ajuste ↗
+        <button type="submit" className="btn" disabled={ocupado || real === null}>
+          <Rola>Gravar ajuste</Rola>
         </button>
       </div>
     </Dialogo>

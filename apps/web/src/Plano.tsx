@@ -150,8 +150,8 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     const parte = t !== null && (t.detalhe.kind === "session" || t.detalhe.steps.length > 0 || t.detalhe.next_step !== "");
     return (
       <div className="plano15">
-        <h2>{k.titulo}</h2>
-        <p className="plano15-passo">{resta === 0 ? "O tempo acabou. Terminou ou quer mais 5 minutos?" : k.passo === "" ? "Só isto, até o tempo acabar." : k.passo}</p>
+        <h3 className="pl29-tit">{k.titulo}</h3>
+        <p className="pl29-passo plano15-passo">{resta === 0 ? "O tempo acabou. Terminou ou quer mais 5 minutos?" : k.passo === "" ? "Só isto, até o tempo acabar." : k.passo}</p>
         <b className="plano15-tempo" data-tempo>
           {minutosESegundos(resta)}
         </b>
@@ -159,20 +159,20 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
           <i style={{ width: `${(resta / k.total) * 100}%` }} />
         </div>
         <div className="lancar-acoes">
-          <button type="button" className="btn principal" onClick={() => terminar(false)}>
+          <button type="button" className="btn" onClick={() => terminar(false)}>
             {t?.detalhe.kind === "session" ? "terminei a sessão" : parte ? "terminei este passo" : "terminei"}
           </button>
         </div>
         <div className="lancar-acoes">
-          <button type="button" className="btn" onClick={() => aoCronometro({ ...k, fim: Math.max(agora, k.fim) + 300_000, total: Math.max(k.total, resta + 300) })}>
+          <button type="button" className="btn claro" onClick={() => aoCronometro({ ...k, fim: Math.max(agora, k.fim) + 300_000, total: Math.max(k.total, resta + 300) })}>
             +5 min
           </button>
           {parte && (
-            <button type="button" className="btn" onClick={() => terminar(true)}>
+            <button type="button" className="btn claro" onClick={() => terminar(true)}>
               concluir tudo
             </button>
           )}
-          <button type="button" className="btn" onClick={() => aoCronometro(null)}>
+          <button type="button" className="btn claro" onClick={() => aoCronometro(null)}>
             parar
           </button>
         </div>
@@ -185,8 +185,8 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     if (t === null) {
       return (
         <div className="plano15">
-          <h2>{fimDoDia ? "Por hoje chega." : "Nada que caiba agora."}</h2>
-          <p className="plano15-porque">{fimDoDia ? "Feche o dia e vá descansar." : "Aproveite a folga. A próxima aparece depois."}</p>
+          <h3 className="pl29-tit">{fimDoDia ? "Por hoje chega." : "Nada que caiba agora."}</h3>
+          <p className="j-txt plano15-porque">{fimDoDia ? "Feche o dia e vá descansar." : "Aproveite a folga. A próxima aparece depois."}</p>
           {esperando !== undefined && verEspera(esperando)}
         </div>
       );
@@ -196,27 +196,27 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     return (
       <div className="plano15">
         <p className="mono plano15-olho">{`${horaCurta(c.agora)} · livre até ${horaCurta(livreAgora.ate)}`}</p>
-        <h2 data-sugestao>{t.tarefa.title}</h2>
-        {t.chamada !== "" && <p className="plano15-passo">{t.chamada}</p>}
-        <p className="plano15-porque">{`${motivos(t).join(". ")}.`}</p>
+        <h3 className="pl29-tit" data-sugestao>{t.tarefa.title}</h3>
+        {t.chamada !== "" && <p className="pl29-passo plano15-passo">{t.chamada}</p>}
+        <p className="j-txt plano15-porque">{`${motivos(t).join(". ")}.`}</p>
         {!decidir && <Chips rotulo="Duração" opcoes={[[10, "10 min"], [25, "25 min"], [45, "45 min"]]} valor={escolhido} aoEscolher={setMinutos} />}
         <div className="lancar-acoes">
           <button
             type="button"
-            className="btn principal"
+            className="btn"
             onClick={() => (decidir ? setSaida({ id: t.tarefa.id, tipo: "decidir" }) : aoCronometro({ id: t.tarefa.id, titulo: t.tarefa.title, passo: t.chamada, total: escolhido * 60, fim: agora + escolhido * 60_000 }))}
           >
             {decidir ? "decidir agora" : "começar"}
           </button>
         </div>
         <div className="lancar-acoes">
-          <button type="button" className="btn" disabled={ocupado} onClick={() => naoAgora(t)}>
+          <button type="button" className="btn claro" disabled={ocupado} onClick={() => naoAgora(t)}>
             não agora
           </button>
           {t.detalhe.steps.length === 0 ? (
             <button
               type="button"
-              className="btn"
+              className="btn claro"
               onClick={() => {
                 setPasso(t.detalhe.next_step);
                 setSaida({ id: t.tarefa.id, tipo: "quebrar" });
@@ -225,7 +225,7 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
               quebrar
             </button>
           ) : (
-            <button type="button" className="btn" disabled={ocupado} onClick={() => andar(t)}>
+            <button type="button" className="btn claro" disabled={ocupado} onClick={() => andar(t)}>
               já fiz este passo
             </button>
           )}
@@ -250,10 +250,10 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     const abertas = ids.flatMap((id) => achar(id) ?? []);
     return (
       <div className="plano15">
-        <p className="plano15-porque">
+        <p className="j-txt plano15-porque">
           {ids.length === 0 ? (fimDoDia ? "Por hoje chega. Amanhã tem outro plano." : "Nada para encaixar agora.") : abertas.length === 0 ? "Plano cumprido." : `${abertas.length === 1 ? "Uma coisa" : `${abertas.length} coisas`}, ${abertas.reduce((s, t) => s + t.item.minutes, 0)} min no total. O resto espera.`}
         </p>
-        <ol className="plano15-lista">
+        <ol className="pl29-lista plano15-lista">
           {ids.map((id) => {
             const t = achar(id);
             const em = encaixes.find((e) => e.id === id)?.em;
@@ -265,7 +265,7 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
                   {t !== null && <small>{`${motivos(t).slice(0, 2).join(". ")}.`}</small>}
                 </div>
                 {t !== null && (
-                  <button type="button" disabled={ocupado} aria-label={`Trocar ${t.tarefa.title}`} onClick={() => trocar(id)}>
+                  <button type="button" className="p-bt" disabled={ocupado} aria-label={`Trocar ${t.tarefa.title}`} onClick={() => trocar(id)}>
                     trocar
                   </button>
                 )}
@@ -273,9 +273,9 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
             );
           })}
         </ol>
-        <p className="mono ajuste-nota">sua agenda só entra na conta no iPhone</p>
+        <p className="mono pl29-nota">sua agenda só entra na conta no iPhone</p>
         <div className="lancar-acoes">
-          <button type="button" className="btn principal" disabled={ocupado || aceito || abertas.length === 0} onClick={() => fazer(() => acoes.guardarDia({ ...campos, accepted_at: paraIso(agora) }, "plano aceito"))}>
+          <button type="button" className="btn" disabled={ocupado || aceito || abertas.length === 0} onClick={() => fazer(() => acoes.guardarDia({ ...campos, accepted_at: paraIso(agora) }, "plano aceito"))}>
             {aceito ? "plano aceito" : "aceitar o plano"}
           </button>
         </div>
@@ -287,14 +287,14 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     if (guardado !== undefined && guardado.closed_at !== null) {
       return (
         <div className="plano15">
-          <h2>Dia fechado. Boa noite.</h2>
+          <h3 className="pl29-tit">Dia fechado. Boa noite.</h3>
         </div>
       );
     }
     return (
       <div className="plano15">
-        <p className="plano15-porque">{`${feitasHoje.length} ${feitasHoje.length === 1 ? "feita" : "feitas"}. ${sobras.length === 0 ? "Não sobrou nada." : "Decida o que fazer com o que sobrou."}`}</p>
-        <ol className="plano15-lista">
+        <p className="j-txt plano15-porque">{`${feitasHoje.length} ${feitasHoje.length === 1 ? "feita" : "feitas"}. ${sobras.length === 0 ? "Não sobrou nada." : "Decida o que fazer com o que sobrou."}`}</p>
+        <ol className="pl29-lista plano15-lista">
           {sobras.map((t) => (
             <li key={t.tarefa.id} className="sobra">
               <b>{t.tarefa.title}</b>
@@ -308,7 +308,7 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
           ))}
         </ol>
         <div className="lancar-acoes">
-          <button type="button" className="btn principal" disabled={ocupado} onClick={fecharDia}>
+          <button type="button" className="btn" disabled={ocupado} onClick={fecharDia}>
             fechar o dia
           </button>
         </div>
@@ -332,14 +332,17 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     ];
     return (
       <div className="plano15">
-        <h2>{t.tarefa.title}</h2>
-        <p className="plano15-porque">{`Adiada ${t.detalhe.postponed} vezes. Adiar de novo não vai resolver. O que faz mais sentido?`}</p>
-        {opcoes.map(([nome, texto, acao]) => (
-          <button key={nome} type="button" className="plano15-opcao" disabled={ocupado} onClick={acao}>
-            <b>{nome}</b>
-            <small>{texto}</small>
-          </button>
-        ))}
+        <h3 className="pl29-tit">{t.tarefa.title}</h3>
+        <p className="j-txt plano15-porque">{`Adiada ${t.detalhe.postponed} vezes. Adiar de novo não vai resolver. O que faz mais sentido?`}</p>
+        <div className="pl29-saidas">
+          {opcoes.map(([nome, texto, acao]) => (
+            <button key={nome} type="button" className="plano15-opcao" disabled={ocupado} onClick={acao}>
+              <b>{nome}</b>
+              <span className="mono">{texto}</span>
+              <i>→</i>
+            </button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -347,14 +350,14 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
   function verQuebrar(t: TarefaDoPlano) {
     return (
       <div className="plano15">
-        <h2>Qual é o primeiro passo de 10 minutos?</h2>
-        <p className="plano15-porque">{t.tarefa.title}</p>
+        <h3 className="pl29-tit">Qual é o primeiro passo de 10 minutos?</h3>
+        <p className="j-txt plano15-porque">{t.tarefa.title}</p>
         <input className="lancar-desc" autoFocus aria-label="Primeiro passo" maxLength={500} placeholder="abrir o arquivo e ler" value={passo} onChange={(e) => setPasso(e.target.value)} />
         <div className="lancar-acoes">
-          <button type="submit" className="btn principal" disabled={ocupado || passo.trim() === ""}>
+          <button type="submit" className="btn" disabled={ocupado || passo.trim() === ""}>
             usar este passo
           </button>
-          <button type="button" className="btn" onClick={voltar}>
+          <button type="button" className="btn claro" onClick={voltar}>
             voltar
           </button>
         </div>
@@ -371,8 +374,8 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
     const cinco = localParaMs({ ano: partes.ano, mes: partes.mes + (partes.dia < 5 ? 0 : 1), dia: 5 }, offset);
     return (
       <div className="plano15">
-        <h2>{t.tarefa.title}</h2>
-        <p className="plano15-porque">Isto não é tarefa, é uma decisão. Escolha uma e tire da cabeça.</p>
+        <h3 className="pl29-tit">{t.tarefa.title}</h3>
+        <p className="j-txt plano15-porque">Isto não é tarefa, é uma decisão. Escolha uma e tire da cabeça.</p>
         {compra && (
           <>
             <div className="plano15-valor">
@@ -384,13 +387,13 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
                 +
               </button>
             </div>
-            {estado.accounts.length > 0 && <p className="plano15-porque">{depois >= 0 ? `Cabe no mês. Pela previsão sobram ${reais(previsto)}; comprando, ${reais(depois)}.` : `Não cabe: passa ${reais(-depois)} do saldo previsto para o fim do mês.`}</p>}
+            {estado.accounts.length > 0 && <p className="j-txt plano15-porque">{depois >= 0 ? `Cabe no mês. Pela previsão sobram ${reais(previsto)}; comprando, ${reais(depois)}.` : `Não cabe: passa ${reais(-depois)} do saldo previsto para o fim do mês.`}</p>}
           </>
         )}
         <div className="lancar-acoes">
           <button
             type="button"
-            className="btn principal"
+            className="btn"
             disabled={ocupado}
             onClick={() =>
               compra
@@ -402,10 +405,10 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
           </button>
         </div>
         <div className="lancar-acoes">
-          <button type="button" className="btn" disabled={ocupado} onClick={() => fazer(() => acoes.excluir(t, compra ? "decidido: não comprar" : "decidido: não fazer"), voltar)}>
+          <button type="button" className="btn claro" disabled={ocupado} onClick={() => fazer(() => acoes.excluir(t, compra ? "decidido: não comprar" : "decidido: não fazer"), voltar)}>
             {compra ? "não comprar" : "não fazer"}
           </button>
-          <button type="button" className="btn" disabled={ocupado} onClick={() => fazer(async () => (await acoes.detalhar(t, livre(t.detalhe))) && (await acoes.mudar(t, { due_at: paraIso(cinco), pinned: false }, "volta no dia 5")), voltar)}>
+          <button type="button" className="btn claro" disabled={ocupado} onClick={() => fazer(async () => (await acoes.detalhar(t, livre(t.detalhe))) && (await acoes.mudar(t, { due_at: paraIso(cinco), pinned: false }, "volta no dia 5")), voltar)}>
             rever dia 5
           </button>
         </div>
@@ -443,7 +446,7 @@ export function Plano({ estado, modo, agora, offset, hoje, aviso, cronometro, ac
           <span>{`${aviso.sinal} ${aviso.texto}`}</span>
           {aviso.desfazer !== undefined && (
             <button type="button" onClick={aviso.desfazer}>
-              desfazer
+              {aviso.acao ?? "desfazer"}
             </button>
           )}
         </p>

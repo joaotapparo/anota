@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Doto:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<title>Anota · R16 · A · Livro</title>
+<style>
+@media (min-width:1001px) { body { overflow:hidden; } .app { height:100vh; } }
+.livro { flex:1; min-height:0; display:grid; grid-template-columns:256px minmax(0,1fr); gap:14px; }
+.lado { min-height:0; overflow:auto; padding:16px 10px; display:flex; flex-direction:column; gap:20px; }
+.lado h2 { padding:0 10px 6px; font:500 13px var(--sans); color:var(--tinta-3); }
+.lado button { width:100%; padding:7px 10px; border-radius:9px; display:grid; grid-template-columns:1fr auto; gap:3px 8px; }
+.lado button:hover { background:var(--linha-2); }
+.lado button.on { background:var(--tinta); color:#fff; }
+.lado button.on .leve { color:#bbb; } .lado button.on .trilho { background:rgba(255,255,255,.25); } .lado button.on .trilho i { background:#fff; }
+.lado .trilho { grid-column:1/-1; }
+.folha { min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.barra { display:flex; gap:8px; padding:12px; border-bottom:1px solid var(--linha); }
+.barra .entrada { flex:1; position:relative; }
+.barra .entrada input { width:100%; padding-right:300px; }
+.lido { position:absolute; right:8px; top:8px; display:flex; gap:4px; font-size:12px; pointer-events:none; }
+.lido span { padding:3px 8px; border-radius:6px; background:var(--papel); }
+.lido .falta { color:var(--sinal-texto); }
+.busca { width:190px; }
+.rol { flex:1; overflow:auto; }
+table { width:100%; border-collapse:collapse; }
+th { position:sticky; top:0; z-index:2; padding:8px 10px; background:var(--cartao); box-shadow:inset 0 -1px var(--linha); font:500 12px var(--sans); color:var(--tinta-3); text-align:left; }
+td { height:35px; padding:0 10px; border-bottom:1px solid var(--linha-2); white-space:nowrap; }
+th:last-child,td:last-child { text-align:right; padding-right:18px; }
+td:first-child,th:first-child { width:38px; padding-left:16px; }
+tbody tr:hover { background:#fff; } tr.sel { background:#fff; box-shadow:inset 3px 0 var(--sinal); }
+.desc { width:46%; max-width:0; overflow:hidden; text-overflow:ellipsis; }
+.desc input { max-width:100%; field-sizing:content; min-width:60px; border:0; background:none; padding:4px 0; text-overflow:ellipsis; } .desc input:focus { outline:0; box-shadow:0 2px var(--tinta); }
+.etq { margin-left:8px; padding:2px 7px; border-radius:5px; background:var(--linha-2); color:var(--tinta-2); font-size:12px; }
+td select { border:0; background:none; margin-left:-4px; padding:4px 2px; border-radius:6px; cursor:pointer; } td select:hover { background:var(--linha-2); }
+td select.vazia { color:var(--sinal-texto); font-weight:500; }
+.vem td { background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(22,22,22,.025) 7px 14px); color:var(--tinta-2); }
+.corte td { height:28px; background:var(--papel); font-size:12px; font-weight:500; text-align:left !important; }
+.corte button { float:right; text-decoration:underline; text-underline-offset:3px; }
+input[type=checkbox] { width:16px; height:16px; accent-color:var(--tinta); margin:0; display:block; }
+.pe { display:flex; align-items:center; gap:22px; min-height:54px; padding:8px 18px 8px 16px; border-top:1px solid var(--linha); }
+.pe b { font-weight:500; } .pe .fim { margin-left:auto; } .pe.massa { background:var(--tinta); color:#fff; gap:8px; }
+.pe.massa .campo,.pe.massa .bt { color:var(--tinta); }
+@media (max-width:1000px) { .livro { grid-template-columns:1fr; } .lado { flex-direction:row; } .lado section { min-width:220px; } .barra { flex-wrap:wrap; } .lido { position:static; margin-top:6px; } .barra .entrada { flex-basis:100%; } .barra .entrada input { padding-right:12px; } .busca { flex:1; } }
+@media (max-width:640px) { th:nth-child(5),td:nth-child(5),th:nth-child(4),tr:not(.corte) td:nth-child(4) { display:none; } .desc { width:auto; } .pe { flex-wrap:wrap; gap:6px 16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo"><div class="mes"><button aria-label="Mês anterior" data-em-breve>‹</button>dezembro<button aria-label="Próximo mês" data-em-breve>›</button></div><div class="nav" id="nav"></div><div class="acoes"><button class="bt" data-em-breve>Importar fatura</button><button class="bt" data-em-breve>Ajustar saldo</button></div></header>
+  <main class="livro">
+    <aside class="lado cartao" id="lado"></aside>
+    <section class="folha cartao">
+      <div class="barra"><form class="entrada" id="form"><input class="campo" id="frase" aria-label="Lançar um gasto" placeholder="Lançar: 45,90 feira mercado vale ontem" autocomplete="off"><div class="lido" id="lido"></div></form><input class="campo busca" id="busca" type="search" aria-label="Buscar no mês" placeholder="Buscar"></div>
+      <div class="rol"><table><thead><tr><th><input type="checkbox" id="todas" aria-label="Selecionar todas"></th><th>Dia</th><th>Descrição</th><th>Categoria</th><th>Pago com</th><th>Valor</th></tr></thead><tbody id="linhas"></tbody></table></div>
+      <footer id="pe"></footer>
+    </section>
+  </main>
+</div>
+<script src="comum.js"></script>
+<script>
+let filtro = null, texto = '', abertas = false;
+const sel = new Set();
+const opcoes = (atual) => `<option value=""${atual ? '' : ' selected'}>sem categoria</option>${CATS.map((c) => `<option${c.nome === atual ? ' selected' : ''}>${c.nome}</option>`).join('')}`;
+const passa = (l) => (!filtro || (filtro.t === 'pago' ? l.pago === filtro.v : filtro.t === 'cat' ? l.cat === filtro.v : filtro.t === 'sem' ? !l.cat && l.cents < 0 : l.de && !l.recebido)) && (!texto || semAcento(`${l.desc} ${l.cat ?? ''} ${l.de ?? ''} ${NUM.format(Math.abs(l.cents) / 100)}`).includes(semAcento(texto)));
+const visiveis = () => lanc.filter(passa).sort((a, b) => b.dia.localeCompare(a.dia));
+function desenhar() {
+  const item = (t, v, nome, valor, extra = '') => `<button data-f="${t}|${esc(v)}" class="${filtro?.t === t && filtro.v === v ? 'on' : ''}" aria-pressed="${filtro?.t === t && filtro.v === v}"><span>${esc(nome)}</span><span class="val">${valor}</span>${extra}</button>`;
+  const sem = lanc.filter((l) => !l.cat && l.cents < 0), dev = aReceber().reduce((s, [, v]) => s + v, 0);
+  $('#lado').innerHTML = `<section><h2>Contas</h2>${CONTAS.map((c) => item('pago', c.nome, c.nome, NUM.format(c.saldo / 100))).join('')}${item('pago', 'cartão', 'cartão, fatura aberta', sinal(-fatura(0)))}</section>
+  <section><h2>Resolver</h2>${item('sem', '', 'Sem categoria', sem.length)}${item('dev', '', 'Vão me devolver', NUM.format(dev / 100))}</section>
+  <section><h2>Gastos por categoria</h2>${CATS.map((c) => { const g = gasto(c.nome), p = g / c.limite; return item('cat', c.nome, c.nome, `${inteiro(g).slice(3)} <span class="leve">/ ${inteiro(c.limite).slice(3)}</span>`, `<span class="trilho${p > 1 ? ' estoura' : ''}"><i style="width:${Math.min(1, p) * 100}%"></i></span>`); }).join('')}</section>`;
+  const vs = visiveis(), vem = filtro || texto ? [] : futuros().filter((e) => e.dia <= '2027-01-15'), mostra = abertas ? vem : vem.slice(0, 3);
+  let ultimo = '';
+  $('#linhas').innerHTML = (vem.length ? `<tr class="corte"><td colspan="6">Ainda vai acontecer <button id="mais">${abertas ? 'mostrar só as próximas' : `ver as ${vem.length} até 15 jan`}</button></td></tr>${mostra.map((e) => `<tr class="vem"><td></td><td>${curto(e.dia)}</td><td class="desc">${esc(e.nome)}</td><td><button class="bt mini" data-pagar="${e.id}">${e.cents > 0 ? 'Recebi' : 'Paguei'}</button></td><td>corrente</td><td class="val${e.cents > 0 ? ' mais' : ''}">${sinal(e.cents)}</td></tr>`).join('')}<tr class="corte"><td colspan="6">Já aconteceu</td></tr>` : '') + vs.map((l) => { const d = l.dia === ultimo ? '' : rotulo(l.dia); ultimo = l.dia; return `<tr class="${sel.has(l.id) ? 'sel' : ''}" data-l="${l.id}"><td><input type="checkbox" aria-label="Selecionar ${esc(l.desc)}"${sel.has(l.id) ? ' checked' : ''}></td><td>${d}</td><td class="desc"><input value="${esc(l.desc)}" aria-label="Descrição">${l.de ? `<span class="etq">${l.recebido ? 'devolvido' : `${esc(l.de)} devolve`}</span>` : ''}</td><td>${l.cents > 0 ? '<span class="leve">entrada</span>' : `<select class="${l.cat ? '' : 'vazia'}" aria-label="Categoria de ${esc(l.desc)}">${opcoes(l.cat)}</select>`}</td><td>${l.pago}</td><td class="val${l.cents > 0 ? ' mais' : ''}">${sinal(l.cents)}</td></tr>`; }).join('') + (vs.length ? '' : '<tr><td colspan="6" style="text-align:center;height:90px" class="leve">Nada encontrado neste mês</td></tr>');
+  const pe = $('#pe'), esc2 = lanc.filter((l) => sel.has(l.id));
+  if (esc2.length) { pe.className = 'pe massa'; pe.innerHTML = `<b>${esc2.length} ${esc2.length === 1 ? 'selecionado' : 'selecionados'}, ${reais(esc2.reduce((s, l) => s + l.cents, 0))}</b><span class="fim"></span><select class="campo" id="massaCat" aria-label="Categoria para os selecionados"><option>Mudar categoria…</option>${CATS.map((c) => `<option>${c.nome}</option>`).join('')}</select><button class="bt" id="massaDev">Alguém devolve</button><button class="bt" id="massaDel">Excluir</button><button class="bt" id="massaFim">Cancelar</button>`; }
+  else { const e = vs.filter((l) => l.cents > 0).reduce((s, l) => s + l.cents, 0), g = vs.filter((l) => l.cents < 0).reduce((s, l) => s + l.cents, 0), m = menor(serie()); pe.className = 'pe'; pe.innerHTML = `<span>${vs.length} lançamentos</span><span>Entrou <b class="val mais">${reais(e)}</b></span><span>Saiu <b>${reais(-g)}</b></span><span class="fim">Menor saldo à frente: <b class="${m.saldo < 0 ? 'ruim' : ''}">${reais(m.saldo)}</b> em ${curto(m.dia)}</span>`; }
+  $('#todas').checked = vs.length > 0 && vs.every((l) => sel.has(l.id));
+}
+const mudar = (ls, patch, texto) => { const antes = ls.map((l) => ({ ...l })); ls.forEach((l) => Object.assign(l, patch)); avisar(texto, () => ls.forEach((l, i) => { delete l.de; Object.assign(l, antes[i]); })); sel.clear(); desenhar(); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.f) { const [t, v] = b.dataset.f.split('|'); filtro = filtro?.t === t && filtro.v === v ? null : { t, v }; sel.clear(); desenhar(); }
+  else if (b.dataset.pagar) pagar(b.dataset.pagar);
+  else if (b.id === 'mais') { abertas = !abertas; desenhar(); }
+  else if (b.id === 'massaFim') { sel.clear(); desenhar(); }
+  else if (b.id === 'massaDev') mudar(lanc.filter((l) => sel.has(l.id)), { de: 'Rui' }, 'Marcados: Rui devolve');
+  else if (b.id === 'massaDel') { const antes = lanc, n = sel.size; lanc = lanc.filter((l) => !sel.has(l.id)); sel.clear(); avisar(`${n} excluídos`, () => { lanc = antes; }); desenhar(); }
+});
+document.addEventListener('change', (e) => {
+  const tr = e.target.closest('tr[data-l]'), l = lanc.find((x) => x.id === tr?.dataset.l);
+  if (e.target.id === 'todas') { visiveis().forEach((x) => (e.target.checked ? sel.add(x.id) : sel.delete(x.id))); desenhar(); }
+  else if (e.target.id === 'massaCat') mudar(lanc.filter((x) => sel.has(x.id)), { cat: e.target.value }, `${sel.size} em ${e.target.value}`);
+  else if (l && e.target.type === 'checkbox') { if (e.target.checked) sel.add(l.id); else sel.delete(l.id); desenhar(); }
+  else if (l && e.target.tagName === 'SELECT') { sel.clear(); mudar([l], { cat: e.target.value || null }, `${l.desc} em ${e.target.value || 'sem categoria'}`); }
+  else if (l) l.desc = e.target.value.trim() || l.desc;
+});
+$('#busca').oninput = (e) => { texto = e.target.value; desenhar(); };
+$('#frase').oninput = (e) => { const g = ler(e.target.value); $('#lido').innerHTML = e.target.value.trim() ? [g.cents ? reais(-g.cents) : null, g.cat ?? 'sem categoria', g.pago, rotulo(g.dia)].map((x) => `<span class="${x ? '' : 'falta'}">${esc(x ?? 'falta o valor')}</span>`).join('') : ''; };
+$('#form').onsubmit = (e) => { e.preventDefault(); if (lancarFrase($('#frase').value)) { $('#frase').value = ''; $('#lido').innerHTML = ''; } };
+moldura('a'); desenhar();
+</script>
+</body>
+</html>

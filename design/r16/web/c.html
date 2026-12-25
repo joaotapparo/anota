@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Doto:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<title>Anota · R16 · C · Calendário</title>
+<style>
+@media (min-width:1001px) { body { overflow:hidden; } .app { height:100vh; } }
+.mesa { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:14px; }
+.cal { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.sem { display:grid; grid-template-columns:repeat(7,1fr); padding:10px 0 8px; font-size:13px; color:var(--tinta-3); border-bottom:1px solid var(--linha); } .sem span { padding:0 12px; }
+.grade { flex:1; min-height:0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); }
+.d { min-height:0; min-width:0; overflow:hidden; display:flex; flex-direction:column; gap:3px; padding:8px 10px; border-right:1px solid var(--linha-2); border-bottom:1px solid var(--linha-2); }
+.d:hover { background:#fff; } .d.fora { opacity:.38; pointer-events:none; } .d.passou { background:rgba(22,22,22,.025); } .d.aberto { box-shadow:inset 0 0 0 2px var(--tinta); background:#fff; }
+.d header { display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; } .d header b { min-width:24px; height:24px; display:grid; place-items:center; border-radius:7px; font-weight:500; margin-left:-4px; } .d.hoje header b { background:var(--sinal-texto); color:#fff; }
+.d header span { font-size:12px; color:var(--tinta-3); } .d header .aperta { color:var(--sinal-texto); font-weight:500; }
+.ev { display:flex; justify-content:space-between; gap:6px; font-size:12.5px; line-height:1.35; } .ev span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ev.futuro { padding:2px 6px; margin:0 -5px; border-radius:6px; background:var(--tinta); color:#fff; } .ev.futuro.mais { background:var(--entra); } .ev.resto { color:var(--tinta-3); }
+.painel { min-height:0; overflow:auto; display:flex; flex-direction:column; gap:14px; }
+.bloco { padding:16px; } .bloco .cab { margin-bottom:8px; }
+.linha { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px; min-height:38px; border-top:1px solid var(--linha-2); } .linha:first-of-type { border:0; } .linha small { display:block; font-size:12px; color:var(--tinta-3); }
+.lancar { display:flex; gap:6px; margin-top:10px; } .lancar .campo { flex:1; }
+.fat { background:var(--console); color:#f1f0ec; } .fat .cab span { color:#a9a8a2; } .fat strong { font:900 40px/1 var(--ponto); }
+.meses { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; height:112px; margin-top:14px; font-size:12px; text-align:center; } .meses div { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; } .meses i { display:block; background:#f1f0ec; border-radius:4px 4px 0 0; } .meses i.novo { background:var(--sinal); border-radius:0; margin-top:-4px; } .meses span { color:#a9a8a2; }
+.leg { margin-top:10px; font-size:12px; color:#c9c8c2; } .leg i { display:inline-block; width:9px; height:9px; border-radius:2px; background:#f1f0ec; margin:0 5px 0 0; } .leg i.novo { background:var(--sinal); margin-left:12px; }
+@media (max-width:1000px) { .mesa { grid-template-columns:1fr; } .grade { grid-auto-rows:minmax(96px,auto); } .app { padding-bottom:70px; } }
+@media (max-width:640px) { .grade { grid-auto-rows:64px; } .d { padding:4px; } .ev { height:5px; margin:0 !important; padding:0 !important; border-radius:3px; background:var(--linha); font-size:0; } .d header span { display:none; } .sem span { padding:0 4px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo"><div class="mes"><button aria-label="Mês anterior" id="antes">‹</button><span id="nome"></span><button aria-label="Próximo mês" id="depois">›</button></div><div class="nav" id="nav"></div><div class="acoes"><button class="bt" data-em-breve>Todos os lançamentos</button><button class="bt" data-em-breve>Importar fatura</button></div></header>
+  <main class="mesa">
+    <section class="cal cartao"><div class="sem"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div><div class="grade" id="grade"></div></section>
+    <aside class="painel" id="painel"></aside>
+  </main>
+</div>
+<script src="comum.js"></script>
+<script>
+let mes = '2026-12', aberto = HOJE;
+function desenhar() {
+  const pts = new Map(serie().map((p) => [p.dia, p])), m = menor([...pts.values()]), ini = `${mes}-01`, recuo = (new Date(ms(ini)).getUTCDay() + 6) % 7, inicio = soma(ini, -recuo);
+  const ultimo = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate(), n = Math.ceil((recuo + ultimo) / 7) * 7;
+  $('#nome').textContent = `${MES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`;
+  $('#antes').disabled = mes === '2026-12'; $('#depois').disabled = mes === '2027-02';
+  $('#grade').innerHTML = Array.from({ length: n }, (_, i) => {
+    const dia = soma(inicio, i), p = pts.get(dia), feitos = lanc.filter((l) => l.dia === dia).sort((a, b) => a.cents - b.cents), vem = p?.ev ?? [];
+    const itens = [...vem.map((e) => `<div class="ev futuro${e.cents > 0 ? ' mais' : ''}"><span>${esc(e.nome)}</span><span>${inteiro(Math.abs(e.cents)).slice(3)}</span></div>`), ...feitos.map((l) => `<div class="ev${l.cents > 0 ? ' val mais' : ''}"><span>${esc(l.desc)}</span><span>${inteiro(Math.abs(l.cents)).slice(3)}</span></div>`)];
+    const mostra = itens.length > 3 ? [...itens.slice(0, 2), `<div class="ev resto"><span>mais ${itens.length - 2}</span></div>`] : itens;
+    return `<button class="d${dia.slice(0, 7) !== mes ? ' fora' : ''}${dia < HOJE ? ' passou' : ''}${dia === HOJE ? ' hoje' : ''}${dia === aberto ? ' aberto' : ''}" data-d="${dia}" aria-label="${curto(dia)}, ${itens.length} itens"${dia.slice(0, 7) !== mes ? ' tabindex="-1"' : ''}><header><b>${Number(dia.slice(8))}</b>${p && (vem.length || dia === HOJE) ? `<span class="${p.dia === m.dia || p.saldo < 0 ? 'aperta' : ''}">fica ${inteiro(p.saldo).replace('R$ ', '')}</span>` : ''}</header>${mostra.join('')}</button>`;
+  }).join('');
+  const p = pts.get(aberto), feitos = lanc.filter((l) => l.dia === aberto), vem = p?.ev ?? [], frase = $('#frase')?.value ?? '';
+  const fut = [0, 1, 2, 3, 4, 5].map((k) => ({ nome: MES[k].slice(0, 3), par: parcelasEm(k), novo: k === 0 ? comprasDoCartao() : 0 })), topo = Math.max(...fut.map((f) => f.par + f.novo));
+  $('#painel').innerHTML = `<section class="bloco cartao"><div class="cab"><h2>${semana(aberto)}, ${curto(aberto)}${aberto === HOJE ? ', hoje' : ''}</h2><span>${p ? `saldo ${reais(p.saldo)}` : ''}</span></div>${vem.map((e) => `<div class="linha"><span>${esc(e.nome)}<small>previsto</small></span><span class="val${e.cents > 0 ? ' mais' : ''}">${sinal(e.cents)}</span><button class="bt mini" data-pagar="${e.id}">${e.cents > 0 ? 'Recebi' : 'Paguei'}</button></div>`).join('')}${feitos.map((l) => `<div class="linha"><span>${esc(l.desc)}<small>${l.cat ?? (l.cents > 0 ? 'entrada' : 'sem categoria')}, ${l.pago}${l.de ? `, ${esc(l.de)} devolve` : ''}</small></span><span class="val${l.cents > 0 ? ' mais' : ''}">${sinal(l.cents)}</span></div>`).join('')}${vem.length + feitos.length ? '' : '<p class="leve">Nada neste dia</p>'}${aberto <= HOJE ? '<form class="lancar" id="form"><input class="campo" id="frase" aria-label="Lançar neste dia" placeholder="45,90 feira mercado" autocomplete="off"><button class="bt forte">Lançar</button></form>' : ''}</section>
+  <section class="bloco cartao fat"><div class="cab"><h2>Fatura de 15 jan</h2><span>aberta</span></div><strong>${inteiro(fatura(0))}</strong><div class="meses" role="img" aria-label="Faturas dos próximos seis meses">${fut.map((f) => `<div>${inteiro(f.par + f.novo).slice(3)}<i style="height:${(f.par / topo) * 62}px"></i>${f.novo ? `<i class="novo" style="height:${(f.novo / topo) * 62}px"></i>` : ''}<span>${f.nome}</span></div>`).join('')}</div><p class="leg"><i></i>parcelas<i class="novo"></i>compras novas</p></section>
+  <section class="bloco cartao"><div class="cab"><h2>Acertos</h2></div>${DIVIDAS.filter((d) => !pagos.has(d.id)).map((d) => `<div class="linha"><span>${d.nome}<small>${curto(d.dia)}</small></span><span class="val">${sinal(-d.cents)}</span><button class="bt mini" data-pagar="${d.id}">Paguei</button></div>`).join('')}${aReceber().map(([q, v]) => `<div class="linha"><span>${esc(q)} me deve</span><span class="val mais">${sinal(v)}</span><button class="bt mini" data-receber="${esc(q)}">Recebi</button></div>`).join('')}</section>`;
+  if ($('#form')) { $('#frase').value = frase; $('#form').onsubmit = (e) => { e.preventDefault(); const v = $('#frase').value; $('#frase').value = ''; const novo = lancarFrase(v); if (novo) { novo.dia = aberto; desenhar(); $('#frase').focus(); } else { $('#frase').value = v; avisar('Escreva o valor e o que foi, como 45,90 feira'); } }; }
+}
+const passo = (n) => { const t = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1 + n, 1)).toISOString().slice(0, 7); mes = t; aberto = t === '2026-12' ? HOJE : `${t}-01`; desenhar(); };
+$('#antes').onclick = () => passo(-1); $('#depois').onclick = () => passo(1);
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.dataset.d) { aberto = b.dataset.d; desenhar(); } else if (b?.dataset.pagar) pagar(b.dataset.pagar); else if (b?.dataset.receber) receber(b.dataset.receber); });
+moldura('c'); desenhar();
+</script>
+</body>
+</html>

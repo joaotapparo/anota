@@ -6,6 +6,8 @@ const desfazer = (pagina: Page) => aviso(pagina).getByRole("button", { name: "de
 const saldo = (pagina: Page, centavos: number) => expect(pagina.locator("[data-saldo]")).toHaveAttribute("data-saldo", String(centavos));
 const conta = (pagina: Page, nome: string) => pagina.getByRole("group", { name: "Contas" }).getByRole("button", { name: nome });
 
+const secao = (pagina: Page, id: string) => pagina.locator(`[data-dv="${id}"]`).click();
+
 let erros: string[] = [];
 
 test.describe.configure({ mode: "serial" });
@@ -19,8 +21,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/#dinheiro");
   await page.getByLabel("Token").fill(TOKEN);
   await page.keyboard.press("Enter");
+  await expect(page.locator(".t-dinheiro")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".t-dinheiro")).toBeVisible();
 });
 
 test.afterEach(() => {
@@ -34,7 +36,7 @@ async function lancar(page: Page, digitos: string, descricao: string, opcoes: st
   await page.keyboard.type(digitos);
   await caixa.getByLabel("Descrição do lançamento").fill(descricao);
   for (const o of opcoes) await caixa.getByRole("button", { name: o, exact: true }).click();
-  await caixa.getByRole("button", { name: "lançar" }).click();
+  await caixa.getByRole("button", { name: "Lançar" }).click();
   await expect(caixa).toHaveCount(0);
 }
 
@@ -49,13 +51,14 @@ test("começa criando a conta, ajusta o saldo e lança gasto e entrada", async (
   await expect(ajuste).toContainText("ajuste de +R$ 1.000,00");
   await page.keyboard.press("Enter");
   await saldo(page, 100_000);
-  await expect(page.locator("[data-entradas]")).toHaveText("+R$ 0,00");
+  await expect(page.locator("[data-entradas]")).toHaveAttribute("data-entradas", "0");
 
-  await page.getByRole("group", { name: "Seções" }).getByRole("button", { name: "metas" }).click();
+  await secao(page, "gastos");
   await page.getByLabel("Nova categoria").fill("mercado");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-meta='mercado']")).toBeVisible();
   await page.getByLabel("Nova categoria").blur();
+  await secao(page, "extrato");
 
   await lancar(page, "4590", "feira", ["mercado"]);
   await saldo(page, 95_410);
@@ -71,7 +74,7 @@ test("começa criando a conta, ajusta o saldo e lança gasto e entrada", async (
 });
 
 test("a ficha edita, duplica, exclui e desfaz", async ({ page }) => {
-  await page.locator(".lanc", { hasText: "feira" }).click();
+  await page.locator(".lanc", { hasText: "feira" }).locator(".lin29").click();
   const ficha = page.locator(".ficha13");
   await ficha.getByLabel("Valor").click();
   await page.keyboard.type("5000");
@@ -98,10 +101,10 @@ test("a ficha edita, duplica, exclui e desfaz", async ({ page }) => {
 });
 
 test("a meta sobe pelo botão e pelo campo, estoura e o desfazer volta", async ({ page }) => {
-  await page.getByRole("group", { name: "Seções" }).getByRole("button", { name: "metas" }).click();
+  await secao(page, "gastos");
   const linha = page.locator("[data-meta='mercado']");
   await linha.getByRole("button", { name: "Mais 50 reais" }).click();
-  await expect(page.locator("[data-metas]")).toHaveText("100%");
+  await expect(linha.locator(".segs i.on")).toHaveCount(await linha.locator(".segs i").count());
   await linha.getByLabel("Limite de mercado").click();
   await page.keyboard.type("4000");
   await page.keyboard.press("Enter");
@@ -111,22 +114,26 @@ test("a meta sobe pelo botão e pelo campo, estoura e o desfazer volta", async (
   await linha.getByLabel("Limite de mercado").click();
   await page.keyboard.type("10000");
   await page.keyboard.press("Enter");
+  await expect(linha.getByLabel("Limite de mercado")).toHaveValue("100,00");
+  await secao(page, "extrato");
   await expect(page.locator("[data-metas]")).toHaveText("50%");
-  await expect(page.locator(".categorias li")).toContainText("50%");
+  await expect(page.locator(".categorias .g18")).toContainText("50%");
 });
 
 test("a recorrente que vence hoje entra uma vez só e pode ser pausada e excluída", async ({ page }) => {
-  const recorrentes = page.getByRole("group", { name: "Seções" }).getByRole("button", { name: "recorrentes" });
-  await recorrentes.click();
-  await page.getByRole("button", { name: "+ nova recorrente" }).click();
-  const caixa = page.getByRole("dialog", { name: "nova recorrente" });
-  await caixa.getByRole("button", { name: "salvar" }).click();
+  await secao(page, "fixas");
+  await page.getByRole("button", { name: "Nova conta fixa" }).click();
+  const caixa = page.getByRole("dialog", { name: "nova conta fixa" });
+  await caixa.getByRole("button", { name: "Salvar" }).click();
   await expect(caixa).toContainText("digite um valor");
   await caixa.getByLabel("Valor do lançamento").pressSequentially("1000");
   await caixa.getByLabel("Descrição do lançamento").fill("assinatura");
-  await caixa.getByRole("button", { name: "salvar" }).click();
+  await caixa.getByRole("button", { name: "Salvar" }).click();
+  await expect(caixa).toHaveCount(0);
+  await secao(page, "extrato");
   await saldo(page, 94_000);
 
+  await secao(page, "fixas");
   const chave = page.getByRole("switch", { name: "assinatura ativa" });
   await expect(chave).toBeChecked();
   await chave.click();
@@ -135,13 +142,15 @@ test("a recorrente que vence hoje entra uma vez só e pode ser pausada e excluí
   await expect(chave).toBeChecked();
   await page.reload();
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 15_000 });
+  await secao(page, "extrato");
   await saldo(page, 94_000);
   await expect(page.locator(".lanc", { hasText: "assinatura" })).toHaveCount(1);
 
-  await recorrentes.click();
+  await secao(page, "fixas");
   await page.locator(".rec13-abrir", { hasText: "assinatura" }).click();
-  await page.getByRole("dialog", { name: "editar recorrente" }).getByRole("button", { name: "excluir" }).click();
+  await page.getByRole("dialog", { name: "editar conta fixa" }).getByRole("button", { name: "excluir" }).click();
   await expect(page.locator(".rec13")).toHaveCount(0);
+  await secao(page, "extrato");
   await saldo(page, 94_000);
 });
 
@@ -167,4 +176,40 @@ test("clicar no meio do valor não troca a ordem dos dígitos (regressão)", asy
   await valor.pressSequentially("1000");
   await expect(valor).toHaveValue("10,00");
   await page.keyboard.press("Escape");
+});
+
+test("a previsão diz se um gasto cabe, e o corte mostra a economia do ano", async ({ page }) => {
+  await secao(page, "previsao");
+  await page.getByLabel("valor para simular").pressSequentially("1000");
+  await expect(page.locator("#simVer")).toContainText("cabe.");
+  await expect(page.locator("#simVer")).not.toContainText("não cabe.");
+  await page.getByLabel("valor para simular").pressSequentially("00000");
+  await expect(page.locator("#simVer")).toContainText("não cabe.");
+
+  await secao(page, "gastos");
+  await page.getByRole("button", { name: "cortar 25% de mercado" }).click();
+  await expect(page.locator("#corteLista")).toContainText("corta R$ 12,50");
+  await expect(page.locator(".recorde")).toContainText("R$ 12,50 por mês");
+});
+
+test("a meta quase no fim aparece na lista de hoje do início", async ({ page }) => {
+  await secao(page, "gastos");
+  const limite = page.getByLabel("Limite de mercado");
+  await limite.click();
+  await page.keyboard.type("5500");
+  await page.keyboard.press("Enter");
+  await expect(limite).toHaveValue("55,00");
+  await page.keyboard.press("Escape");
+  await page.locator('.aba-rota[data-rota="inicio"]').click();
+  await page.locator('[data-aviso="mercado"]').click();
+  await expect(page.locator('[data-secao="gastos"]')).toBeVisible();
+});
+
+test("a categoria muda direto na linha do extrato", async ({ page }) => {
+  const linha = page.locator(".lanc", { hasText: "assinatura" });
+  await linha.getByLabel("categoria de assinatura").selectOption({ label: "mercado" });
+  await expect(aviso(page)).toContainText("assinatura · mercado");
+  await expect(page.locator(".ficha13")).toHaveCount(0);
+  await desfazer(page).click();
+  await expect(linha.getByLabel("categoria de assinatura")).toHaveValue("");
 });

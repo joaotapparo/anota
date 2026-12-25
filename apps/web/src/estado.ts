@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import type { Habito, HabitoCheck, Tarefa } from "@anota/shared";
+import type { Habito, Tarefa } from "@anota/shared";
 import { api, ErroApi, type Estado, type EstadoServidor } from "./api";
 
 export const chaveEstado = (token: string) => ["estado", token] as const;
@@ -64,8 +64,6 @@ export function aplicarLinha<L extends Linha>(client: QueryClient, token: string
 }
 
 export const aplicarHabito = (client: QueryClient, token: string, habito: Habito): void => aplicarLinha(client, token, "habits", habito);
-
-export const aplicarCheck = (client: QueryClient, token: string, check: HabitoCheck): void => aplicarLinha(client, token, "habit_checks", check);
 
 export function refrescar(client: QueryClient, token: string): void {
   void client.invalidateQueries({ queryKey: chaveEstado(token) });
