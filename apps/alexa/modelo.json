@@ -1,0 +1,55 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "meu anota",
+      "intents": [
+        {
+          "name": "AnotarIntent",
+          "slots": [{ "name": "tarefa", "type": "AMAZON.SearchQuery" }],
+          "samples": ["anotar {tarefa}", "anota {tarefa}", "anote {tarefa}", "me lembra de {tarefa}", "me lembre de {tarefa}", "lembrar de {tarefa}", "nova tarefa {tarefa}", "criar tarefa {tarefa}"]
+        },
+        {
+          "name": "ConcluirIntent",
+          "slots": [{ "name": "tarefa", "type": "AMAZON.SearchQuery" }],
+          "samples": ["concluir {tarefa}", "conclui {tarefa}", "já fiz {tarefa}", "marcar {tarefa} como feita", "terminei {tarefa}"]
+        },
+        {
+          "name": "GastarIntent",
+          "slots": [{ "name": "gasto", "type": "AMAZON.SearchQuery" }],
+          "samples": ["gastei {gasto}", "que gastei {gasto}", "eu gastei {gasto}", "paguei {gasto}", "que paguei {gasto}", "lançar gasto de {gasto}", "lançar {gasto}"]
+        },
+        {
+          "name": "ReceberIntent",
+          "slots": [{ "name": "entrada", "type": "AMAZON.SearchQuery" }],
+          "samples": ["recebi {entrada}", "que recebi {entrada}", "ganhei {entrada}", "entrou {entrada}"]
+        },
+        {
+          "name": "ComprarIntent",
+          "slots": [{ "name": "itens", "type": "AMAZON.SearchQuery" }],
+          "samples": ["pôr {itens} na lista", "pôr {itens} na lista de compras", "põe {itens} na lista", "põe {itens} na lista de compras", "colocar {itens} na lista", "coloca {itens} na lista de compras", "comprar {itens}", "falta {itens}", "acabou {itens}"]
+        },
+        {
+          "name": "ListaIntent",
+          "slots": [],
+          "samples": ["o que tem na lista", "o que tem na lista de compras", "ler a lista de compras", "minha lista de compras"]
+        },
+        {
+          "name": "HojeIntent",
+          "slots": [],
+          "samples": ["o que tenho hoje", "o que eu tenho para hoje", "o que tem hoje", "minhas tarefas", "tarefas de hoje", "o que falta hoje"]
+        },
+        {
+          "name": "AguaIntent",
+          "slots": [{ "name": "ml", "type": "AMAZON.NUMBER" }],
+          "samples": ["bebi água", "que bebi água", "bebi um copo de água", "bebi {ml} mililitros", "bebi {ml} mililitros de água", "que bebi {ml} mililitros de água"]
+        },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": []
+    }
+  }
+}

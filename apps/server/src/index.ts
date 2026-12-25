@@ -1,3 +1,4 @@
+import { rotasAlexa } from "./alexa";
 import { rotasAreas } from "./areas";
 import { autenticar } from "./auth";
 import { rotasCompras } from "./compras";
@@ -15,6 +16,7 @@ import { Hono } from "hono";
 
 const app = new Hono<Env>();
 
+app.route("/v1/alexa", rotasAlexa);
 app.use("*", autenticar);
 app.route("/v1/meta", rotasMeta);
 app.route("/v1/tasks", rotasTarefas);

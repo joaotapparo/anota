@@ -14,7 +14,7 @@ async function json<T>(resposta: Response): Promise<T> {
 describe("API montada", () => {
   beforeEach(limparBanco);
 
-  it("expõe exatamente as rotas previstas e todas, fora a raiz, exigem token", async () => {
+  it("expõe exatamente as rotas previstas e todas, fora a da Alexa, exigem token", async () => {
     const rotas = app.routes.filter((rota) => rota.method !== "ALL");
 
     expect(rotas.map((rota) => `${rota.method} ${rota.path}`).sort()).toEqual([
@@ -57,6 +57,7 @@ describe("API montada", () => {
       "PATCH /v1/projects/:id",
       "PATCH /v1/registros/:id",
       "PATCH /v1/tasks/:id",
+      "POST /v1/alexa",
       "POST /v1/areas",
       "POST /v1/compras",
       "POST /v1/compras/fechar",
@@ -78,7 +79,7 @@ describe("API montada", () => {
       "PUT /v1/registro-metas/:kind",
     ]);
 
-    for (const rota of rotas) {
+    for (const rota of rotas.filter((r) => r.path !== "/v1/alexa")) {
       limiteFalhas.limpar();
       const resposta = await SELF.fetch(`http://anota.local${rota.path}`, { method: rota.method });
       expect(resposta.status, `${rota.method} ${rota.path}`).toBe(401);
