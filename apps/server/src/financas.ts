@@ -40,14 +40,15 @@ type Valor = string | number | null;
 type Objeto = Record<string, unknown>;
 
 export interface TabelaFinanceira {
-  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items";
+  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans";
   tabela: string;
   colunas: string[];
   booleanos: string[];
+  listas: string[];
 }
 
-function definir(chave: TabelaFinanceira["chave"], colunas: string, booleanos: string[] = []): TabelaFinanceira {
-  return { chave, tabela: chave, colunas: colunas.split(", "), booleanos };
+function definir(chave: TabelaFinanceira["chave"], colunas: string, booleanos: string[] = [], listas: string[] = []): TabelaFinanceira {
+  return { chave, tabela: chave, colunas: colunas.split(", "), booleanos, listas };
 }
 
 const TS = "created_at, updated_at, deleted_at";
@@ -68,13 +69,21 @@ export const AJUSTES = definir("balance_adjustments", `id, account_id, day, amou
 
 export const ITENS_COMPRA = definir("shopping_items", `id, title, quantity, checked_at, closed_at, ${TS}`);
 
-export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA];
+export const DETALHES = definir(
+  "task_details",
+  `id, minutes, kind, place, next_step, steps, occurrence, step, wait_until, postponed, postponed_on, hidden_until, sessions, ${TS}`,
+  [],
+  ["steps"]
+);
+export const PLANOS_DO_DIA = definir("day_plans", `id, day, task_ids, accepted_at, closed_at, ${TS}`, [], ["task_ids"]);
+
+export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA, DETALHES, PLANOS_DO_DIA];
 
 export function linhaFinanceira(t: TabelaFinanceira, objeto: Objeto): LinhaGenerica {
   const linha: LinhaGenerica = {};
   for (const coluna of t.colunas) {
     const valor = objeto[coluna];
-    linha[coluna] = t.booleanos.includes(coluna) ? (valor === true ? 1 : 0) : ((valor ?? null) as Valor);
+    linha[coluna] = t.listas.includes(coluna) ? JSON.stringify(valor ?? []) : t.booleanos.includes(coluna) ? (valor === true ? 1 : 0) : ((valor ?? null) as Valor);
   }
   return linha;
 }
@@ -83,7 +92,7 @@ export function objetoFinanceiro(t: TabelaFinanceira, linha: LinhaGenerica): Obj
   const objeto: Objeto = {};
   for (const coluna of t.colunas) {
     const valor = linha[coluna] ?? null;
-    objeto[coluna] = t.booleanos.includes(coluna) ? valor === 1 : valor;
+    objeto[coluna] = t.listas.includes(coluna) ? (JSON.parse(String(valor ?? "[]")) as unknown) : t.booleanos.includes(coluna) ? valor === 1 : valor;
   }
   return objeto;
 }

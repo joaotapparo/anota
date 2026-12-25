@@ -17,9 +17,9 @@
     { id: 'cozinha', titulo: 'Limpar a cozinha', lugar: 'depois', dur: 25, adiada: 1, tipo: 'rotina', passo: 'Só a pia primeiro.' },
   ];
   let e;
-  const zera = () => { e = { m: 465, extra: false, t: novas(), fora: new Set(), pulou: new Set(), aceito: false, dur: null, durDe: null, crono: null, roupa: 0, valor: 350, p5: null, p5modo: '', destino: {}, fixo: null, fechado: false, aviso: null }; };
+  const zera = () => { e = { m: 465, t: novas(), fora: new Set(), pulou: new Set(), aceito: false, dur: null, durDe: null, crono: null, roupa: 0, valor: 350, p5: null, p5modo: '', destino: {}, fixo: null, fechado: false, aviso: null }; };
   const acha = id => e.t.find(t => t.id === id);
-  const fimDoTrabalho = () => e.extra ? 1140 : 1020;
+  const fimDoTrabalho = () => 1020;
   const abertas = () => e.t.filter(t => !t.feita && !t.saiu);
   const pontos = t => (t.prazo ? 100 : 0) + t.adiada * 7 + (t.vencida ? 18 : 0) - t.dur / 10;
   const pode = (t, m, dur = t.dur) => {
@@ -77,7 +77,6 @@
       + `<i class="ag" style="left:${pos(e.m)}"></i><span style="left:0">7h</span><span style="left:${pos(720)}">12h</span><span style="left:${pos(fimDoTrabalho())}">${h(fimDoTrabalho())}</span><span style="left:100%">21h30</span>`;
     $('#p1Regua').setAttribute('aria-label', `${reunioes} compromissos na agenda`);
     $('#p1Lista').innerHTML = p.map(({ t, em }) => `<div class="p1-item ${t.feita || t.saiu ? 'feito' : ''}"><time>${h(em)}</time><div><b>${esc(t.titulo)}</b><small>${esc(motivos(t).slice(0, 2).join('. '))}.</small></div>${t.feita || t.saiu || e.m >= DORMIR ? '<span></span>' : `<button data-troca="${t.id}" aria-label="Trocar ${esc(t.titulo)}">trocar</button>`}</div>`).join('');
-    $('#p1Dif').setAttribute('aria-pressed', e.extra);
     $('#p1Ok').disabled = e.aceito || !falta.length || e.m >= DORMIR;
     $('#p1Ok span').textContent = e.aceito ? 'Plano aceito' : 'Aceitar o plano';
   }
@@ -121,7 +120,7 @@
     if (e.m >= 570 && e.m < 1035 && !e.t.some(t => t.feita) && !c) nota(570, 'Meia hora livre agora', `${agora()?.titulo ?? 'Descanse'}. Comece com 10 minutos.`);
     if (e.roupa === 1) nota(e.m, 'A roupa está batendo', 'Aviso você em 50 min para estender.');
     if (e.roupa === 2) nota(e.m, 'A máquina terminou', 'Estender leva 10 minutos.');
-    if (e.m >= 1035 && e.m < 1290 && !c) nota(1035, e.extra ? 'Ainda trabalhando' : 'Trabalho encerrado', agora() ? `Agora: ${agora().titulo.toLowerCase()}` : 'Sem mais nada por hoje.');
+    if (e.m >= 1035 && e.m < 1290 && !c) nota(1035, 'Trabalho encerrado', agora() ? `Agora: ${agora().titulo.toLowerCase()}` : 'Sem mais nada por hoje.');
     if (e.m >= 1290) nota(1290, 'Vamos fechar o dia?', e.fechado ? 'Dia fechado. Boa noite.' : `${abertas().length} para resolver, menos de 1 minuto.`);
     if (c) n.push(`<div class="nota15 viva"><div><b>${esc(acha(c.id).titulo)}</b><p>${c.resta <= 0 ? 'O tempo acabou' : c.pausa ? 'Em pausa' : 'Em andamento'}</p></div><strong>${mmss(Math.max(0, c.resta))}</strong><div class="barra"><i style="width:${Math.max(0, c.resta / c.total * 100)}%"></i></div></div>`);
     if (p4.html !== n.join('')) $('#p4Pilha').innerHTML = p4.html = n.join('');
@@ -183,7 +182,6 @@
     const antes = e.fixo;
     e.fora.add(id); e.aceito = false; e.fixo = e.m > 465 ? plano() : null; avisar('p1', 'trocada', () => { e.fora.delete(id); e.fixo = antes; }); tudo();
   });
-  $('#p1Dif').addEventListener('click', () => { e.extra = !e.extra; e.aceito = false; e.fixo = e.m > 465 ? plano() : null; tudo(true); });
   $('#p1Ok').addEventListener('click', () => { e.aceito = true; e.fixo ??= plano(); avisar('p1', 'plano aceito', () => { e.aceito = false; }); tudo(); });
   $('#p2Dur').addEventListener('click', ev => { const d = ev.target.closest('button')?.dataset.d; if (d) { e.dur = +d; p2(); } });
   $('#p2Comecar').addEventListener('click', () => {

@@ -68,8 +68,8 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Backup: `apps/server/scripts/backup.sh` exporta, confere abrindo no SQLite e guarda as 12 últimas `semanal-*.sql.gz` em `~/Backups/anota`; `instalar-backup.sh` agenda para domingo ao meio-dia (`remover` desliga).
 
 ## Rodada 15: plano do dia (em andamento)
-- Mockup em `design/r15/ios/`, com oito telas ligadas e as regras de escolha funcionando; o seletor de horário embaixo é só da demonstração. **Falta o OK do usuário** antes de mexer em banco, iPhone e web.
-- Regras: no máximo 3 tarefas; de 8h às 17h só trabalho e tarefas de até 10 min que não dependem de estar em casa; o resto depois das 17h. "Hoje é diferente" estende o trabalho até 19h. Adiar 3 vezes pede uma saída (quebrar, marcar horário, virar decisão, desistir).
+- Mockup em `design/r15/ios/`, com oito telas ligadas e as regras de escolha funcionando; o seletor de horário embaixo é só da demonstração. Aprovado pelo usuário, sem o "Hoje é diferente".
+- Regras: no máximo 3 tarefas; de 8h às 17h só trabalho e tarefas de até 10 min que não dependem de estar em casa; o resto depois das 17h. O usuário tirou o "Hoje é diferente": trabalho fora de hora não tem dia nem hora certos. Adiar 3 vezes pede uma saída (quebrar, marcar horário, virar decisão, desistir).
 - Sem IA. Títulos dos eventos do calendário não saem do iPhone. Próxima rodada: fatura do cartão da XP.
 
 ## Publicação automática

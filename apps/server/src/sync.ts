@@ -47,7 +47,7 @@ const TABELAS: Tabela[] = [
 const COLUNAS_TAREFA_LISTA = COLUNAS_TAREFA.split(", ");
 const INSERIR_TAREFA_SE_FALTA = `INSERT INTO tasks (${COLUNAS_TAREFA}) VALUES (${COLUNAS_TAREFA_LISTA.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`;
 
-const UNICAS: Partial<Record<string, string>> = { registro_metas: "kind", budgets: "category_id" };
+const UNICAS: Partial<Record<string, string>> = { registro_metas: "kind", budgets: "category_id", day_plans: "day" };
 
 function sqlDeUpsert(colunas: string[], tabela: string): string {
   const atualizadas = colunas.filter((coluna) => coluna !== "id").map((coluna) => `${coluna} = excluded.${coluna}`);

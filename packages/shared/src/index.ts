@@ -3,6 +3,7 @@ export * from "./captura";
 export * from "./compras";
 export * from "./financas";
 export * from "./habitos";
+export * from "./plano";
 export * from "./recorrencia";
 export * from "./schemas";
 export * from "./sync";

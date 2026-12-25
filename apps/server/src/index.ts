@@ -7,6 +7,7 @@ import { gerarRecorrentes, rotasFinancas } from "./financas";
 import { rotasHabitos } from "./habitos";
 import { falha, type Env } from "./http";
 import { rotasMeta } from "./meta";
+import { rotasPlano } from "./plano";
 import { rotasProjetos } from "./projetos";
 import { rotasRegistroMetas, rotasRegistros } from "./rotasRegistros";
 import { rotasSync } from "./sync";
@@ -28,6 +29,7 @@ app.route("/v1/registros", rotasRegistros);
 app.route("/v1/registro-metas", rotasRegistroMetas);
 app.route("/v1/financas", rotasFinancas);
 app.route("/v1/compras", rotasCompras);
+app.route("/v1/plano", rotasPlano);
 app.notFound((c) => falha(c, 404, "nao_encontrado"));
 app.onError((erro, c) => {
   console.error(erro.message);

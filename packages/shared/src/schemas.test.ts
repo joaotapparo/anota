@@ -22,7 +22,7 @@ import {
 } from "./schemas";
 import { SyncPushSchema } from "./sync";
 
-const FINANCAS_VAZIAS = { accounts: [], categories: [], transactions: [], budgets: [], recurring_transactions: [], balance_adjustments: [], shopping_items: [] };
+const FINANCAS_VAZIAS = { accounts: [], categories: [], transactions: [], budgets: [], recurring_transactions: [], balance_adjustments: [], shopping_items: [], task_details: [], day_plans: [] };
 
 const ID = "01a283df-9e00-7000-8000-000000000006";
 const OUTRO_ID = "01a283df-9e00-7000-8000-000000000007";

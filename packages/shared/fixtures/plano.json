@@ -1,0 +1,24 @@
+{
+  "itens": {
+    "relatorio": { "minutes": 25, "place": "work", "atraso": 0 },
+    "falhas": { "minutes": 45, "place": "any", "adiada": 4 },
+    "roupa": { "minutes": 5, "place": "home", "atraso": 2, "repete": true, "adiada": 2 },
+    "tenis": { "minutes": 5, "place": "any", "adiada": 3 },
+    "contador": { "minutes": 10, "place": "any", "adiada": 1 },
+    "dentista": { "minutes": 20, "place": "any", "atraso": 0, "hora": 840 },
+    "estender": { "minutes": 10, "place": "home", "pronta": true },
+    "sumida": { "minutes": 5, "place": "any", "atraso": 5, "escondida": true }
+  },
+  "casos": [
+    { "nome": "manhã de dia útil: trabalho no trabalho, casa e sessão depois", "itens": ["relatorio", "falhas", "roupa", "tenis", "contador"], "agora": 465, "util": true, "eventos": [[540, 570], [600, 660]], "plano": [["relatorio", 480], ["roupa", 1035], ["falhas", 1050]], "e_agora": "roupa", "folga": 75 },
+    { "nome": "vão curto no trabalho sugere o que vence", "itens": ["relatorio", "falhas", "roupa", "tenis"], "agora": 570, "util": true, "eventos": [[540, 570], [600, 660]], "plano": [["relatorio", 570], ["roupa", 1035], ["falhas", 1050]], "e_agora": "relatorio", "folga": 30 },
+    { "nome": "no trabalho só cabe a decisão de 5 min", "itens": ["falhas", "roupa", "tenis"], "agora": 590, "util": true, "eventos": [[600, 660]], "plano": [["tenis", 590], ["roupa", 1035], ["falhas", 1050]], "e_agora": "tenis", "folga": 10 },
+    { "nome": "em reunião não sugere nada", "itens": ["relatorio", "tenis"], "agora": 610, "util": true, "eventos": [[600, 660]], "plano": [["relatorio", 660], ["tenis", 695]], "e_agora": null, "folga": 0 },
+    { "nome": "depois das 17h a casa vem primeiro", "itens": ["falhas", "roupa", "tenis"], "agora": 1035, "util": true, "eventos": [], "plano": [["roupa", 1035], ["falhas", 1050], ["tenis", 1105]], "e_agora": "roupa", "folga": 255 },
+    { "nome": "roupa pronta para estender passa na frente", "itens": ["relatorio", "falhas", "estender"], "agora": 1100, "util": true, "eventos": [], "plano": [["estender", 1100], ["relatorio", 1120], ["falhas", 1155]], "e_agora": "estender", "folga": 190 },
+    { "nome": "fim de semana começa às 9h e não empurra trabalho sem prazo", "itens": ["falhas", "roupa"], "agora": 400, "util": false, "eventos": [[540, 600]], "plano": [["roupa", 600], ["falhas", 615]], "e_agora": "roupa", "folga": 140 },
+    { "nome": "tarefa com hora fica na hora dela", "itens": ["dentista", "tenis"], "agora": 480, "util": true, "eventos": [], "plano": [["tenis", 480], ["dentista", 840]], "e_agora": "tenis", "folga": 540 },
+    { "nome": "escondida não aparece", "itens": ["sumida"], "agora": 1100, "util": true, "eventos": [], "plano": [], "e_agora": null, "folga": 190 },
+    { "nome": "fim do dia não planeja nada", "itens": ["relatorio", "roupa"], "agora": 1300, "util": true, "eventos": [], "plano": [], "e_agora": null, "folga": 0 }
+  ]
+}

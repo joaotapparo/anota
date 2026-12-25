@@ -38,13 +38,6 @@ button:focus-visible { outline: 2px solid var(--sinal); outline-offset: 2px; }
 .p1-item button { height: 44px; padding: 0 4px 0 8px; font: 500 12px var(--mono); color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
 .p1-item.feito b { color: #6f6d67; text-decoration: line-through; }
 @keyframes surge15 { from { opacity: 0; transform: translateY(10px); } }
-.p1-dif { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 8px; text-align: left; }
-.p1-dif b { display: block; font: 500 14.5px var(--sans); }
-.p1-dif small { font-size: 10px; color: #6f6d67; }
-.chave { position: relative; width: 48px; height: 28px; border-radius: 14px; background: #cfcdc5; transition: background .3s; }
-.chave::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .4s var(--mola); }
-[aria-pressed="true"] .chave { background: var(--sinal); }
-[aria-pressed="true"] .chave::after { transform: translateX(20px); }
 
 .p2-cartao { position: absolute; left: 24px; right: 24px; top: 168px; bottom: 270px; display: flex; flex-direction: column; justify-content: center; }
 .p2-cartao.muda { animation: surge15 .5s var(--suave); }

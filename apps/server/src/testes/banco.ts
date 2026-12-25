@@ -15,5 +15,7 @@ export async function limparBanco(): Promise<void> {
     env.DB.prepare("DELETE FROM balance_adjustments"),
     env.DB.prepare("DELETE FROM bill_tasks"),
     env.DB.prepare("DELETE FROM shopping_items"),
+    env.DB.prepare("DELETE FROM task_details"),
+    env.DB.prepare("DELETE FROM day_plans"),
   ]);
 }

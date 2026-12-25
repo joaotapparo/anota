@@ -41,6 +41,7 @@ describe("API montada", () => {
       "GET /v1/financas/recorrentes",
       "GET /v1/financas/resumo",
       "GET /v1/meta",
+      "GET /v1/plano",
       "GET /v1/projects",
       "GET /v1/registro-metas",
       "GET /v1/registros",
@@ -76,6 +77,8 @@ describe("API montada", () => {
       "POST /v1/tasks/:id/complete",
       "POST /v1/tasks/:id/reopen",
       "PUT /v1/financas/metas/:categoria",
+      "PUT /v1/plano/detalhes/:id",
+      "PUT /v1/plano/dias/:dia",
       "PUT /v1/registro-metas/:kind",
     ]);
 
@@ -123,6 +126,6 @@ describe("API montada", () => {
 
     const eco = await SELF.fetch("http://anota.local/v1/sync", { method: "POST", headers: AUTORIZADO, body: JSON.stringify({ areas: estado.areas, projects: [], tasks: estado.tasks }) });
     expect(eco.status).toBe(200);
-    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, criadas: 0 });
+    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, task_details: 0, day_plans: 0, criadas: 0 });
   });
 });
