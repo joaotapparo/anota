@@ -27,7 +27,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Rodadas 8 e 9 publicadas no repositório (mockups, sem deploy): `design/r8/` (água e dinheiro) e `design/r9/` (tela Início com painéis por módulo, segunda barra de vistas e atalho `g` + `i t h a d`). A regressão dos mockups está em 606/606. **Falta o OK do usuário no r9** antes de implementar o Início, água e dinheiro no web e no iOS. No r9 a semana do Início mostra hábitos, não o resumo em três partes pedido.
 - Finanças: veja "Dinheiro (r13)". O escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
 - Para delegar ao subagente `implementador` (glm-5.3-flash): unidades pequenas, de uma etapa cada, com verificação explícita. Tarefa grande volta vazia.
-- Servidor, web e app estão no schema 4. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
+- Servidor, web e app estão no schema 5. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
 - Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
 - Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
@@ -58,7 +58,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Os testes de `dinheiro.spec.ts` rodam em série e dependem um do outro.
 
 ## Rodada 14 (24/12/2026)
-- Feita direto no visual aprovado, sem mockup próprio, na branch `rodada-14`. **Schema 5** (migração `0005`): publicar exige migração, deploy e instalação no iPhone juntos.
+- Feita direto no visual aprovado, sem mockup próprio, e publicada no mesmo dia: migração `0005`, servidor e web com o **schema 5** e app instalado no iPhone. A cópia do banco de antes está em `~/Backups/anota`.
 - Web e iPhone: reembolsos ("devolvem?" e "a receber"), previsão do fim do mês, comparação entre meses, conta que vira tarefa, lista de compras, busca única e resumo da semana.
 - Conta como tarefa: `as_task` sincroniza; `bill_tasks` só existe no servidor e liga a tarefa ao período. Concluir lança, reabrir desfaz (`contas.ts`). No iPhone sem rede, o lançamento aparece depois do sync. Ao editar uma recorrente no app, passe sempre `comoTarefa`: o padrão é `false`.
 - Regras em `packages/shared/src/analises.ts` e `AnotaKit/Analises.swift`; `lerGasto` é conferido nos dois pela fixture `gastos.json`.
