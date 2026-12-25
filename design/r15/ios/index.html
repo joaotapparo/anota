@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="cereja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 15 · Plano do dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Doto:wght@600;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/ios/ios.css">
+<link rel="stylesheet" href="../../r12/ios/ios.css">
+<link rel="stylesheet" href="ios.css">
+</head>
+<body class="grao entrou">
+<header class="cab12">
+  <p class="mono">anota · ios · rodada 15</p>
+  <h1 class="linha"><span>Uma coisa <em>de cada vez.</em></span></h1>
+  <p class="mono cab-dica">o app monta o dia e mostra só o próximo passo · as telas conversam: troque o horário embaixo e veja a sugestão mudar</p>
+</header>
+<main class="mesa12 mesa15" id="mesa">
+  <figure class="aparelho" style="--i:0">
+    <div class="fone"><div class="tela claro" id="p1"><i class="ilha"></i><div class="status "><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="topo15"><span class="mono" id="p1Dia">terça · 7h45</span><h2>Seu dia</h2><p id="p1Resumo"></p></div>
+      <div class="regua" id="p1Regua" aria-label="agenda do dia"></div>
+      <div class="p1-lista" id="p1Lista"></div>
+      <div class="pe15"><button class="p1-dif" id="p1Dif" aria-pressed="false"><span><b>Hoje é diferente</b><small class="mono">o trabalho vai até 19h</small></span><i class="chave"></i></button>
+      <button class="pilula12 laranja" id="p1Ok"><span>Aceitar o plano</span></button></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">01 · plano da manhã · trocar põe a próxima da fila</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:1">
+    <div class="fone"><div class="tela claro" id="p2"><i class="ilha"></i><div class="status "><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="topo15"><span class="mono" id="p2Quando"></span><h2>E agora?</h2></div>
+      <div class="p2-cartao" id="p2Cartao"></div>
+      <div class="pe15" id="p2Pe"><div class="seg15" id="p2Dur"><button data-d="10">10 min</button><button data-d="25">25 min</button><button data-d="45">45 min</button></div>
+      <button class="pilula12 laranja" id="p2Comecar"><span>Começar</span></button>
+      <div class="dupla"><button class="pilula12" id="p2Nao"><span>Não agora</span></button><button class="pilula12" id="p2Quebrar"><span>Quebrar</span></button></div></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">02 · e agora? · uma coisa só, com o motivo</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:2">
+    <div class="fone"><div class="tela escura" id="p3"><i class="ilha"></i><div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="p3-topo"><span class="mono" id="p3Tipo">pronto</span><h2 id="p3Titulo">Nada em andamento</h2><p id="p3Passo">Toque em Começar na tela 02.</p></div>
+      <div class="p3-anel"><svg viewBox="0 0 240 240" id="p3Svg"></svg><div><b id="p3Tempo">00:00</b><span class="mono" id="p3Sub">parado</span></div></div>
+      <div class="pe15"><button class="pilula12 laranja" id="p3Feito" disabled><span>Terminei</span></button>
+      <div class="dupla escura15"><button class="pilula12" id="p3Pausa" disabled><span>Pausar</span></button><button class="pilula12" id="p3Mais" disabled><span>+5 min</span></button></div></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">03 · cronômetro · aqui 1 min passa em 1 s</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:3">
+    <div class="fone"><div class="tela escura" id="p4"><i class="ilha"></i><div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="p4-relogio"><span class="mono">terça-feira, 13</span><b id="p4Hora">9:30</b></div>
+      <div class="p4-pilha" id="p4Pilha"></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">04 · tela de bloqueio · cronômetro e os avisos do dia</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:4">
+    <div class="fone"><div class="tela escura" id="p5"><i class="ilha"></i><div class="status claro-t"><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="p5-num"><b id="p5N">4</b><span>vezes<br>adiada</span></div>
+      <div class="folha12 p5-folha" id="p5Folha"></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">05 · adiou 3 vezes · escolha uma saída</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:5">
+    <div class="fone"><div class="tela claro" id="p6"><i class="ilha"></i><div class="status "><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="topo15"><span class="mono">decidir · 5 min</span><h2 id="p6Titulo">Comprar</h2><p>Isto não é tarefa, é uma decisão. Escolha uma e tire da cabeça.</p></div>
+      <div class="p6-valor"><span class="mono">até quanto</span><div><button id="p6Menos" aria-label="menos 50 reais">−</button><b id="p6Valor">R$ 350</b><button id="p6Mais" aria-label="mais 50 reais">+</button></div></div>
+      <div class="p6-cabe" id="p6Cabe"></div>
+      <div class="pe15"><button class="pilula12 laranja" data-dec="comprar"><span id="p6Ok">Comprar até R$ 350</span></button>
+      <div class="dupla"><button class="pilula12" data-dec="nao"><span>Não comprar</span></button><button class="pilula12" data-dec="rever"><span>Rever dia 5</span></button></div></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">06 · decisão de compra · com a previsão do mês</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:6">
+    <div class="fone"><div class="tela claro" id="p7"><i class="ilha"></i><div class="status "><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="topo15"><span class="mono">rotina · toda semana</span><h2>Lavar a roupa</h2><p id="p7Dica"></p></div>
+      <div class="p7-passos" id="p7Passos"></div>
+      <div class="pe15"><button class="pilula12 laranja" id="p7Ok"><span></span></button></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">07 · rotina em passos · ele avisa quando a máquina acaba</figcaption>
+  </figure>
+  <figure class="aparelho" style="--i:7">
+    <div class="fone"><div class="tela claro" id="p8"><i class="ilha"></i><div class="status "><b class="hora">9:41</b><span class="icones"><i class="sinal"></i><i class="wifi"></i><i class="bateria">67</i></span></div>
+      <div class="topo15"><span class="mono">terça · 21h30</span><h2>Fechar o dia</h2><p id="p8Resumo"></p></div>
+      <div class="p8-lista" id="p8Lista"></div>
+      <div class="pe15"><button class="pilula12 cheia" id="p8Ok"><span>Fechar o dia</span></button></div>
+      <div class="torrada console"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+    </div></div>
+    <figcaption class="mono">08 · fechar o dia · menos de 1 minuto</figcaption>
+  </figure>
+</main>
+<div class="lab15 console" role="group" aria-label="horário simulado"><span class="mono">são</span><button data-m="465">7h45</button><button data-m="570">9h30</button><button data-m="1035">17h15</button><button data-m="1290">21h30</button><button id="recomeca">recomeçar</button></div>
+<script src="ios.js"></script>
+</body>
+</html>
