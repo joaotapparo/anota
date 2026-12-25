@@ -27,7 +27,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Rodadas 8 e 9 publicadas no repositório (mockups, sem deploy): `design/r8/` (água e dinheiro) e `design/r9/` (tela Início com painéis por módulo, segunda barra de vistas e atalho `g` + `i t h a d`). A regressão dos mockups está em 606/606. **Falta o OK do usuário no r9** antes de implementar o Início, água e dinheiro no web e no iOS. No r9 a semana do Início mostra hábitos, não o resumo em três partes pedido.
 - Finanças: veja "Dinheiro (r13)". O escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
 - Para delegar ao subagente `implementador` (glm-5.3-flash): unidades pequenas, de uma etapa cada, com verificação explícita. Tarefa grande volta vazia.
-- Em produção, servidor, web e app estão no schema 5; a branch `rodada-15` está no 6. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
+- Servidor, web e app estão no schema 6. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
 - Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
 - Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
@@ -68,7 +68,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Backup: `apps/server/scripts/backup.sh` exporta, confere abrindo no SQLite e guarda as 12 últimas `semanal-*.sql.gz` em `~/Backups/anota`; `instalar-backup.sh` agenda para domingo ao meio-dia (`remover` desliga).
 
 ## Rodada 15: plano do dia (24/12/2026)
-- Mockup aprovado em `design/r15/ios/`, sem o "Hoje é diferente". Código pronto na branch `rodada-15`, com o **schema 6** (migração `0006_plano.sql`). **Ainda não publicado**: migração, deploy e instalação no iPhone vão juntos, com confirmação.
+- Mockup aprovado em `design/r15/ios/`, sem o "Hoje é diferente". Publicada em 24/12/2026: migração `0006_plano.sql`, servidor e web com o **schema 6** e app instalado no iPhone (perfil até 31/12). A cópia do banco de antes está em `~/Backups/anota`.
 - Regras: no máximo 3 tarefas; de 8h às 17h em dia útil só trabalho e tarefas de até 10 min que não dependem de estar em casa; o resto depois das 17h15. Adiar em 3 dias pede uma saída (quebrar, marcar horário, virar decisão, desistir). Sem IA.
 - As regras ficam em `packages/shared/src/plano.ts` e `AnotaKit/Plano.swift`, conferidas pela fixture `plano.json`. A montagem a partir da tarefa está em `apps/web/src/planoVista.ts` e em `montar` no Swift.
 - `task_details` tem o id da série (ou da tarefa, se não repete). O que é da ocorrência (`step`, `postponed`, `wait_until`, `hidden_until`) só vale se `occurrence` for a tarefa atual. `day_plans` tem uma linha por dia, mesclada por `day`.
