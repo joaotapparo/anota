@@ -3,17 +3,21 @@ import SwiftUI
 import UIKit
 
 enum Cor {
-    static let papel = Color.hex(0xE7E4DE)
-    static let tinta = Color.hex(0x161616)
-    static let apoio = Color.hex(0x5B5A55)
-    static let linha = Color.hex(0x161616).opacity(0.14)
-    static let apagado = Color.hex(0xC8C5BE)
-    static let contorno = Color.hex(0xB9B5AD)
+    static let papel = Color.par(0xE7E4DE, 0x151513)
+    static let tinta = Color.par(0x161616, 0xE7E4DE)
+    static let peca = Color.par(0x161616, 0xD2CFC7)
+    static let flutua = Color.par(0x161616, 0x282723)
+    static let apoio = Color.par(0x5B5A55, 0xA5A299)
+    static let linha = Color.par(0x161616, 0xE7E4DE, 0.14, 0.16)
+    static let apagado = Color.par(0xC8C5BE, 0x403E39)
+    static let contorno = Color.par(0xB9B5AD, 0x5E5B54)
+    static let fraco = Color.par(0xAAA69C, 0x6D6A62)
     static let sinal = Color.hex(0xF5103F)
-    static let sinalTexto = Color.hex(0xC70C33)
+    static let sinalTexto = Color.par(0xC70C33, 0xFF5C78)
     static let azul = Color.hex(0x3D63FF)
-    static let azulTexto = Color.hex(0x2747D8)
+    static let azulTexto = Color.par(0x2747D8, 0x8FA6FF)
     static let papelClaro = Color.hex(0xECEBE6)
+    static let notaPilula = Color.par(0xA3A29B, 0x5B5A55)
 }
 
 struct Tom {
@@ -25,14 +29,31 @@ struct Tom {
     let apagado: Color
     let alerta: Color
     let entra: Color
+    var folha = false
 
     static let claro = Tom(fundo: Cor.papel, texto: Cor.tinta, apoio: Cor.apoio, linha: Cor.linha, borda: Cor.tinta, apagado: Cor.apagado, alerta: Cor.sinalTexto, entra: Cor.azulTexto)
-    static let escuro = Tom(fundo: Cor.tinta, texto: Cor.papelClaro, apoio: .hex(0xA3A29B), linha: Cor.papelClaro.opacity(0.18), borda: .hex(0x6B6A65), apagado: .hex(0x4A4945), alerta: .hex(0xFF5C78), entra: .hex(0x8FA6FF))
+    static let escuro = naFolha(noite: false)
+
+    static func naFolha(noite: Bool) -> Tom {
+        Tom(fundo: .hex(noite ? 0x282723 : 0x161616), texto: Cor.papelClaro, apoio: .hex(0xA3A29B), linha: Cor.papelClaro.opacity(0.18), borda: .hex(0x6B6A65), apagado: .hex(noite ? 0x5B5953 : 0x4A4945), alerta: .hex(0xFF5C78), entra: .hex(0x8FA6FF), folha: true)
+    }
+}
+
+enum Aparencia: String, CaseIterable {
+    case auto, clara, escura
+
+    var nome: String { self == .auto ? "automática" : rawValue }
+    var estilo: UIUserInterfaceStyle { self == .auto ? .unspecified : self == .clara ? .light : .dark }
 }
 
 extension Color {
     static func hex(_ v: UInt32) -> Color {
         Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
+    }
+
+    static func par(_ claro: UInt32, _ escuro: UInt32, _ forcaClara: Double = 1, _ forcaEscura: Double = 1) -> Color {
+        let dia = UIColor(hex(claro).opacity(forcaClara)), noite = UIColor(hex(escuro).opacity(forcaEscura))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? noite : dia })
     }
 }
 

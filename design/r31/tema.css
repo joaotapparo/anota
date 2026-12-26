@@ -1,0 +1,12 @@
+:root { --peca: #161616; --futuro: #cdc9c1; --fraco: #a5a299; }
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --papel: #151513; --tinta: #e7e4de; --papel-claro: #161616;
+  --tinta-2: #a5a299; --tinta-3: #85827a;
+  --linha: rgba(231, 228, 222, .16); --apagado: #403e39; --contorno: #5e5b54; --futuro: #45433d; --fraco: #6d6a62;
+  --sinal: #f5103f; --sinal-texto: #ff5c78; --sinal-fundo: #d80d38;
+  --eletrico: #3d63ff; --eletrico-texto: #8fa6ff;
+  --grafite: #282723; --peca: #d2cfc7;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.trocando *, .trocando *::before, .trocando *::after { transition: none !important; }

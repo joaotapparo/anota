@@ -280,9 +280,9 @@ struct GastoVista: View {
                     }
                     .frame(width: 138)
                 }
-                .environment(\.tom, .escuro).containerBackground(Cor.tinta, for: .widget)
+                .environment(\.tom, .escuro).containerBackground(Cor.flutua, for: .widget)
             default:
-                numeros(r).environment(\.tom, .escuro).containerBackground(Cor.tinta, for: .widget)
+                numeros(r).environment(\.tom, .escuro).containerBackground(Cor.flutua, for: .widget)
             }
         }
         .widgetURL(urlLancar)

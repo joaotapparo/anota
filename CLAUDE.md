@@ -104,6 +104,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Concluir sem valor (widget, "usar a estimativa") ou deixar a conta entrar sozinha lança a estimativa com a nota `VALOR_ESTIMADO`. Esse lançamento fica fora da média até alguém corrigir o valor, o que apaga a nota.
 - Listas mostram `~` antes do valor, e o aviso da véspera diz "cerca de".
 
+## Modo escuro (r31, 26/12/2026)
+- Mockup aprovado em `design/r31`; cores na seção "Modo escuro" do `DESIGN.md`. Sem migração (continua no schema 7).
+- Segue o sistema no web e no iPhone, com opção de fixar claro ou escuro, guardada só no aparelho (`anota.tema` no web, `anota.aparencia` no iPhone).
+- Web: `tema.ts` põe `data-tema` no `html`, e as cores do escuro ficam em `estilos/escuro.css`. As peças leem as cores por `lerCores` (`instrumentos/base.ts`), chamado a cada troca. Botão em `BotaoTema.tsx`.
+- iPhone: as cores de `Cor` mudam sozinhas (`Color.par`). `Cor.peca` é o cheio dos desenhos e `Cor.flutua` o fundo do que flutua. As folhas forçam `colorScheme` escuro; dentro delas use `tom`, não `Cor.tinta` nem `Cor.papel`.
+- Widgets e tela bloqueada seguem sempre o sistema, mesmo com a aparência fixada no app.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
 - Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.

@@ -1,4 +1,4 @@
-import { REDUZ, css, tela, mola, nova, TINTA, linha, mouseEm, area, tecido, type Ponto } from "./base";
+import { FRACO, REDUZ, css, tela, mola, nova, TINTA, linha, mouseEm, area, tecido, type Ponto } from "./base";
 import { estrela } from "./estrela";
 export interface Barra {
   girar: () => void;
@@ -223,7 +223,7 @@ export function barra(raiz: HTMLElement, sinal: AbortSignal): Barra {
       ctx.save();
       ctx.translate(r.x + r.w / 2, r.y + 36);
       ctx.scale(e, e);
-      MINI[k]?.(ctx, papel, "#8b8983", i.fase, papel);
+      MINI[k]?.(ctx, papel, FRACO, i.fase, papel);
       ctx.beginPath();
       ctx.rect(-30, 26 - 52 * f, 60, 52 * f);
       ctx.clip();

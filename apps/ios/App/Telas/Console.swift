@@ -10,7 +10,6 @@ struct Raiz: View {
             Cor.papel.ignoresSafeArea()
             if loja.conexao == nil { AcessoTela().transition(.opacity) } else { Console().transition(.opacity) }
         }
-        .preferredColorScheme(.light)
         .tint(Cor.tinta)
         .animation(.smooth, value: loja.conexao == nil)
     }
@@ -49,20 +48,22 @@ struct AvisoBarra: View {
     @Environment(Loja.self) private var loja
     @Environment(\.tom) private var tom
     let aviso: Aviso
+    private var fundo: Color { tom.folha ? tom.texto : Cor.flutua }
+    private var letra: Color { tom.folha ? tom.fundo : Cor.papelClaro }
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(aviso.azul ? (tom.fundo == Cor.tinta ? Cor.azul : Tom.escuro.entra) : tom.fundo).frame(width: 8, height: 8)
-            Mono(aviso.texto, cor: tom.fundo).lineLimit(1)
+            Circle().fill(aviso.azul ? (tom.folha ? Cor.azul : Tom.escuro.entra) : letra).frame(width: 8, height: 8)
+            Mono(aviso.texto, cor: letra).lineLimit(1)
             if let desfazer = aviso.desfazer {
                 Button { desfazer(); withAnimation(.smooth) { loja.aviso = nil } } label: {
-                    Mono("desfazer", cor: tom.texto, peso: .medium).padding(.horizontal, 13).frame(height: 32).background(tom.fundo, in: Capsule()).contentShape(Rectangle().inset(by: -6))
+                    Mono("desfazer", cor: fundo, peso: .medium).padding(.horizontal, 13).frame(height: 32).background(letra, in: Capsule()).contentShape(Rectangle().inset(by: -6))
                 }
                 .buttonStyle(Mola()).fixedSize().accessibilityIdentifier("desfazer")
             }
         }
         .padding(.leading, 16).padding(.trailing, aviso.desfazer == nil ? 16 : 6).frame(height: 44)
-        .background(tom.texto, in: Capsule()).padding(.horizontal, 12)
+        .background(fundo, in: Capsule()).padding(.horizontal, 12)
         .accessibilityElement(children: .contain).accessibilityIdentifier("aviso")
         .task(id: aviso.id) {
             guard (try? await Task.sleep(for: .seconds(aviso.desfazer == nil ? 3 : 6))) != nil else { return }
@@ -162,8 +163,8 @@ final class MotorDaBarra {
             if a == ativa, !parado { fase[a, default: 0] += dt }
             let f = max(0, min(1, c.v)), z = fase[a] ?? 0
             p.mover(col * k, 33, escala: 0.92) {
-                Miniatura.desenhar(a, p, Cor.papel, .hex(0x8B8983), z)
-                if f > 0.01 { p.recortar(Path(CGRect(x: -30, y: 26 - 52 * f, width: 60, height: 52 * f))) { Miniatura.desenhar(a, p, Cor.tinta, Cor.papel, z) } }
+                Miniatura.desenhar(a, p, Cor.papel, Cor.fraco, z)
+                if f > 0.01 { p.recortar(Path(CGRect(x: -30, y: 26 - 52 * f, width: 60, height: 52 * f))) { Miniatura.desenhar(a, p, Cor.peca, Cor.papel, z) } }
             }
         }
         p.descarregar()

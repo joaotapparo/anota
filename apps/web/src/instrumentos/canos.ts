@@ -1,4 +1,4 @@
-import { REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, ponto, mouseEm, chamada, espalha, rotulos, poeRot, tecido, noBotao, type Mola, type Marcado, type Rotulo } from "./base";
+import { FRACO, REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, ponto, mouseEm, chamada, espalha, rotulos, poeRot, tecido, noBotao, type Mola, type Marcado, type Rotulo } from "./base";
 export interface Cano extends Rotulo {
   id: string;
   dia: number;
@@ -152,7 +152,7 @@ export function canos(peca: HTMLElement, sinal: AbortSignal, { aoFechar }: { aoF
         cheio = on && p.dia <= hoje,
         cor = cheio ? TINTA : papel,
         risco = cheio ? papel : TINTA,
-        borda = on ? TINTA : "#8b8983",
+        borda = on ? TINTA : FRACO,
         cap = (x: number, q: number) => {
           ctx.beginPath();
           ctx.ellipse(x, y, q * 0.32, q, 0, 0, 6.3);

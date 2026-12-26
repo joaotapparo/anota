@@ -111,6 +111,18 @@ A r29 é o web de hoje e a r30 levou o mesmo estilo para o iPhone, com a estrela
 |---|---|
 | ![r29 Corpo](design/fotos/r29-corpo.jpg) | ![r29 Dinheiro](design/fotos/r29-dinheiro.jpg) |
 
+### 6. Modo escuro (r31, 26/12)
+
+As mesmas telas, com o papel e a tinta invertidos. O app segue o modo do sistema, no web e no iPhone. O que flutua vira grafite, para se separar do fundo.
+
+| r31 · Início | r31 · Para onde vai |
+|---|---|
+| ![r31 Início](design/fotos/r31-inicio.jpg) | ![r31 Dinheiro](design/fotos/r31-dinheiro.jpg) |
+
+| r31 · iPhone, Início | r31 · iPhone, Corpo |
+|---|---|
+| ![r31 Início no iPhone](design/fotos/r31-ios-inicio.jpg) | ![r31 Corpo no iPhone](design/fotos/r31-ios-corpo.jpg) |
+
 Os GIFs da r11, o visual anterior, continuam em [`design/gifs/r11`](design/gifs/r11).
 
 ## Como foi construído

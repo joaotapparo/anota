@@ -47,7 +47,7 @@ final class PecaGarrafa: Peca {
         }
         for j in 0..<36 {
             let th = Double(j) / 36 * .pi * 2 + giro, c = cos(th)
-            p.estilo(Color.hex(0xA5A299), 1, c > 0 ? 0.35 + 0.5 * c : 0.16)
+            p.estilo(Cor.fraco, 1, c > 0 ? 0.35 + 0.5 * c : 0.16)
             meridiano(th, nv, 1, false)
         }
         p.alfa = 1
@@ -75,7 +75,7 @@ final class PecaGarrafa: Peca {
             aneis = aneis.map { $0 + dt * 0.8 }.filter { $0 < 1 }
             for a in aneis where a >= 0 { p.estilo(Cor.papel, 1.4, 1 - a); p.tracar(.elipse(cx, Y(nv), R(nv) * a, ry(nv) * a)) }
         }
-        p.estilo(Cor.tinta, 1.6)
+        p.estilo(Cor.peca, 1.6)
         p.tracar(.aberta(perfil(0, 1, -1)))
         p.tracar(.aberta(perfil(0, 1, 1)))
         p.tracar(.meia(cx, Y(0), R(0), ry(0)))
@@ -87,14 +87,14 @@ final class PecaGarrafa: Peca {
             return (y, v)
         }
         let um = uDe(1), ur = uDe(ritmo)
-        p.estilo(Cor.tinta, 1.4)
+        p.estilo(Cor.peca, 1.4)
         p.traco = [3, 4]
         p.tracar(.meia(cx, Y(um), R(um), ry(um)))
         p.traco = []
         let us = marcas.map { $0.tipo == .meta ? um : $0.tipo == .ritmo ? ur : uDe(($0.de + $0.ate) / 2) }, ys = us.map(Y), yr = espalhar(ys, 34, 14, H - 14)
         for (i, m) in marcas.enumerated() {
             rotular(p, i, yr[i])
-            p.chamada(cx + R(us[i]) + 4, ys[i], 192, 202, yr[i], cor: m.tipo == .ritmo ? Cor.sinal : Cor.tinta, larg: m.tipo == .ritmo ? 2 : 1)
+            p.chamada(cx + R(us[i]) + 4, ys[i], 192, 202, yr[i], cor: m.tipo == .ritmo ? Cor.sinal : Cor.peca, larg: m.tipo == .ritmo ? 2 : 1)
         }
         p.estilo(Cor.sinal, 2)
         p.tracar(.meia(cx, Y(ur), R(ur) + 3, ry(ur) + 1))

@@ -47,19 +47,19 @@ final class PecaPlacas: Peca {
         let sobra = (H - 12 - meia - (y - vao)) / 2
         var ys = [Double](repeating: 0, count: ps.count), xs = ys
         for i in ps.indices.reversed() {
-            let yt = ps[i].topo + sobra, esp = ps[i].esp, on = i == 0, risco = on ? Cor.papel : Cor.tinta, topo = Self.contorno.map { P($0.x, $0.y, yt) }
+            let yt = ps[i].topo + sobra, esp = ps[i].esp, on = i == 0, risco = on ? Cor.papel : Cor.peca, topo = Self.contorno.map { P($0.x, $0.y, yt) }
             for (j, a) in topo.enumerated() {
                 let b = topo[(j + 1) % topo.count]
                 if b.x - a.x >= 0 { continue }
                 p.alfa = 1
-                p.area([a, b, pt(b.x, b.y + esp), pt(a.x, a.y + esp)], on ? Cor.tinta : Cor.papel)
+                p.area([a, b, pt(b.x, b.y + esp), pt(a.x, a.y + esp)], on ? Cor.peca : Cor.papel)
                 p.estilo(risco, 1, 0.55)
                 p.linha(a.x, a.y, a.x, a.y + esp)
-                p.estilo(Cor.tinta, 1.4)
+                p.estilo(Cor.peca, 1.4)
                 p.linha(a.x, a.y + esp, b.x, b.y + esp)
             }
             let face = Path.poligono(topo)
-            p.encher(face, on ? Cor.tinta : Cor.papel)
+            p.encher(face, on ? Cor.peca : Cor.papel)
             p.estilo(risco, 1.5)
             p.tracar(face)
             p.recortar(face) {

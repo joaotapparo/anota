@@ -1,4 +1,4 @@
-import { REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, ponto, mouseEm, area, espalha, rotulos, poeRot, tecido, noBotao, type Marcado, type Rotulo } from "./base";
+import { FRACO, REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, ponto, mouseEm, area, espalha, rotulos, poeRot, tecido, noBotao, type Marcado, type Rotulo } from "./base";
 export interface Trecho extends Rotulo {
   f: number;
   fim: number;
@@ -65,7 +65,7 @@ export function adn(peca: HTMLElement, sinal: AbortSignal, { aoAnotar, soltando 
       return { a, c: Math.cos(g), z: Math.sin(g) };
     };
     const ocup = (y: number) => ps.some((p) => !p.agora && y >= yDe(p.f) && y <= yDe(p.fim)),
-      cor = (y: number) => (ocup(y) || y >= yn ? TINTA : "#b4b0a7");
+      cor = (y: number) => (ocup(y) || y >= yn ? TINTA : FRACO);
     const TOMBO = 5,
       MEIA = 7,
       passo = 3,
@@ -81,7 +81,7 @@ export function adn(peca: HTMLElement, sinal: AbortSignal, { aoAnotar, soltando 
         if (frente ? p.z < 0 : p.z >= 0) continue;
         const viva = ocup(y) || y >= yn,
           cheia = frente && viva,
-          c = viva ? TINTA : "#aaa69c";
+          c = viva ? TINTA : FRACO;
         area(
           ctx,
           [

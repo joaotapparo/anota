@@ -19,7 +19,7 @@ struct CronometroVivo: Widget {
             }
             .padding(16)
             .environment(\.tom, .escuro)
-            .activityBackgroundTint(Cor.tinta)
+            .activityBackgroundTint(Cor.flutua)
             .activitySystemActionForegroundColor(Cor.papelClaro)
             .widgetURL(URL(string: "anota://cronometro"))
         } dynamicIsland: { c in

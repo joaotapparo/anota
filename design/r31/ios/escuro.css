@@ -1,0 +1,6 @@
+[data-tema="escuro"] :is(.folha, .aviso, .az.cheio, .semana .on, .viva, .wg.esc, .lin .atras) {
+  --tinta: var(--grafite); --papel-claro: #ecebe6; --papel: #e7e4de;
+  --tinta-2: #5b5a55; --tinta-3: #75736c; --linha: rgba(236, 235, 230, .18); --apagado: #5b5953; --contorno: #8b8983; --apoio-escuro: #a3a29b;
+  --sinal-texto: #ff5c78; --eletrico-texto: #8fa6ff;
+}
+[data-tema="escuro"] .pil .mono { color: #5b5a55; }

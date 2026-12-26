@@ -1,4 +1,4 @@
-import { REDUZ, tela, mola, nova, TINTA, linha, mouseEm, espalha, rotulos, poeRot, tecido, noBotao, type Mola, type Marcado, type Rotulo } from "./base";
+import { PAPEL, REDUZ, css, tela, mola, nova, TINTA, linha, mouseEm, espalha, rotulos, poeRot, tecido, noBotao, type Mola, type Marcado, type Rotulo } from "./base";
 export interface Moeda extends Rotulo {
   f: number;
   cor: string;
@@ -47,7 +47,7 @@ export function moedas(peca: HTMLElement, sinal: AbortSignal): Moedas {
       c.vivo = c.f > 0.002 || h > 3;
       c.y = (b + t) / 2 + ry * 0.4;
       if (c.vivo) {
-        ctx.fillStyle = c.cor;
+        ctx.fillStyle = css(c.cor);
         ctx.beginPath();
         ctx.moveTo(x0 - R, t);
         ctx.lineTo(x0 - R, b);
@@ -56,7 +56,7 @@ export function moedas(peca: HTMLElement, sinal: AbortSignal): Moedas {
         ctx.ellipse(x0, t, R, ry, 0, 0, Math.PI, true);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = "#e7e4de";
+        ctx.strokeStyle = PAPEL;
         ctx.lineWidth = 1.2;
         const g = fase * (i % 2 ? -1 : 1);
         for (let k = 0; k < 72; k++) {
@@ -71,9 +71,9 @@ export function moedas(peca: HTMLElement, sinal: AbortSignal): Moedas {
         ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.ellipse(x0, t, R, ry, 0, 0, 6.3);
-        ctx.fillStyle = c.cor;
+        ctx.fillStyle = css(c.cor);
         ctx.fill();
-        ctx.strokeStyle = "#e7e4de";
+        ctx.strokeStyle = PAPEL;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.globalAlpha = 0.5;

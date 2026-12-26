@@ -337,7 +337,7 @@ struct PuxarLados: ViewModifier {
             .background {
                 if dx != 0 {
                     HStack { Mono(esquerda, cor: Cor.papelClaro, peso: .medium); Spacer(); Mono(direita, cor: Cor.papelClaro, peso: .medium) }
-                        .padding(.horizontal, 16).frame(maxHeight: .infinity).background(Cor.tinta)
+                        .padding(.horizontal, 16).frame(maxHeight: .infinity).background(Cor.flutua)
                 }
             }
             .clipped()
@@ -440,7 +440,7 @@ struct Az: View {
                     if let icone { Image(systemName: icone).font(.system(size: 20, weight: .light)).frame(height: 26) }
                     Spacer(minLength: 0)
                     if let ok {
-                        Image(systemName: ok).font(.system(size: 11, weight: .medium)).foregroundStyle(cheio ? Cor.tinta : Cor.tinta).frame(width: 26, height: 26)
+                        Image(systemName: ok).font(.system(size: 11, weight: .medium)).foregroundStyle(cheio ? Color.hex(0x161616) : Cor.tinta).frame(width: 26, height: 26)
                             .background(cheio ? Cor.papelClaro : .clear, in: Circle()).overlay(Circle().strokeBorder(cheio ? Cor.papelClaro : Cor.tinta, lineWidth: 1.5)).padding(.trailing, -2).padding(.top, -2).accessibilityHidden(true)
                     }
                 }
@@ -455,9 +455,9 @@ struct Az: View {
             }
             .foregroundStyle(cheio ? Cor.papelClaro : Cor.tinta)
             .padding(15).frame(maxWidth: .infinity, minHeight: baixo ? 98 : 138, alignment: .leading)
-            .background { Circle().fill(Cor.tinta).frame(width: cheio ? 720 : 0, height: cheio ? 720 : 0).position(toque) }
+            .background { Circle().fill(Cor.flutua).frame(width: cheio ? 720 : 0, height: cheio ? 720 : 0).position(toque) }
             .clipShape(RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Cor.tinta, lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(cheio ? Cor.flutua : Cor.tinta, lineWidth: 1.5))
             .contentShape(RoundedRectangle(cornerRadius: 22))
             .animation(.timingCurve(0.7, 0, 0.2, 1, duration: 0.6), value: cheio)
         }
@@ -592,7 +592,7 @@ struct Pil: View {
                 Image(systemName: icone).font(.system(size: 15, weight: .medium)).foregroundStyle(azul ? .white : tom.texto).frame(width: 40, height: 40)
                     .background(azul ? Cor.azul : tom.fundo, in: Circle())
                 Text(texto).font(Fonte.sans(17, .medium)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
-                if !nota.isEmpty { ViewThatFits(in: .horizontal) { Mono(nota, 11, cor: tom.fundo == Cor.tinta ? Cor.apoio : Tom.escuro.apoio).lineLimit(1); Color.clear.frame(width: 0, height: 0) } }
+                if !nota.isEmpty { ViewThatFits(in: .horizontal) { Mono(nota, 11, cor: Cor.notaPilula).lineLimit(1); Color.clear.frame(width: 0, height: 0) } }
             }
             .foregroundStyle(tom.fundo).padding(.leading, 8).padding(.trailing, 18).frame(height: 56).background(tom.texto, in: Capsule()).contentShape(Capsule())
         }

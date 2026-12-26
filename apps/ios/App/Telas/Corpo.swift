@@ -129,7 +129,7 @@ private struct Ritmo: View {
             var reta = Path()
             reta.move(to: pt(0, H))
             reta.addLine(to: pt(W, 8))
-            g.stroke(reta, with: .color(.hex(0x75736C)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+            g.stroke(reta, with: .color(Cor.apoio), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
             let a = max(8, min(W - 8, Double(agora - 360) / 960 * W))
             g.fill(Path(CGRect(x: a - 1, y: 8, width: 2, height: H - 8)), with: .color(Cor.sinal))
             g.fill(.elipse(a, 10, 8, 8), with: .color(Cor.sinal))

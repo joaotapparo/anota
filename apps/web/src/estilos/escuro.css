@@ -1,0 +1,25 @@
+:root { --peca: #161616; --futuro: #cdc9c1; --fraco: #aaa69c; color-scheme: light; }
+html { background: var(--papel); }
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --papel: #151513; --tinta: #e7e4de; --papel-claro: #161616; --peca: #d2cfc7;
+  --tinta-2: #a5a299; --tinta-3: #85827a; --linha: rgba(231, 228, 222, .16);
+  --apagado: #403e39; --contorno: #5e5b54; --futuro: #45433d; --fraco: #6d6a62;
+  --sinal-texto: #ff5c78; --eletrico-texto: #8fa6ff; --grafite: #282723;
+}
+[data-tema="escuro"] :is(.console, .lancar, .captura, .ficha, .ficha13, .busca18, .aviso, .tile.t0, .tarefa.sel, .lin18.sel, .sem-d.vista) {
+  --tinta: var(--grafite); --papel-claro: #ecebe6; --papel: #e7e4de;
+  --tinta-2: #5b5a55; --tinta-3: #75736c; --linha: rgba(236, 235, 230, .18); --apagado: #5b5953; --contorno: #8b8983; --apoio-escuro: #a3a29b;
+  --sinal-texto: #ff5c78; --eletrico-texto: #8fa6ff;
+}
+[data-tema="escuro"] .t20 .pilula:not(.campo20) :is(.pilula-hora, .mono):not(#x) { color: #5b5a55; }
+[data-tema="escuro"] .lin18.sel .lanc-valor { color: inherit; }
+[data-tema="escuro"] .rec13-chave.on i { background: var(--papel); }
+.barra25 { padding-bottom: 14px; }
+.tema31 { position: relative; margin-top: auto; flex: none; width: 68px; height: 74px; display: flex; align-items: flex-end; justify-content: center; font: 500 13px/1.25 var(--sans); letter-spacing: -.01em; color: var(--tinta-2); transition: color .3s; }
+.tema31:hover { color: var(--tinta); }
+.tema31 canvas { position: absolute; left: 16px; top: 8px; width: 36px; height: 36px; }
+.trocando-tema *, .trocando-tema *::before, .trocando-tema *::after { transition: none !important; }
+.trocando-tema .barra25 { view-transition-name: none; }
+.trocando-tema::view-transition-old(root), .trocando-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.rede29 { bottom: 96px; }

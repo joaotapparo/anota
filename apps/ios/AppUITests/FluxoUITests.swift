@@ -101,6 +101,41 @@ final class FluxoUITests: XCTestCase {
         esperar(app.staticTexts["acesso-erro"], "label == 'token recusado pelo servidor'")
     }
 
+    func testAparenciaSegueOSistemaEPodeSerFixada() {
+        XCUIDevice.shared.appearance = .light
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        let app = abrir(["-anota-url", servidor, "-anota-token", token])
+        XCTAssertTrue(app.buttons["abrir-ajustes"].waitForExistence(timeout: 10))
+        esperarFundo(app, escuro: false)
+        XCUIDevice.shared.appearance = .dark
+        esperarFundo(app, escuro: true)
+        abrirCom(app.buttons["abrir-ajustes"], app.buttons["aparencia-clara"])
+        selecionar(app.buttons["aparencia-clara"])
+        fecharFolha(app)
+        esperarFundo(app, escuro: false)
+        abrirCom(app.buttons["abrir-ajustes"], app.buttons["aparencia-auto"])
+        selecionar(app.buttons["aparencia-auto"])
+        fecharFolha(app)
+        esperarFundo(app, escuro: true)
+    }
+
+    private func esperarFundo(_ app: XCUIApplication, escuro: Bool, linha: UInt = #line) {
+        for _ in 0..<30 {
+            if (brilhoDoCanto() < 0.3) == escuro { return }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        foto("falha")
+        XCTFail("o fundo não ficou \(escuro ? "escuro" : "claro")", line: linha)
+    }
+
+    private func brilhoDoCanto() -> Double {
+        guard let imagem = XCUIScreen.main.screenshot().image.cgImage, let ponto = imagem.cropping(to: CGRect(x: 12, y: imagem.height / 2, width: 1, height: 1)) else { return -1 }
+        var cor = [UInt8](repeating: 0, count: 4)
+        let tela = CGContext(data: &cor, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        tela?.draw(ponto, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(Int(cor[0]) + Int(cor[1]) + Int(cor[2])) / 765
+    }
+
     func testOfflineCapturaConcluiEReconecta() throws {
         let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token])
 

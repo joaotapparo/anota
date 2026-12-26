@@ -58,7 +58,7 @@ final class Pena {
     private var g: GraphicsContext
     private var lote = Path()
     private var tem = false
-    var cor = Cor.tinta { willSet { if newValue != cor { descarregar() } } }
+    var cor = Cor.peca { willSet { if newValue != cor { descarregar() } } }
     var larg = 1.0 { willSet { if newValue != larg { descarregar() } } }
     var alfa = 1.0 { willSet { if newValue != alfa { descarregar() } } }
     var traco: [CGFloat] = [] { willSet { if newValue != traco { descarregar() } } }
@@ -131,7 +131,7 @@ final class Pena {
         return CGRect(x: x, y: y - s.size.height / 2, width: s.size.width, height: s.size.height)
     }
 
-    func chamada(_ x: Double, _ y: Double, _ xm: Double, _ xf: Double, _ yf: Double, cor: Color = Cor.tinta, larg: Double = 1) {
+    func chamada(_ x: Double, _ y: Double, _ xm: Double, _ xf: Double, _ yf: Double, cor: Color = Cor.peca, larg: Double = 1) {
         estilo(cor, larg)
         tracar(.aberta([pt(x, y), pt(max(x, xm), y), pt(xf, yf)]))
     }
@@ -191,13 +191,15 @@ struct PecaVista: View {
     let rotulos: [Rotulo]
     let altura: Double
     let descricao: String
+    @Environment(\.colorScheme) private var esquema
     @State private var visivel = true
     @State private var pulso = 0
 
     var body: some View {
         GeometryReader { geo in
             TimelineView(.animation(paused: !visivel || Movimento.parado)) { ctx in
-                Canvas { g, t in
+                Canvas { [esquema] g, t in
+                    _ = esquema
                     peca.quadro(g, t, ctx.date)
                 } symbols: {
                     ForEach(Array(rotulos.enumerated()), id: \.offset) { i, r in

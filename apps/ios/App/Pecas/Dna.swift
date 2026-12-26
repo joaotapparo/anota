@@ -46,16 +46,16 @@ final class PecaDna: Peca {
         }
         let marcados = itens.filter { $0.rotulo.tom != .agora }.map { (yDe($0.f), yDe($0.fim)) }
         func ocup(_ y: Double) -> Bool { marcados.contains { y >= $0.0 && y <= $0.1 } }
-        let meia = 7.0, claro = Color.hex(0xAAA69C)
+        let meia = 7.0, claro = Cor.fraco
         func fita(_ sg: Double, _ frente: Bool) {
             var y = M, j = 0
             while y < H - M {
                 defer { y += 3; j += 1 }
                 let a = lugar(y, sg), b = lugar(min(H - M, y + 3), sg)
                 if frente ? a.z < 0 : a.z >= 0 { continue }
-                let viva = ocup(y) || y >= yn, cheia = frente && viva, c = viva ? Cor.tinta : claro
+                let viva = ocup(y) || y >= yn, cheia = frente && viva, c = viva ? Cor.peca : claro
                 p.alfa = 1
-                p.area([pt(a.x, a.y - meia), pt(b.x, b.y - meia - 0.6), pt(b.x, b.y + meia + 0.6), pt(a.x, a.y + meia)], cheia ? Cor.tinta : Cor.papel)
+                p.area([pt(a.x, a.y - meia), pt(b.x, b.y - meia - 0.6), pt(b.x, b.y + meia + 0.6), pt(a.x, a.y + meia)], cheia ? Cor.peca : Cor.papel)
                 p.estilo(c, frente ? 1.4 : 1, frente ? 1 : 0.55)
                 p.linha(a.x, a.y - meia, b.x, b.y - meia)
                 p.linha(a.x, a.y + meia, b.x, b.y + meia)
@@ -68,12 +68,12 @@ final class PecaDna: Peca {
         }
         func degrau(_ y: Double) { let a = lugar(y, 1), b = lugar(y, -1); p.linha(a.x, a.y, b.x, b.y) }
         fita(1, false); fita(-1, false)
-        p.estilo(Cor.tinta, 2.4)
+        p.estilo(Cor.peca, 2.4)
         for (de, ate) in marcados { var y = de; while y <= ate { degrau(y); y += 1 } }
         var y = M + 4
         while y <= H - M {
             let o = ocup(y)
-            p.estilo(o ? Cor.papel : y >= yn ? Cor.tinta : Color.hex(0xB4B0A7), o ? 1.2 : 1.5, o ? 0.6 : 0.8)
+            p.estilo(o ? Cor.papel : y >= yn ? Cor.peca : Cor.fraco, o ? 1.2 : 1.5, o ? 0.6 : 0.8)
             degrau(y)
             y += 8
         }

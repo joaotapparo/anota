@@ -13,7 +13,7 @@ struct AnotaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Raiz().environment(loja).onOpenURL { loja.abrir($0) }
+            Raiz().environment(loja).onAppear { loja.vestir() }.onOpenURL { loja.abrir($0) }
                 .transaction { if semAnimacao { $0.disablesAnimations = true; $0.animation = nil } }
         }
         .onChange(of: fase) { _, nova in

@@ -60,17 +60,17 @@ final class PecaTambor: Peca {
         for k in 0..<(N * 5) {
             let a = volta(Double(k) / 5 - giro) * passo, c = cos(a)
             if c < 0.02 { continue }
-            p.estilo(Cor.tinta, 1.4, 0.25 + 0.75 * c)
+            p.estilo(Cor.peca, 1.4, 0.25 + 0.75 * c)
             let q = P(0, a)
             p.linha(q.x - 20, q.y, q.x - 20 + (k % 5 == 0 ? 13 : 7), q.y)
         }
         p.alfa = 1
         let disco = Path.elipse(x0 + rx + BASE, cy, rx, R), eixo = Path.elipse(x0 + rx + BASE, cy, rx * 0.16, R * 0.16)
         p.encher(disco, Cor.papel)
-        p.estilo(Cor.tinta, 1.3)
+        p.estilo(Cor.peca, 1.3)
         p.tracar(disco)
         for forte in [false, true] {
-            p.estilo(Cor.tinta, 1, forte ? 0.5 : 0.22)
+            p.estilo(Cor.peca, 1, forte ? 0.5 : 0.22)
             for j in 0..<(N * 3) where (j % 3 == 0) == forte { let a = (Double(j) / 3 - giro) * passo; p.linha(P(BASE, a, 0.16), P(BASE, a)) }
         }
         p.alfa = 1
@@ -83,8 +83,8 @@ final class PecaTambor: Peca {
             let d = ds[i], c = cos(a), a1 = a - passo * 0.47, a2 = a + passo * 0.47, foco = max(0, 1 - abs(volta(Double(i) - pos)) / 0.8)
             let len = BASE + hs[i].v * LM * min(1, c / 0.25) + foco * 8
             let cheio = d.tipo != .vem && d.tipo != .nada, fraco = d.tipo == .nada
-            let cor = d.tipo == .hoje ? Cor.sinal : d.tipo == .entra ? Cor.azul : Cor.tinta
-            let borda = cheio ? Cor.papel : fraco ? Color.hex(0xAAA69C) : Cor.tinta, fundo = cheio ? cor : Cor.papel
+            let cor = d.tipo == .hoje ? Cor.sinal : d.tipo == .entra ? Cor.azul : Cor.peca
+            let borda = cheio ? Cor.papel : fraco ? Cor.fraco : Cor.peca, fundo = cheio ? cor : Cor.papel
             func face(_ ps: [CGPoint], _ riscos: [(CGPoint, CGPoint)], _ forca: Double) {
                 p.alfa = 1
                 p.area(ps, fundo)
@@ -103,11 +103,11 @@ final class PecaTambor: Peca {
             face(arco(len, 1, false) + arco(len, CASCA, true), [0.2, 0.4, 0.6, 0.8].map { q in let b = a1 + (a2 - a1) * q; return (P(len, b), P(len, b, CASCA)) }, 0.7)
             face(arco(0, 1, false) + arco(len, 1, true), fraco ? [] : [0.14, 0.28, 0.42, 0.57, 0.71, 0.86].map { q in let b = a1 + (a2 - a1) * q; return (P(BASE + 2, b), P(len - 1, b)) }, cheio ? 0.6 : 0.75)
             let q = P(0, a), alt = P(0, a2).y - P(0, a1).y
-            if alt > 13 { p.texto("\(d.dia)", q.x + 18, q.y, Fonte.sans((11 + 9 * max(0, c - 0.5) * 2 * (0.6 + 0.4 * foco)).rounded(), .medium), cheio ? .white : fraco ? Cor.apoio : Cor.tinta, ancora: .center) }
+            if alt > 13 { p.texto("\(d.dia)", q.x + 18, q.y, Fonte.sans((11 + 9 * max(0, c - 0.5) * 2 * (0.6 + 0.4 * foco)).rounded(), .medium), cheio ? (cor == Cor.peca ? Cor.papel : .white) : fraco ? Cor.apoio : Cor.peca, ancora: .center) }
             if alt > 15, !d.rotulo.isEmpty { textos.append((d.rotulo, max(P(len, a, CASCA).x + 12, x0 + rx * 2 + BASE + 8), q.y, foco, d.tipo)) }
         }
         for (t, x, y, foco, tipo) in textos {
-            p.texto(t, x, y, foco > 0.5 ? Fonte.mono(13, .medium) : Fonte.mono(11), tipo == .hoje ? Cor.sinalTexto : tipo == .entra ? Cor.azulTexto : foco > 0.5 ? Cor.tinta : Cor.apoio, halo: true)
+            p.texto(t, x, y, foco > 0.5 ? Fonte.mono(13, .medium) : Fonte.mono(11), tipo == .hoje ? Cor.sinalTexto : tipo == .entra ? Cor.azulTexto : foco > 0.5 ? Cor.peca : Cor.apoio, halo: true)
         }
     }
 }

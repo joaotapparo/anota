@@ -286,7 +286,7 @@ function Ritmo({ goles, meta, agoraMin }: { goles: readonly Gole[]; meta: number
         const futuro = min > agoraMin;
         const bebido = goles.reduce((s, g) => s + (g.minuto <= min ? g.ml : 0), 0);
         const h = futuro ? 6 : Math.max(4, Math.min(1.1, bebido / meta) * A);
-        return <line key={x} x1={x} x2={x} y1={A + 6} y2={A + 6 - h} strokeWidth="1.4" stroke={futuro ? "#cdc9c1" : bebido >= (x / L) * meta ? "var(--eletrico)" : "#2a2a2a"} {...(futuro ? { strokeDasharray: "1 3" } : {})} />;
+        return <line key={x} x1={x} x2={x} y1={A + 6} y2={A + 6 - h} strokeWidth="1.4" stroke={futuro ? "var(--futuro)" : bebido >= (x / L) * meta ? "var(--eletrico)" : "var(--tinta)"} {...(futuro ? { strokeDasharray: "1 3" } : {})} />;
       })}
       <line x1={xAgora} x2={xAgora} y1="-4" y2={A + 8} stroke="var(--sinal)" strokeWidth="1.2" />
     </svg>

@@ -1,4 +1,4 @@
-import { REDUZ, css, tela, mola, nova, TINTA, ponto, mouseEm, espalha, rotulos, poeRot, tecido, noBotao, type Marcado, type Ponto, type Rotulo } from "./base";
+import { FRACO, REDUZ, css, tela, mola, nova, TINTA, ponto, mouseEm, espalha, rotulos, poeRot, tecido, noBotao, type Marcado, type Ponto, type Rotulo } from "./base";
 export interface Marca extends Rotulo {
   de: number;
   ate: number;
@@ -63,7 +63,7 @@ export function garrafa(peca: HTMLElement, sinal: AbortSignal, { aoBeber }: { ao
       ctx.stroke();
     };
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "#a5a299";
+    ctx.strokeStyle = FRACO;
     for (let j = 0; j < 36; j++) {
       const th = ((j / 36) * Math.PI * 2 + giro) % (Math.PI * 2),
         c = Math.cos(th);

@@ -1,4 +1,4 @@
-import { REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, mouseEm, area, tecido, type Mola, type Ponto } from "./base";
+import { FRACO, PAPEL, REDUZ, css, tela, mola, nova, TINTA, APOIO, linha, mouseEm, area, tecido, type Mola, type Ponto } from "./base";
 export type TipoDeDia = "hoje" | "entra" | "vem" | "saiu" | "nada";
 
 export interface DiaDaRoda {
@@ -186,7 +186,7 @@ export function roda(peca: HTMLElement, sinal: AbortSignal, { aoParar }: { aoPar
           cor = d.tipo === "hoje" ? cereja : d.tipo === "entra" ? azul : TINTA,
           cheio = d.tipo !== "vem" && d.tipo !== "nada",
           fraco = d.tipo === "nada",
-          borda = cheio ? papel : fraco ? "#aaa69c" : TINTA,
+          borda = cheio ? papel : fraco ? FRACO : TINTA,
           fundo = cheio ? cor : papel;
         const face = (ps: Ponto[], riscos: [Ponto, Ponto][], forca: number) => {
           area(ctx, ps, fundo);
@@ -232,7 +232,7 @@ export function roda(peca: HTMLElement, sinal: AbortSignal, { aoParar }: { aoPar
           alt = P(0, a2)[1] - P(0, a1)[1],
           [xb] = P(len, a, CASCA);
         if (alt > 13) {
-          ctx.fillStyle = cheio ? "#fff" : fraco ? APOIO : TINTA;
+          ctx.fillStyle = cheio ? (cor === TINTA ? PAPEL : "#fff") : fraco ? APOIO : TINTA;
           ctx.font = `500 ${Math.round(11 + 9 * Math.max(0, c - 0.5) * 2 * (0.6 + 0.4 * foco))}px Geist, sans-serif`;
           ctx.textAlign = "center";
           ctx.fillText(String(d.dia), xa + 18, ya + 1);

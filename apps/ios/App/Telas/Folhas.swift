@@ -3,7 +3,9 @@ import SwiftUI
 
 struct FolhaRaiz: View {
     @Environment(Loja.self) private var loja
+    @Environment(\.colorScheme) private var esquema
     @State private var altura = 420.0
+    private var tom: Tom { .naFolha(noite: esquema == .dark) }
 
     var body: some View {
         ScrollView {
@@ -38,11 +40,11 @@ struct FolhaRaiz: View {
         }
         .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let aviso = loja.aviso { AvisoBarra(aviso: aviso).padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 8).frame(maxWidth: .infinity).background(Cor.tinta).transition(.opacity) }
+            if let aviso = loja.aviso { AvisoBarra(aviso: aviso).padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 8).frame(maxWidth: .infinity).background(tom.fundo).transition(.opacity) }
         }
-        .environment(\.tom, .escuro).environment(\.colorScheme, .dark).tint(Cor.papelClaro)
+        .environment(\.tom, tom).environment(\.colorScheme, .dark).tint(Cor.papelClaro)
         .presentationDetents([.height(altura + (loja.aviso == nil ? 0 : 58))]).presentationDragIndicator(.hidden)
-        .presentationBackground(Cor.tinta).presentationCornerRadius(22)
+        .presentationBackground(tom.fundo).presentationCornerRadius(22)
     }
 
     private var sumiu: some View { FTopo(texto: "plano do dia").onAppear { loja.folha = .agora(nil) } }
@@ -55,7 +57,7 @@ struct FTopo: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 1).fill(Cor.apoio).frame(width: 38, height: 4).padding(.top, 8).padding(.bottom, 4).accessibilityHidden(true)
+            RoundedRectangle(cornerRadius: 1).fill(Color.hex(0x5B5A55)).frame(width: 38, height: 4).padding(.top, 8).padding(.bottom, 4).accessibilityHidden(true)
             HStack {
                 Mono(texto).accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -637,7 +639,12 @@ struct FolhaAjustes: View {
         @Bindable var l = loja
         VStack(alignment: .leading, spacing: 0) {
             FTopo(texto: "ajustes")
-            Mono("lembretes").padding(.top, 22)
+            Mono("aparência").padding(.top, 22)
+            HStack(spacing: 7) {
+                ForEach(Aparencia.allCases, id: \.self) { a in Op(texto: a.nome, ligado: loja.aparencia == a, id: "aparencia-\(a.rawValue)") { loja.aparencia = a } }
+            }
+            .padding(.top, 10)
+            Mono("lembretes").padding(.top, 26)
             chave("Plano do dia", "7h45, 11h30, 17h15 e 21h30, no máximo", $l.avisosPlano, "lembrete-plano")
             chave("No horário", "Avisa na hora de cada tarefa com hora", $l.noHorario, "lembrete-horario")
             chave("Resumo das 9h", l.avisosPlano ? "Só com o plano do dia desligado" : "O que vence hoje, numa notificação", $l.resumoDiario, "lembrete-resumo")

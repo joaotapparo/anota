@@ -154,7 +154,7 @@ struct InicioTela: View {
                         if gasto > 0 { Mono("−\(inteiros(gasto))", 11, cor: on ? Tom.escuro.apoio : Cor.apoio).lineLimit(1).minimumScaleFactor(0.8) }
                     }
                     .padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 116)
-                    .background(on ? Cor.tinta : .clear, in: RoundedRectangle(cornerRadius: 22)).contentShape(Rectangle())
+                    .background(on ? Cor.flutua : .clear, in: RoundedRectangle(cornerRadius: 22)).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityLabel("\(nomeDoDia(o)), \(plural(ts.count, "tarefa", "tarefas"))").accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("dia-\(o)")
             }

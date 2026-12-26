@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { BotaoTema } from "./BotaoTema";
 import { barra, type Barra as Marca } from "./instrumentos/barra";
 import { Rola } from "./pecas";
 
@@ -58,6 +59,7 @@ export function Barra({ rota, semRede, aoIr, marca }: BarraProps) {
           </>
         )}
       </p>
+      <BotaoTema />
     </header>
   );
 }

@@ -71,6 +71,9 @@ final class Loja {
     var avisosDinheiro: Bool { didSet { UserDefaults.standard.set(avisosDinheiro, forKey: "anota.avisos-dinheiro"); aoMudarLembretes() } }
     var avisosPlano: Bool { didSet { UserDefaults.standard.set(avisosPlano, forKey: "anota.avisos-plano"); aoMudarLembretes() } }
     var resumoDiario: Bool { didSet { UserDefaults.standard.set(resumoDiario, forKey: "anota.resumo"); aoMudarLembretes() } }
+    var aparencia = Aparencia(rawValue: UserDefaults.standard.string(forKey: "anota.aparencia") ?? "") ?? .auto {
+        didSet { UserDefaults.standard.set(aparencia.rawValue, forKey: "anota.aparencia"); vestir() }
+    }
     var noHorario: Bool { didSet { UserDefaults.standard.set(noHorario, forKey: "anota.no-horario"); aoMudarLembretes() } }
 
     let repo: Repositorio
@@ -89,6 +92,12 @@ final class Loja {
     private var abrirLancar: String??
     private let apresentador = Apresentador()
 
+    func vestir() {
+        for case let cena as UIWindowScene in UIApplication.shared.connectedScenes {
+            for janela in cena.windows { janela.overrideUserInterfaceStyle = aparencia.estilo }
+        }
+    }
+
     init() {
         let argumentos = ProcessInfo.processInfo.arguments
         let pasta = URL.applicationSupportDirectory
@@ -97,6 +106,8 @@ final class Loja {
             for sufixo in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: Compartilhado.caminhoBanco.path + sufixo) }
             Keychain.gravar("token", nil)
             UserDefaults.standard.removeObject(forKey: "anota.url")
+            UserDefaults.standard.removeObject(forKey: "anota.aparencia")
+            aparencia = .auto
             Cronometro.gravar(nil)
             cronometro = nil
         }

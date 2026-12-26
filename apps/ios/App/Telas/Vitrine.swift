@@ -48,7 +48,7 @@ struct Vitrine: View {
     }
 
     private func moldura<C: View>(_ l: CGFloat, _ a: CGFloat, escuro: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
-        c().padding(15).frame(width: l, height: a).background(escuro ? Cor.tinta : Cor.papel).clipShape(RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Cor.tinta, lineWidth: 1.5))
+        c().padding(15).frame(width: l, height: a).background(escuro ? Cor.flutua : Cor.papel).clipShape(RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Cor.tinta, lineWidth: 1.5))
     }
 
     private func redondo<C: View>(@ViewBuilder _ c: () -> C) -> some View { c().foregroundStyle(Cor.tinta).frame(width: 72, height: 72).overlay(Circle().strokeBorder(Cor.tinta, lineWidth: 1.5)) }

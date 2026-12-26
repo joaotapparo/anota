@@ -803,7 +803,7 @@ function Gastos({ estado, hoje, mes, resumo, nomeDaCategoria, aoVer, aoLimite, a
 
   const ver = useAtual(aoVer);
   const { caixa, peca } = usePeca((el, sinal) => moedas(el, sinal));
-  const pilha = linhas.map((x) => ({ id: x.id, txt: x.nome, rot: "", f: (x.v * (1 - (corte[x.id ?? ""] ?? 0) / 4)) / Math.max(1, resumo.saidas), cor: x.id === estourada && x.id !== null ? "#f5103f" : "#161616", cls: "um" }));
+  const pilha = linhas.map((x) => ({ id: x.id, txt: x.nome, rot: "", f: (x.v * (1 - (corte[x.id ?? ""] ?? 0) / 4)) / Math.max(1, resumo.saidas), cor: x.id === estourada && x.id !== null ? "--sinal" : "--peca", cls: "um" }));
   usePor(JSON.stringify(pilha), (entrada) => peca.current?.por(pilha.map(({ id, ...m }) => ({ ...m, nome: `ver ${m.txt}`, ...(id === null ? {} : { aoClicar: () => ver.current(id) }) })), entrada));
 
   return (

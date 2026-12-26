@@ -79,7 +79,7 @@ final class PecaEngrenagens: Peca {
             }
         }
         for g in gs {
-            let on = !algum || g.item.ativa, cor = g.item.atraso ? Cor.sinal : Cor.tinta, risco = on ? Cor.papel : cor
+            let on = !algum || g.item.ativa, cor = g.item.atraso ? Cor.sinal : Cor.peca, risco = on ? Cor.papel : cor
             for (i, a) in g.ps.enumerated() {
                 let b = g.ps[(i + 1) % g.ps.count]
                 if (b.y - a.y) * EX - (b.x - a.x) * EY <= 0 { continue }
@@ -92,7 +92,7 @@ final class PecaEngrenagens: Peca {
             p.alfa = 1
         }
         for g in gs {
-            let r = max(1, g.r.v), on = !algum || g.item.ativa, cor = g.item.atraso ? Cor.sinal : Cor.tinta, risco = on ? Cor.papel : cor, fundo = on ? cor : Cor.papel
+            let r = max(1, g.r.v), on = !algum || g.item.ativa, cor = g.item.atraso ? Cor.sinal : Cor.peca, risco = on ? Cor.papel : cor, fundo = on ? cor : Cor.papel
             let miolo = r * 0.42, ini = r * 0.52, fim = max(ini, r - m * 1.6), hx = -9.0, hy = -5.0
             p.area(g.ps, fundo)
             p.estilo(risco, 1.3)
@@ -123,7 +123,7 @@ final class PecaEngrenagens: Peca {
             p.encher(tampa, Cor.papel)
             p.estilo(cor, 1.4)
             p.tracar(tampa)
-            p.texto("\(g.item.abertas)", g.px + hx, g.y + hy, Fonte.sans(max(13, r * 0.42).rounded(), .medium), g.item.atraso ? Cor.sinalTexto : Cor.tinta, ancora: .center)
+            p.texto("\(g.item.abertas)", g.px + hx, g.y + hy, Fonte.sans(max(13, r * 0.42).rounded(), .medium), g.item.atraso ? Cor.sinalTexto : Cor.peca, ancora: .center)
         }
         let ys = gs.map(\.y), ry = espalhar(ys, 42, 18, H - 18)
         for (i, g) in gs.enumerated() {

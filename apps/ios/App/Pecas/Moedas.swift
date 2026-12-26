@@ -29,7 +29,7 @@ final class PecaMoedas: Peca {
             cs[i].h.passo(dt, 34, 8)
             if cs[i].espera > 0, !Movimento.parado { cs[i].espera -= dt } else { cs[i].cai.passo(dt, 60, 9) }
             let h = max(0, cs[i].h.v) * util, topo = y - h, fora = (1 - cs[i].cai.v) * -(H + 60), boia = sin(s * 1.4 + Double(i) * 0.8) * 1.6
-            let b = y + fora + boia, t = topo + fora + boia, viva = cs[i].h.alvo > 0.002 || h > 3, cor = cs[i].alerta ? Cor.sinal : Cor.tinta
+            let b = y + fora + boia, t = topo + fora + boia, viva = cs[i].h.alvo > 0.002 || h > 3, cor = cs[i].alerta ? Cor.sinal : Cor.peca
             cs[i].viva = viva
             cs[i].y = (b + t) / 2 + ry * 0.4
             if viva {
@@ -65,7 +65,7 @@ final class PecaMoedas: Peca {
         caixas = [:]
         for (j, i) in vis.enumerated() {
             rotular(p, i, r[j])
-            p.estilo(Cor.tinta, 1)
+            p.estilo(Cor.peca, 1)
             p.tracar(.aberta([pt(cx + R + 3, cs[i].y), pt(cx + R + 18, r[j]), pt(cx + R + 24, r[j])]))
         }
     }

@@ -68,21 +68,21 @@ final class PecaCanos: Peca {
             }
             p.alfa = 1
         }
-        trecho(y1, y2, Cor.papel, Cor.tinta)
+        trecho(y1, y2, Cor.papel, Cor.peca)
         trecho(y1, y1 + 26, Cor.azul, Cor.papel)
         trecho(y2 - 26, y2, f < 0 ? Cor.sinal : Cor.azul, Cor.papel)
-        p.estilo(Cor.tinta, 1.6)
+        p.estilo(Cor.peca, 1.6)
         for l in [-1.0, 1.0] { p.tracar(.aberta(alturas.map { pt(cx + l * raio($0), $0) })) }
         for y in [y1 + 26, y2 - 26, y2] { let r = raio(y); p.tracar(.meia(cx, y, r, r * T)) }
         p.encher(.elipse(cx, y1, R0 + 4, (R0 + 4) * T), Cor.papel)
         p.tracar(.elipse(cx, y1, R0 + 4, (R0 + 4) * T))
         p.encher(.elipse(cx, y1, R0 - 4, (R0 - 4) * T), Cor.azul)
-        p.estilo(Cor.tinta, 1.2)
+        p.estilo(Cor.peca, 1.2)
         p.tracar(.elipse(cx, y1, R0 - 4, (R0 - 4) * T))
         var ys: [Double] = [], xs: [Double] = []
         for (i, q) in ps.enumerated() {
             let y = yi(i), b = max(3, R0 * q.peso.squareRoot() * ajuste), x0 = cx + raio(y) * 0.9, xe = 160.0, on = q.item.ativa
-            let cheio = on && q.item.dia <= hoje, cor = cheio ? Cor.tinta : Cor.papel, risco = cheio ? Cor.papel : Cor.tinta, borda = on ? Cor.tinta : Color.hex(0x8B8983)
+            let cheio = on && q.item.dia <= hoje, cor = cheio ? Cor.peca : Cor.papel, risco = cheio ? Cor.papel : Cor.peca, borda = on ? Cor.peca : Cor.fraco
             var tubo = Path()
             tubo.arco(x0, y, b * 0.32, b, .pi / 2, .pi * 1.5)
             tubo.addLine(to: pt(xe, y - b))

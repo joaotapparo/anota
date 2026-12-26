@@ -132,6 +132,32 @@ Casos que confundem:
 
 **Proporção**: cerca de 80% papel, 15% tinta e 5% cor. No máximo um azulejo cereja por grupo.
 
+### Modo escuro
+
+Aprovado em 26/12/2026 (`design/r31`). São as mesmas telas com papel e tinta invertidos: muda a cor, nunca a forma, a medida nem o movimento.
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--papel` | `#e7e4de` | `#151513` | fundo da tela |
+| `--tinta` | `#161616` | `#e7e4de` | texto, contorno, pílula |
+| `--peca` | `#161616` | `#d2cfc7` | cheio das peças, um tom abaixo do texto |
+| `--grafite` | — | `#282723` | o que flutua e o que é cheio com texto em cima: janela, ficha, folha, aviso, azulejo, dia escolhido, linha selecionada |
+| `--tinta-2` | `#5b5a55` | `#a5a299` | legenda |
+| `--tinta-3` | `#75736c` | `#85827a` | eixo |
+| `--linha` | tinta a 14% | `#e7e4de` a 16% | linha entre itens |
+| `--apagado` | `#c8c5be` | `#403e39` | traço vazio |
+| `--contorno` | `#b9b5ad` | `#5e5b54` | círculo vazio |
+| `--futuro` | `#cdc9c1` | `#45433d` | o que ainda não aconteceu |
+| `--fraco` | `#aaa69c` | `#6d6a62` | parte da peça que passou ou está desligada |
+| `--sinal-texto` | `#c70c33` | `#ff5c78` | cereja em texto pequeno |
+| `--eletrico-texto` | `#2747d8` | `#8fa6ff` | azul em texto pequeno |
+
+- Cereja e azul de preenchimento são os mesmos nos dois modos.
+- A pílula vira papel com texto em tinta. O que flutua nunca é papel: é grafite com `--papel-claro`.
+- Segue o sistema por padrão. A escolha de fixar claro ou escuro fica só naquele aparelho.
+- Web: botão no pé da coluna, com a esfera que vira lua; o tema novo se abre em círculo a partir dele. iPhone: Ajustes, em aparência.
+- Cor nova sempre entra com os dois valores. Nunca escreva um hex direto na tela ou na peça.
+
 ## 5. Tipografia
 
 | Papel | Fonte e peso | Tamanho / linha | Espaço entre letras |
@@ -324,7 +350,7 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 
 ## 12. Não fazer
 
-- Painel lateral preto, tela de fundo preto ou janela com textura, vidro ou sombra.
+- Painel lateral preto, tela de fundo preto no modo claro ou janela com textura, vidro ou sombra.
 - Cartão branco com sombra, relevo, parafuso ou textura no conteúdo.
 - Dois números gigantes ou duas peças na mesma tela.
 - Água ou nível de líquido fora da Corpo, inclusive dentro de azulejo.
@@ -351,7 +377,7 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 - [ ] A tela segue as nove lições da referência, e a peça não lembra a torre.
 - [ ] Todo vermelho é agora ou atenção, e todo azul é algo que entra.
 - [ ] Só cores, tamanhos, raios e espaços deste arquivo.
-- [ ] Texto pequeno com contraste de 4,5 ou mais.
+- [ ] Texto pequeno com contraste de 4,5 ou mais, no claro e no escuro.
 - [ ] Nada cortado nem sobreposto em 1470 × 830, 1360 × 720 e 1200 × 760.
 - [ ] Funciona pelo teclado e com movimento reduzido.
 - [ ] Tem os estados vazio, sem rede e erro.

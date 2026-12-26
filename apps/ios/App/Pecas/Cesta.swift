@@ -23,7 +23,7 @@ final class PecaCesta: Peca {
     }
 
     private func forma(_ p: Pena, _ v: Volume, _ y: Double) {
-        let z = max(0.01, v.z.v), x = v.x.v, cor = v.item.pego ? Cor.tinta : Cor.papel, risco = v.item.pego ? Cor.papel : Cor.tinta
+        let z = max(0.01, v.z.v), x = v.x.v, cor = v.item.pego ? Cor.peca : Cor.papel, risco = v.item.pego ? Cor.papel : Cor.peca
         p.alfa = 1
         if v.k % 3 == 1 {
             let r = 14 * z, h = 32 * z, t = 0.3
@@ -34,7 +34,7 @@ final class PecaCesta: Peca {
             c.addLine(to: pt(x + r, y - h / 2))
             c.closeSubpath()
             p.encher(c, cor)
-            p.estilo(Cor.tinta, 1.3)
+            p.estilo(Cor.peca, 1.3)
             p.tracar(c)
             p.estilo(risco, 1, 0.55)
             for j in 0..<16 { let a = Double(j) / 16 * .pi * 2 + v.giro, k = cos(a); if k >= 0.08 { p.linha(x + sin(a) * r, y - h / 2 + k * r * t, x + sin(a) * r, y + h / 2 + k * r * t) } }
@@ -88,15 +88,15 @@ final class PecaCesta: Peca {
         }
         p.estilo(Cor.apagado, 1.4)
         alca(OX, OY)
-        malha(OX, OY, Cor.tinta, 0.2)
-        p.estilo(Cor.tinta, 1.4)
+        malha(OX, OY, Cor.peca, 0.2)
+        p.estilo(Cor.peca, 1.4)
         p.linha(lado(rim, -1) + OX, rim + OY, lado(rim, 1) + OX, rim + OY)
         for i in dentro.sorted(by: { ps[$0].y.v > ps[$1].y.v }) { forma(p, ps[i], ps[i].y.v) }
-        p.estilo(Cor.tinta, 1.1, 0.5)
+        p.estilo(Cor.peca, 1.1, 0.5)
         for i in 1..<6 { let y = rim + (fundo - rim) * Double(i) / 6; p.linha(lado(y, 1), y, lado(y, 1) + OX, y + OY) }
-        malha(0, 0, dentro.isEmpty ? Cor.tinta : Cor.apagado, dentro.isEmpty ? 0.5 : 0.9)
-        if !dentro.isEmpty { malha(0, 0, Cor.tinta, 0.28) }
-        p.estilo(Cor.tinta, 1.6)
+        malha(0, 0, dentro.isEmpty ? Cor.peca : Cor.apagado, dentro.isEmpty ? 0.5 : 0.9)
+        if !dentro.isEmpty { malha(0, 0, Cor.peca, 0.28) }
+        p.estilo(Cor.peca, 1.6)
         p.tracar(.aberta([pt(lado(rim, -1), rim), pt(lado(fundo, -1), fundo), pt(lado(fundo, 1), fundo), pt(lado(fundo, 1) + OX, fundo + OY), pt(lado(rim, 1) + OX, rim + OY)]))
         p.linha(lado(rim, 1), rim, lado(fundo, 1), fundo)
         for l in [-1.0, 1.0] { p.linha(lado(rim, l), rim, lado(rim, l) + OX, rim + OY) }

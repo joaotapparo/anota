@@ -27,11 +27,21 @@ export interface Posto {
 
 export type Marcado<T extends Rotulo> = T & Posto;
 
-export const TINTA = "#161616";
-export const APOIO = "#5b5a55";
-export const APAGADO = "#c8c5be";
+export let TINTA = "#161616";
+export let APOIO = "#5b5a55";
+export let APAGADO = "#c8c5be";
+export let FRACO = "#aaa69c";
+export let PAPEL = "#e7e4de";
 
 export const css = (nome: string): string => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+
+export function lerCores(): void {
+  TINTA = css("--peca");
+  APOIO = css("--tinta-2");
+  APAGADO = css("--apagado");
+  FRACO = css("--fraco");
+  PAPEL = css("--papel");
+}
 
 export function tecido(raiz: HTMLElement): HTMLCanvasElement {
   const achado = raiz.querySelector("canvas");

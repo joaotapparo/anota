@@ -36,10 +36,10 @@ enum DesenhoEstrela {
             let tr = fase(traca), ri = fase(risca), en = f.cheia ? fase(enche) : 0, contorno = [k[0]] + b + [k[8]]
             p.alfa = 1
             if tr >= 1 { p.area(contorno, Cor.papel) }
-            if en > 0 { p.area(k + zip(k, b).map { pt($0.x + ($1.x - $0.x) * en, $0.y + ($1.y - $0.y) * en) }.reversed(), Cor.tinta) }
-            p.estilo(Cor.tinta, grossura)
+            if en > 0 { p.area(k + zip(k, b).map { pt($0.x + ($1.x - $0.x) * en, $0.y + ($1.y - $0.y) * en) }.reversed(), Cor.peca) }
+            p.estilo(Cor.peca, grossura)
             if tr >= 1 { p.tracar(.poligono(contorno)) } else if tr > 0 { p.tracar(Path.aberta(k).trimmedPath(from: 0, to: tr)); p.tracar(Path.aberta(b).trimmedPath(from: 0, to: tr)) }
-            p.estilo(en > 0.98 ? Cor.papel : Cor.tinta, 0.8, 0.55)
+            p.estilo(en > 0.98 ? Cor.papel : Cor.peca, 0.8, 0.55)
             for i in 1..<n {
                 let v = max(0, min(1, ri * 2 - Double(i) / Double(n)))
                 if v == 0 { continue }
@@ -101,7 +101,7 @@ enum Miniatura {
         p.area(e + d.reversed(), F)
         p.estilo(L, 1)
         for i in stride(from: 1, to: 24, by: 2) { p.linha(e[i], d[i]) }
-        p.estilo(Cor.tinta, 1.6)
+        p.estilo(Cor.peca, 1.6)
         p.tracar(.aberta(e))
         p.tracar(.aberta(d))
     }
@@ -111,15 +111,15 @@ enum Miniatura {
         for i in 0..<10 { for (o, r) in [(-0.2, 15.0), (-0.12, 20), (0.12, 20), (0.2, 15)] { let a = Double(i) / 10 * .pi * 2 + o + t * 0.8; q.append(pt(cos(a) * r, sin(a) * r)) } }
         let g = q.map { pt($0.x + 3, $0.y + 2) }
         p.area(g, F)
-        p.estilo(Cor.tinta, 1.2)
+        p.estilo(Cor.peca, 1.2)
         p.tracar(.poligono(g))
         p.area(q, F)
-        p.estilo(F == Cor.tinta ? Cor.papel : Cor.tinta, 1.2)
+        p.estilo(F == Cor.peca ? Cor.papel : Cor.peca, 1.2)
         p.tracar(.poligono(q))
         p.estilo(L, 0.9)
         for i in 0..<30 { let a = Double(i) / 30 * .pi * 2 + t * 0.8; p.linha(cos(a) * 8, sin(a) * 8, cos(a) * 13, sin(a) * 13) }
         p.encher(.elipse(0, 0, 6, 6), Cor.papel)
-        p.estilo(Cor.tinta, 1)
+        p.estilo(Cor.peca, 1)
         p.tracar(.elipse(0, 0, 6, 6))
     }
 
@@ -132,7 +132,7 @@ enum Miniatura {
         for k in [-0.75, -0.4, 0, 0.4, 0.75] { p.tracar(.aberta(lado(k))) }
         p.larg = 1.4
         p.tracar(.aberta(stride(from: -10.0, through: 10, by: 1).map { pt($0, 4 + sin($0 * 0.35 + t * 4) * 1.6) }))
-        p.estilo(Cor.tinta, 1.5)
+        p.estilo(Cor.peca, 1.5)
         for k in [1.0, -1.0] { p.tracar(.aberta(lado(k) + [pt(8 * k, 22), pt(0, 22)])) }
         p.encher(.elipse(0, -21, 5.5, 1.8), Cor.papel)
         p.tracar(.elipse(0, -21, 5.5, 1.8))
@@ -151,7 +151,7 @@ enum Miniatura {
             p.encher(cheio, F)
             p.estilo(L, 0.9)
             for j in 1..<12 { let a = Double(j) / 12 * .pi; p.linha(x + cos(a) * R, y + sin(a) * 4 + 1, x + cos(a) * R, y + sin(a) * 4 + 5) }
-            p.estilo(Cor.tinta, 1.3)
+            p.estilo(Cor.peca, 1.3)
             p.tracar(c)
             p.encher(.elipse(x, y, R, 4), F)
             p.estilo(L, 1.3)
