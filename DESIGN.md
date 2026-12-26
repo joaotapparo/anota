@@ -370,6 +370,7 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 - Alvo de toque de 44 px. Peça que se arrasta só prende o dedo em cima do desenho; o resto da largura rola a página.
 - Com Reduzir Movimento, as peças ficam paradas em uma pose inteira e a abertura não aparece.
 - Ícone: a estrela em tinta sobre papel, sem fundo colorido.
+- Widget, tela bloqueada e Dynamic Island usam a peça da tela a que pertencem, pequena e inteira. Movimento só quando o dado muda: a água sobe, a ficha vira, a moeda cai. O que conta tempo corre ao vivo.
 
 ## 14. Conferência antes de entregar
 

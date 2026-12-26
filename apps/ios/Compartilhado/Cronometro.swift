@@ -25,3 +25,4 @@ struct CronometroAtributos: ActivityAttributes {
 }
 
 func minutosESegundos(_ s: Int) -> String { String(format: "%02d:%02d", max(0, s) / 60, max(0, s) % 60) }
+func minutosVivos(_ s: Int) -> String { "\(max(0, s) / 60):" + String(format: "%02d", max(0, s) % 60) }

@@ -50,6 +50,7 @@ public struct Resumo: Equatable, Sendable {
     public var metasPct: Int?
     public var limiteCents = 0
     public var categorias: [Categoria] = []
+    public var agua = AguaDoDia()
     public var cursor: String?
     public init() {}
 }
@@ -69,6 +70,9 @@ extension Vistas {
         r.metasPct = mes.metasPct
         r.limiteCents = mes.metas.reduce(0) { $0 + ($1.limiteCents ?? 0) }
         r.categorias = dinheiro.categoriasUsadas(4)
+        let registros = try Registro.fetchAll(db, sql: "SELECT * FROM registros WHERE kind = 'agua' AND deleted_at IS NULL")
+        let metas = try RegistroMeta.fetchAll(db, sql: "SELECT * FROM registro_metas WHERE kind = 'agua' AND deleted_at IS NULL ORDER BY updated_at DESC")
+        r.agua = AguaVista.doDia(registros, metas: metas, dia: DiaLocal.de(agora, offsetMin: offset), offsetMin: offset)
         r.cursor = try Estado.ler(db, "cursor")
         return r
     }

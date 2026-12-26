@@ -806,17 +806,72 @@ final class FluxoUITests: XCTestCase {
 
     func testZPomodoroNaTelaBloqueada() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["ANOTA_FOTOS"] == nil, "defina ANOTA_FOTOS para gravar as telas")
-        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas", "-anota-pomodoro", "0,2,25,1"])
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas", "-anota-pomodoro", "0,2,45,1"])
         let mola = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(app.buttons["abrir-pomodoro"].waitForExistence(timeout: 10))
-        for nome in ["Permitir", "Allow"] where mola.buttons[nome].waitForExistence(timeout: 1) { mola.buttons[nome].tap() }
-        let trancar = NSSelectorFromString("pressLockButton")
-        XCUIDevice.shared.perform(trancar)
-        Thread.sleep(forTimeInterval: 2)
         XCUIDevice.shared.press(.home)
-        foto("64-bloqueada-foco")
-        Thread.sleep(forTimeInterval: 22)
+        foto("64-ilha")
+        mola.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).press(forDuration: 1.2)
+        foto("64-ilha-aberta")
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 1)
+        XCUIDevice.shared.press(.home)
+        for nome in ["Always Allow", "Allow", "Permitir"] where mola.buttons[nome].exists { mola.buttons[nome].tap() }
+        foto("65-bloqueada-foco")
+        let pausar = mola.buttons["Pausar"].firstMatch
+        XCTAssertTrue(pausar.waitForExistence(timeout: 5))
+        pausar.tap()
+        Thread.sleep(forTimeInterval: 2)
+        foto("65-bloqueada-toque")
+        XCTAssertTrue(mola.buttons["Continuar"].firstMatch.waitForExistence(timeout: 8))
+        foto("65-bloqueada-parado")
+        mola.buttons["Continuar"].firstMatch.tap()
+        XCTAssertTrue(pausar.waitForExistence(timeout: 8))
+        XCTAssertTrue(mola.staticTexts["PAUSA · 2 DE 4"].firstMatch.waitForExistence(timeout: 50) || mola.staticTexts["pausa · 2 de 4"].firstMatch.exists)
         foto("65-bloqueada-pausa")
+    }
+
+    func testZWidgetsNaTelaDeInicio() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ANOTA_FOTOS"] == nil, "defina ANOTA_FOTOS para gravar as telas")
+        abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas"]).terminate()
+        let mola = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let meio = { (x: Double, y: Double) in mola.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        let tocar = { (nomes: [String]) in for n in nomes where mola.buttons[n].firstMatch.waitForExistence(timeout: 1) { mola.buttons[n].firstMatch.tap(); return } }
+        XCUIDevice.shared.press(.home)
+        meio(0.9, 0.7).press(forDuration: 0.05, thenDragTo: meio(0.1, 0.7))
+        Thread.sleep(forTimeInterval: 1)
+        meio(0.5, 0.7).press(forDuration: 2)
+        foto("72-editar")
+        for pagina in [3, 4] {
+            Thread.sleep(forTimeInterval: 1)
+            tocar(["Edit", "Editar"])
+            tocar(["Add Widget", "Adicionar Widget"])
+            let busca = mola.searchFields.firstMatch
+            XCTAssertTrue(busca.waitForExistence(timeout: 8))
+            busca.tap()
+            busca.typeText("Anota")
+            let achado = mola.collectionViews.staticTexts["Anota"].firstMatch
+            XCTAssertTrue(achado.waitForExistence(timeout: 5))
+            achado.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 1)
+            for _ in 0..<pagina { meio(0.85, 0.5).press(forDuration: 0.05, thenDragTo: meio(0.15, 0.5)) }
+            mola.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget' OR label CONTAINS 'Adicionar Widget'")).firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        tocar(["Done", "OK"])
+        foto("73-inicio")
+        let beber = mola.buttons["Beber 250 ml"].firstMatch, focar = mola.buttons["widget-foco"].firstMatch
+        XCTAssertTrue(beber.waitForExistence(timeout: 8))
+        for _ in 0..<3 { beber.tap(); Thread.sleep(forTimeInterval: 1) }
+        focar.tap()
+        Thread.sleep(forTimeInterval: 3)
+        foto("74-inicio-tocado")
+        XCTAssertTrue(mola.staticTexts["0,75"].firstMatch.exists)
+        meio(0.5, 0.75).press(forDuration: 2)
+        tocar(["Edit", "Editar"])
+        tocar(["Customize", "Personalizar"])
+        tocar(["Tinted", "Tingido"])
+        foto("75-inicio-tingido")
     }
 
     func testZGaleria() throws {

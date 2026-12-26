@@ -2,6 +2,7 @@ import ActivityKit
 import AnotaKit
 import Foundation
 import UserNotifications
+import WidgetKit
 
 struct Reflexo: Sendable {
     struct Aviso: Sendable { var id: String; var titulo: String; var corpo: String; var quando: Date }
@@ -15,11 +16,9 @@ struct Reflexo: Sendable {
 private func data(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
 extension Loja {
-    static let chavePomodoro = "anota.pomodoro"
-
     static func lerPomodoro() -> Pomodoro {
         let hoje = DiaLocal.de(agoraMs(), offsetMin: offsetLocal()), args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: "-anota-pomodoro"), i + 1 < args.count else { return .ler(UserDefaults.standard.data(forKey: chavePomodoro), hoje: hoje) }
+        guard let i = args.firstIndex(of: "-anota-pomodoro"), i + 1 < args.count else { return .ler(Compartilhado.preferencias.data(forKey: Pomodoro.chave) ?? UserDefaults.standard.data(forKey: Pomodoro.chave), hoje: hoje) }
         let n = args[i + 1].split(separator: ",").compactMap { Int64($0) }
         var p = Pomodoro(dia: hoje)
         guard n.count == 4 else { return p }
@@ -34,7 +33,8 @@ extension Loja {
 
     func mudarPomodoro(_ p: Pomodoro) {
         pomodoro = p
-        UserDefaults.standard.set(try? JSONEncoder().encode(p), forKey: Self.chavePomodoro)
+        Compartilhado.preferencias.set(try? JSONEncoder().encode(p), forKey: Pomodoro.chave)
+        WidgetCenter.shared.reloadTimelines(ofKind: "foco")
         if p.correndo, cronometro != nil { cronometro = nil; Cronometro.gravar(nil) }
         refletirTempo()
         armarPomodoro()
@@ -49,6 +49,17 @@ extension Loja {
         let agora = agoraMs()
         if pomodoro.correndo, pomodoro.fase == .foco { return mudarPomodoro(pomodoro.pausar(agora)) }
         mudarPomodoro((pomodoro.fase == .pausa ? pomodoro.proximoFoco() : pomodoro).comecar(agora))
+    }
+
+    func controlar(_ acao: AcaoDoTempo) async {
+        andarPomodoro()
+        switch acao {
+        case .focar: focar()
+        case .parar: mudarPomodoro(pomodoro.parar())
+        case .pausar: pausar()
+        case .mais: maisCinco()
+        }
+        await filaDoReflexo?.value
     }
 
     private func armarPomodoro() {

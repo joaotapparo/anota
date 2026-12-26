@@ -43,3 +43,57 @@ struct AlternarHabito: AppIntent {
         return .result()
     }
 }
+
+struct BeberAgua: AppIntent {
+    static let title: LocalizedStringResource = "Beber água"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Mililitros") var ml: Int
+
+    init() {}
+    init(ml: Int) { self.ml = ml }
+
+    func perform() async throws -> some IntentResult {
+        try await Repositorio(banco: Compartilhado.banco()).beber(Double(ml))
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+@MainActor
+enum Controle {
+    static var tempo: ((AcaoDoTempo) async -> Void)?
+    static var abrir: ((String) -> Void)?
+
+    static func esperar() async { for _ in 0..<20 where tempo == nil { try? await Task.sleep(for: .milliseconds(100)) } }
+}
+
+enum AcaoDoTempo: String { case focar, parar, pausar, mais }
+
+struct MudarTempo: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Mudar o tempo"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Ação") var acao: String
+
+    init() {}
+    init(_ acao: AcaoDoTempo) { self.acao = acao.rawValue }
+
+    @MainActor func perform() async throws -> some IntentResult {
+        await Controle.esperar()
+        if let acao = AcaoDoTempo(rawValue: acao) { await Controle.tempo?(acao) }
+        return .result()
+    }
+}
+
+struct AbrirAnotar: AppIntent {
+    static let title: LocalizedStringResource = "Anotar"
+    static let isDiscoverable = false
+    static let openAppWhenRun = true
+
+    @MainActor func perform() async throws -> some IntentResult {
+        await Controle.esperar()
+        Controle.abrir?("anotar")
+        return .result()
+    }
+}

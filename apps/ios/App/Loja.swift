@@ -115,7 +115,7 @@ final class Loja {
             aparencia = .auto
             Cronometro.gravar(nil)
             cronometro = nil
-            UserDefaults.standard.removeObject(forKey: Loja.chavePomodoro)
+            Compartilhado.preferencias.removeObject(forKey: Pomodoro.chave)
             pomodoro = Loja.lerPomodoro()
         }
         if let i = argumentos.firstIndex(of: "-anota-url"), i + 1 < argumentos.count { UserDefaults.standard.set(argumentos[i + 1], forKey: "anota.url") }
@@ -139,7 +139,9 @@ final class Loja {
         apresentador.aoAbrir = { [weak self] in self?.abrir($0) }
         observar()
         iniciar()
-        if pomodoro.inteiro { andarPomodoro() } else { mudarPomodoro(pomodoro.avancar(agoraMs(), hoje: diaAtual())) }
+        Controle.abrir = { [weak self] in self?.abrir(URL(string: "anota://\($0)")!) }
+        Controle.tempo = { [weak self] acao in await self?.controlar(acao) }
+        if pomodoro.inteiro { andarPomodoro(); refletirTempo() } else { mudarPomodoro(pomodoro.avancar(agoraMs(), hoje: diaAtual())) }
     }
 
     private static func lerConexao() -> Conexao? {
@@ -193,6 +195,7 @@ final class Loja {
         case "agora": aba = .hoje; folha = .agora(nil)
         case "fechar": aba = .hoje; folha = .fechar
         case "cronometro": aba = .hoje; folha = cronometro == nil ? .agora(nil) : nil
+        case "anotar": folha = .captura("", compra: false)
         case "pomodoro": aba = .tarefas; folha = .pomodoro
         case "compras": aba = .tarefas; vista = .compras
         case "lancar":

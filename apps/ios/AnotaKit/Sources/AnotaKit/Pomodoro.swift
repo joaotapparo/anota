@@ -3,6 +3,7 @@ import Foundation
 public struct Pomodoro: Codable, Equatable, Sendable {
     public enum Fase: String, Codable, Sendable { case foco, pausa }
 
+    public static let chave = "anota.pomodoro"
     public static let rodadas = 4
     public static let ritmos = [25, 50]
     private static let minuto: Int64 = 60_000

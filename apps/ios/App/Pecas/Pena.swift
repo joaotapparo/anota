@@ -17,7 +17,8 @@ struct Elastico {
 @MainActor
 enum Movimento {
     static let semAnimacao = ProcessInfo.processInfo.arguments.contains("-anota-sem-animacao")
-    nonisolated static var parado: Bool { MainActor.assumeIsolated { semAnimacao || UIAccessibility.isReduceMotionEnabled } }
+    static let emWidget = Bundle.main.bundlePath.hasSuffix(".appex")
+    nonisolated static var parado: Bool { MainActor.assumeIsolated { semAnimacao || emWidget || UIAccessibility.isReduceMotionEnabled } }
 }
 
 extension Path {

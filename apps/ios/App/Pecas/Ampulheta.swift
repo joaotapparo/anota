@@ -24,6 +24,59 @@ enum DesenhoAmpulheta {
         return ordem.last ?? 0
     }
 
+    static func medida(_ t: CGSize) -> Double { min(t.width * 0.76, t.height * 0.45) }
+
+    static func faixa(_ t: CGSize, cima: Bool) -> (y: Double, altura: Double) {
+        let R = medida(t), cy = t.height / 2
+        if cima { let y = cy - nivel(alturas, 1) * R; return (y, cy - y) }
+        let y = cy + nivel(alturas.reversed(), 1) * R
+        return (y, cy + (topo + raio(topo) * achata) * R - y)
+    }
+
+    static func areia(_ p: Pena, _ t: CGSize, cima: Bool, _ tinta: TintaDaPeca) {
+        let R = medida(t), cx = t.width / 2, cy = t.height / 2, de = cima ? -nivel(alturas, 1) : nivel(alturas.reversed(), 1), ate = cima ? 0 : topo
+        let ys = (0...40).map { de + (ate - de) * Double($0) / 40 }
+        p.encher(.poligono(ys.map { pt(cx - raio($0) * R, cy + $0 * R) } + ys.reversed().map { pt(cx + raio($0) * R, cy + $0 * R) }), tinta.cheio)
+        if !cima { p.encher(.meia(cx, cy + topo * R, raio(topo) * R, raio(topo) * achata * R), tinta.cheio) }
+        p.estilo(tinta.fundo, 0.8, 0.5)
+        for i in 1..<8 {
+            let a = Double(i) / 8 * .pi - .pi / 2
+            p.tracar(.aberta(ys.map { y in pt(cx + raio(y) * sin(a) * R, cy + (y + raio(y) * cos(a) * achata) * R) }))
+        }
+        p.alfa = 1
+    }
+
+    static func vidro(_ p: Pena, _ t: CGSize, frente: Bool, _ tinta: TintaDaPeca) {
+        let R = medida(t), cx = t.width / 2, cy = t.height / 2, grosso = t.height < 60 ? 1.1 : 1.5
+        func disco(_ y: Double) {
+            let a = tampa * R, b = tampa * achata * R, y0 = cy + y * R, y1 = y0 + altura * R
+            var lado = Path()
+            lado.arco(cx, y1, a, b, 0, .pi)
+            lado.addLine(to: pt(cx - a, y0))
+            lado.arco(cx, y0, a, b, .pi, 0, anti: true)
+            lado.closeSubpath()
+            p.encher(lado, tinta.fundo)
+            p.estilo(tinta.cheio, grosso)
+            p.tracar(lado)
+            p.encher(.elipse(cx, y0, a, b), tinta.fundo)
+            p.estilo(tinta.cheio, grosso)
+            p.tracar(.elipse(cx, y0, a, b))
+        }
+        if !frente { disco(topo) }
+        if t.height >= 60 {
+            p.estilo(tinta.cheio, 0.8, frente ? 0.3 : 0.2)
+            for i in 0..<7 {
+                let a = (Double(i) + 0.5) / 7 * .pi - .pi / 2 + (frente ? 0 : .pi)
+                p.tracar(.aberta((0...40).map { j in let y = -topo + 2 * topo * Double(j) / 40; return pt(cx + raio(y) * sin(a) * R, cy + (y + raio(y) * cos(a) * achata) * R) }))
+            }
+            p.alfa = 1
+        }
+        guard frente else { return }
+        p.estilo(tinta.cheio, grosso)
+        for lado in [-1.0, 1] { p.tracar(.aberta((0...60).map { i in let y = -topo + 2 * topo * Double(i) / 60; return pt(cx + lado * raio(y) * R, cy + y * R) })) }
+        disco(-topo - altura)
+    }
+
     static func desenhar(_ p: Pena, _ cx: Double, _ cy: Double, _ R: Double, resta: Double, correndo: Bool, _ s: Double, _ t: TintaDaPeca) {
         func Y(_ y: Double) -> Double { cy + y * R }
         func elipse(_ y: Double, _ r: Double) -> Path { .elipse(cx, Y(y), r * R, r * achata * R) }

@@ -68,6 +68,10 @@ struct LembretesTests {
         let r = try await a.banco.escritor.read { try Vistas.resumo($0, agora: agora, offset: -180) }
         #expect(r.abertas.map(\.title) == ["pagar conta"])
         #expect(r.feitas == 1 && r.total == 2 && r.semArea == 2)
+        #expect(r.agua.totalMl == 0)
+        try await a.repo.beber(250)
+        try await a.repo.beber(500)
+        #expect(try await a.banco.escritor.read { try Vistas.resumo($0, agora: agora, offset: -180) }.agua.totalMl == 750)
     }
 
     @Test("o banco antigo é movido para o App Group uma vez, com o WAL, sem apagar um banco que já esteja lá")

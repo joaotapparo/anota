@@ -26,6 +26,8 @@ targets:
         excludes: ["Fontes/*.txt"]
       - path: Compartilhado
       - path: Widgets/Vistas.swift
+      - path: Widgets/PecasMini.swift
+      - path: Widgets/Foco.swift
     dependencies:
       - package: AnotaKit
       - target: AnotaWidgets
@@ -65,6 +67,9 @@ targets:
     sources:
       - path: Widgets
       - path: Compartilhado
+      - path: App/Pecas/Pena.swift
+      - path: App/Pecas/Tomate.swift
+      - path: App/Pecas/Ampulheta.swift
       - path: App/Fontes
         excludes: ["*.txt"]
         buildPhase: resources

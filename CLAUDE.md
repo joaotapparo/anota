@@ -127,6 +127,16 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Teste: `-anota-pomodoro <fase 0|1>,<rodada>,<segundos que faltam>,<correndo 0|1>`.
 - Apagar uma tarefa espera a edição dela que ainda está a caminho (`edicoes` em `Sprawl.tsx`).
 
+## Widgets e Dynamic Island (26/12/2026)
+- Cada widget tem a peça da sua tela: Hoje (DNA do dia, com a marca de agora), Pomodoro (tomate parado, ampulheta contando), Água (garrafa e "+250"), Hábitos (fichas que viram), Lançar gasto (pilha de moedas). Só no iPhone, sem migração.
+- Peças em `Widgets/PecasMini.swift`, telas em `Vistas.swift` e `Foco.swift`, atividade ao vivo em `CronometroVivo.swift`. Widget não anima sozinho: a animação só acontece quando o dado muda ou no toque. A areia desce de verdade porque um `ProgressView(timerInterval:)` girado serve de máscara (`NivelVivo`).
+- `Provedor` gera uma entrada a cada 10 min, por 2 h, para a marca de agora andar.
+- Os botões de tempo usam `MudarTempo` (`LiveActivityIntent`), que roda no processo do app e chega à `Loja` por `Controle.tempo`. O parâmetro é `String`: com `AppEnum`, o toque falhava porque o intent existe nos dois módulos.
+- O pomodoro mora nas preferências do App Group (`Compartilhado.preferencias`); a chave antiga ainda é lida.
+- Central de Controle: "Anotar" e "Foco" (`Pacote.swift`).
+- No modo tingido, fundo cheio com letra some: use `Pilula` nos botões e `Estampa` nos desenhos.
+- Fotos: `-anota-vitrine -anota-exemplo` (com `-anota-meio` ou `-anota-fim`). `testZWidgetsNaTelaDeInicio` põe widgets na tela de início; rode num simulador novo e descartável, com `ANOTA_FOTOS`.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
 - Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.

@@ -14,6 +14,10 @@ struct Vitrine: View {
                     moldura(158, 158) { HabitosVista(e: e, familiaFixa: .systemSmall) }
                     moldura(158, 158, escuro: true) { GastoVista(e: e, familiaFixa: .systemSmall) }
                 }
+                HStack(alignment: .top, spacing: 16) {
+                    moldura(158, 158) { FocoVista(e: EntradaFoco(date: .now, p: loja.pomodoro), familiaFixa: .systemSmall) }
+                    moldura(158, 158) { GarrafaVista(e: e, familiaFixa: .systemSmall) }
+                }
                 moldura(338, 158) { HojeVista(e: e, familiaFixa: .systemMedium) }
                 HStack(alignment: .top, spacing: 16) {
                     moldura(158, 158) { HojeVista(e: e, familiaFixa: .systemSmall) }
@@ -29,10 +33,12 @@ struct Vitrine: View {
             }
             .padding(20).padding(.bottom, 190)
         }
+        .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-anota-fim") ? .bottom : ProcessInfo.processInfo.arguments.contains("-anota-meio") ? .center : .top)
         .accessibilityIdentifier("vitrine")
     }
 
     private var resumo: Resumo {
+        if ProcessInfo.processInfo.arguments.contains("-anota-exemplo") { return Provedor.exemplo }
         var r = Resumo()
         r.abertas = loja.painel.hoje.abertas
         r.feitas = loja.painel.hoje.feitas.count
@@ -43,6 +49,7 @@ struct Vitrine: View {
         r.gastoCents = loja.mesFinanceiro.saidasCents
         r.metasPct = loja.mesFinanceiro.metasPct
         r.limiteCents = loja.mesFinanceiro.metas.reduce(0) { $0 + ($1.limiteCents ?? 0) }
+        r.agua = loja.painel.agua
         r.categorias = loja.dinheiro.categoriasUsadas(4)
         return r
     }
