@@ -105,10 +105,11 @@ final class Pena {
         g = antes
     }
 
-    func mover(_ x: Double, _ y: Double, escala: Double, _ corpo: () -> Void) {
+    func mover(_ x: Double, _ y: Double, escala: Double, giro: Double = 0, _ corpo: () -> Void) {
         descarregar()
         let antes = g
         g.translateBy(x: x, y: y)
+        if giro != 0 { g.rotate(by: .radians(giro)) }
         g.scaleBy(x: escala, y: escala)
         corpo()
         descarregar()

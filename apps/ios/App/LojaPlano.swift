@@ -1,8 +1,6 @@
-import ActivityKit
 import AnotaKit
 import Foundation
 import SwiftUI
-import UserNotifications
 
 struct Cronometro: Codable, Equatable {
     var id: Tarefa.ID
@@ -290,33 +288,7 @@ extension Loja {
     func mudarCronometro(_ c: Cronometro?) {
         cronometro = c
         Cronometro.gravar(c)
-        Task { await Self.refletirCronometro(c) }
-    }
-
-    private nonisolated static func refletirCronometro(_ c: Cronometro?) async {
-        let centro = UNUserNotificationCenter.current()
-        centro.removePendingNotificationRequests(withIdentifiers: ["crono-fim"])
-        centro.removeDeliveredNotifications(withIdentifiers: ["crono-fim"])
-        guard let c else {
-            for a in Activity<CronometroAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
-            return
-        }
-        let estado = CronometroAtributos.ContentState(inicio: c.fim - Double(c.total), fim: c.fim, pausadoCom: c.pausadoCom)
-        let conteudo = ActivityContent(state: estado, staleDate: c.pausadoCom == nil ? c.fim : nil)
-        if let viva = Activity<CronometroAtributos>.activities.first(where: { $0.attributes.titulo == c.titulo }) {
-            await viva.update(conteudo)
-        } else {
-            for a in Activity<CronometroAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
-            _ = try? Activity.request(attributes: CronometroAtributos(titulo: c.titulo), content: conteudo)
-        }
-        let resta = c.resta()
-        guard c.pausadoCom == nil, resta > 0 else { return }
-        let aviso = UNMutableNotificationContent()
-        aviso.title = "o tempo acabou"
-        aviso.body = "\(c.titulo). Terminou ou quer mais 5 minutos?"
-        aviso.sound = .default
-        aviso.interruptionLevel = .timeSensitive
-        try? await centro.add(UNNotificationRequest(identifier: "crono-fim", content: aviso, trigger: UNTimeIntervalNotificationTrigger(timeInterval: Double(resta), repeats: false)))
+        if let c, c.pausadoCom == nil, pomodoro.correndo { mudarPomodoro(pomodoro.andando(agoraMs(), hoje: diaAtual())) } else { refletirTempo() }
     }
 
     func detalhe(_ t: Tarefa) -> Detalhe {

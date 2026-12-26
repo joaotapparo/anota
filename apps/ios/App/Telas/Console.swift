@@ -107,6 +107,7 @@ struct Pe: View {
                 Redondo(icone: "plus", rotulo: "Pôr um item", id: "compra-mais") { loja.folha = .captura("", compra: true) }
             } else {
                 Pil(texto: "E agora?", icone: "arrow.right", nota: loja.painel.hoje.abertas.isEmpty ? "" : "\(loja.painel.hoje.abertas.count) esperando", id: "abrir-agora") { loja.folha = fimDoDia ? .fechar : .agora(nil) }
+                RedondoPomodoro()
                 Redondo(texto: "seu\ndia", rotulo: "Seu dia", id: "abrir-plano-redondo") { loja.folha = .plano }
             }
         case .corpo:

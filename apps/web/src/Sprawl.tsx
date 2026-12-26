@@ -882,7 +882,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
           tempo: relogio(pomo.p, agora),
           nome: pomo.p.fase === "pausa" ? "pausa" : inteiro(pomo.p) ? "começar um foco" : (vivas.find((t) => t.tarefa.id === pomo.p.tarefa)?.titulo ?? "foco"),
           nota: `${pomo.p.fim === null && !inteiro(pomo.p) ? "parado · " : ""}${pomo.p.feitos} ${pomo.p.feitos === 1 ? "feito" : "feitos"} hoje`,
-          correndo: pomo.p.fim !== null,
+          correndo: pomo.p.fim !== null && pomo.p.fase === "foco",
           focos: focosDoCiclo(pomo.p),
         }}
         daVista={daVista}

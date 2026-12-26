@@ -753,6 +753,72 @@ final class FluxoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["categoria-Mercado"].isSelected)
     }
 
+    func testPomodoroContaPausaSegueFechadoEViraParaAPausa() throws {
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas"])
+        capturar(app, "escrever relatório hoje")
+        let tempo = app.staticTexts["pomodoro-tempo"], agir = app.buttons["pomodoro-agir"], fase = app.staticTexts["pomodoro-fase"]
+        let faixa = app.buttons["pomodoro-faixa"]
+        XCTAssertTrue(faixa.waitForExistence(timeout: 5))
+        trazer(app, faixa)
+        foto("60-pomodoro-faixa")
+        abrirCom(faixa, agir)
+        XCTAssertEqual(tempo.label, "25:00")
+        app.buttons["ritmo-50"].tap()
+        esperar(tempo, "label == '50:00'", 5)
+        app.buttons["ritmo-25"].tap()
+        app.buttons["pomodoro-tarefa"].tap()
+        let opcao = app.buttons["escrever relatório"].firstMatch
+        XCTAssertTrue(opcao.waitForExistence(timeout: 5))
+        opcao.tap()
+        esperar(app.buttons["pomodoro-tarefa"], "label CONTAINS 'escrever relatório'", 5)
+        foto("61-pomodoro-novo")
+        agir.tap()
+        esperar(tempo, "label BEGINSWITH '24:'", 5)
+        foto("62-pomodoro-foco")
+        agir.tap()
+        esperar(agir, "label == 'Continuar'", 5)
+        let parado = tempo.label
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(tempo.label, parado)
+        agir.tap()
+        fecharFolha(app)
+        esperar(app.buttons["abrir-pomodoro"], "label == 'Pomodoro, foco'", 5)
+
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-aba", "tarefas"]
+        app.launch()
+        abrirCom(app.buttons["abrir-pomodoro"], tempo)
+        XCTAssertTrue(tempo.label.hasPrefix("24:"))
+        XCTAssertTrue(app.buttons["pomodoro-tarefa"].label.contains("escrever relatório"))
+
+        app.terminate()
+        app.launchArguments = ["-anota-sem-animacao", "-anota-aba", "tarefas", "-anota-pomodoro", "0,3,12,1"]
+        app.launch()
+        abrirCom(app.buttons["abrir-pomodoro"], tempo)
+        esperar(fase, "label ==[c] 'pausa · 3 de 4'", 20)
+        XCTAssertEqual(app.staticTexts["pomodoro-feitos"].label.lowercased(), "3 feitos hoje")
+        foto("63-pomodoro-pausa")
+        agir.tap()
+        esperar(fase, "label ==[c] 'foco · 4 de 4'", 5)
+        app.buttons["pomodoro-parar"].tap()
+        esperar(tempo, "label == '25:00'", 5)
+    }
+
+    func testZPomodoroNaTelaBloqueada() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ANOTA_FOTOS"] == nil, "defina ANOTA_FOTOS para gravar as telas")
+        let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "tarefas", "-anota-pomodoro", "0,2,25,1"])
+        let mola = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(app.buttons["abrir-pomodoro"].waitForExistence(timeout: 10))
+        for nome in ["Permitir", "Allow"] where mola.buttons[nome].waitForExistence(timeout: 1) { mola.buttons[nome].tap() }
+        let trancar = NSSelectorFromString("pressLockButton")
+        XCUIDevice.shared.perform(trancar)
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.press(.home)
+        foto("64-bloqueada-foco")
+        Thread.sleep(forTimeInterval: 22)
+        foto("65-bloqueada-pausa")
+    }
+
     func testZGaleria() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["ANOTA_FOTOS"] == nil, "defina ANOTA_FOTOS para gravar as telas")
         let app = abrir(["-anota-url", servidor, "-anota-token", token])

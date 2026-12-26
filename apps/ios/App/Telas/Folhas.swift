@@ -25,6 +25,7 @@ struct FolhaRaiz: View {
                 case .limite(let id): if let c = loja.dinheiro.categorias.first(where: { $0.id == id }) { FolhaLimite(c: c) }
                 case .fecharCompra: FolhaFecharCompra()
                 case .quantoVeio(let c): FolhaQuantoVeio(c: c)
+                case .pomodoro: FolhaPomodoro()
                 case .plano: FolhaPlano()
                 case .fechar: FolhaFechar()
                 case .agora(let id): FolhaAgora(id: id)

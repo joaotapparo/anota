@@ -86,7 +86,10 @@ struct TarefasTela: View {
             Cab("concluídas", "\(feitas.count)")
             ForEach(feitas) { LinhaTarefa(t: $0, nota: duracao(quadro.leva($0))) }
         }
-        if v == .abertas { semana }
+        if v == .abertas {
+            FaixaPomodoro()
+            semana
+        }
     }
 
     @ViewBuilder private var areas: some View {

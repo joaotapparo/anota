@@ -41,7 +41,7 @@ enum Secao: String, CaseIterable {
 enum Folha: Hashable {
     case tarefa(Tarefa.ID), habito(Habito.ID?), captura(String, compra: Bool), busca, meta, semana, ajustes
     case lancar(categoria: String?), gasto(Lancamento.ID), saldo(String?), fixa(String?), limite(String), fecharCompra, quantoVeio(ContaVariavel)
-    case plano, fechar, agora(Tarefa.ID?), saida(Tarefa.ID, quebrar: Bool), decisao(Tarefa.ID), rotina(Tarefa.ID)
+    case pomodoro, plano, fechar, agora(Tarefa.ID?), saida(Tarefa.ID, quebrar: Bool), decisao(Tarefa.ID), rotina(Tarefa.ID)
 }
 
 @MainActor
@@ -67,6 +67,9 @@ final class Loja {
     var compromissos: [Compromisso] = []
     var foraDoPlano: Set<Tarefa.ID> = []
     var cronometro = Cronometro.ler()
+    var pomodoro = Loja.lerPomodoro()
+    @ObservationIgnored var despertador: Task<Void, Never>?
+    @ObservationIgnored var filaDoReflexo: Task<Void, Never>?
     let agenda = Agenda()
     var aviso: Aviso?
     let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
@@ -112,6 +115,8 @@ final class Loja {
             aparencia = .auto
             Cronometro.gravar(nil)
             cronometro = nil
+            UserDefaults.standard.removeObject(forKey: Loja.chavePomodoro)
+            pomodoro = Loja.lerPomodoro()
         }
         if let i = argumentos.firstIndex(of: "-anota-url"), i + 1 < argumentos.count { UserDefaults.standard.set(argumentos[i + 1], forKey: "anota.url") }
         if let i = argumentos.firstIndex(of: "-anota-token"), i + 1 < argumentos.count { Keychain.gravar("token", argumentos[i + 1]) }
@@ -134,6 +139,7 @@ final class Loja {
         apresentador.aoAbrir = { [weak self] in self?.abrir($0) }
         observar()
         iniciar()
+        if pomodoro.inteiro { andarPomodoro() } else { mudarPomodoro(pomodoro.avancar(agoraMs(), hoje: diaAtual())) }
     }
 
     private static func lerConexao() -> Conexao? {
@@ -171,6 +177,7 @@ final class Loja {
         area = nil
         proximaId = nil
         aviso = nil
+        mudarPomodoro(Pomodoro(dia: diaAtual()))
         mudarCronometro(nil)
     }
 
@@ -186,6 +193,7 @@ final class Loja {
         case "agora": aba = .hoje; folha = .agora(nil)
         case "fechar": aba = .hoje; folha = .fechar
         case "cronometro": aba = .hoje; folha = cronometro == nil ? .agora(nil) : nil
+        case "pomodoro": aba = .tarefas; folha = .pomodoro
         case "compras": aba = .tarefas; vista = .compras
         case "lancar":
             aba = .dinheiro
@@ -313,6 +321,7 @@ final class Loja {
     }
 
     func voltouAoApp() {
+        andarPomodoro()
         observar()
         sincronizarAgora()
     }

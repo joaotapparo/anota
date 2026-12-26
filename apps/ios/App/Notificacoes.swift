@@ -6,7 +6,7 @@ final class Apresentador: NSObject, UNUserNotificationCenterDelegate, @unchecked
     @MainActor var aoAbrir: ((URL) -> Void)?
 
     static func destino(_ id: String) -> URL? {
-        let casos = [("plano-manha", "plano"), ("plano-fechar", "fechar"), ("plano-", "agora"), ("crono", "cronometro")]
+        let casos = [("plano-manha", "plano"), ("plano-fechar", "fechar"), ("plano-", "agora"), ("crono-fim", "cronometro"), ("crono-", "pomodoro")]
         return casos.first { id.hasPrefix($0.0) }.flatMap { URL(string: "anota://\($0.1)") }
     }
 

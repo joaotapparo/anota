@@ -118,9 +118,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Regras em `conjunto` e `grupos` (`vista.ts`) e em `Quadro.grupo`, `abertas` e `grupos` (`Quadro.swift`). A coluna `inbox` continua no banco e no sync, mas nenhuma tela se baseia nela. O link `anota://inbox` abre abertas com o filtro "sem área".
 
 ## Pomodoro (26/12/2026)
-- Só no web, no lugar do "se eu tiver", que saiu do web e do iPhone. Janela em `Pomodoro.tsx` (tecla `f` ou a coluna direita de Tarefas), regras em `pomodoroVista.ts` e peças em `instrumentos/`: `ampulheta.ts` (o foco de agora), `tomate.ts` (o ciclo, um quarto por foco) e `pomodoro.ts`, que troca uma pela outra.
-- Fica só no navegador (`localStorage`, `anota.pomodoro`), sem servidor nem sync. A pausa começa sozinha; o foco seguinte espera o usuário. `despertador.ts` é um worker, porque o navegador atrasa os timers de aba escondida.
-- Começar um pomodoro para o cronômetro do "e agora?", e vice-versa.
+- No lugar do "se eu tiver", que saiu do web e do iPhone. Fica só no aparelho (`anota.pomodoro` no `localStorage` e no `UserDefaults`), sem servidor nem sync: o do web e o do iPhone são independentes.
+- Regras em `pomodoroVista.ts` e `AnotaKit/Pomodoro.swift`, iguais nos dois. A pausa começa sozinha; o foco seguinte espera o usuário. Começar um pomodoro para o cronômetro do "e agora?", e vice-versa.
+- Peças: a ampulheta é o foco de agora e o tomate é o ciclo, um quarto por foco. No web, `instrumentos/ampulheta.ts`, `tomate.ts` e `pomodoro.ts`, que troca uma pela outra; no iPhone, `Pecas/Ampulheta.swift` e `Tomate.swift`.
+- Web: janela em `Pomodoro.tsx` (tecla `f` ou a coluna direita de Tarefas). `despertador.ts` é um worker, porque o navegador atrasa os timers de aba escondida.
+- iPhone: folha e entradas em `Telas/FolhaPomodoro.swift` (faixa no fim de abertas e botão redondo na barra de Tarefas), ações em `LojaPomodoro.swift`, link `anota://pomodoro`.
+- Tela bloqueada: a mesma atividade ao vivo serve o cronômetro e o pomodoro, e `refletirTempo` atualiza uma de cada vez, em fila. O app não roda no fim do foco, então o estado já leva o fim da pausa (`depois`) e a vista troca sozinha quando o `staleDate` vence.
+- Teste: `-anota-pomodoro <fase 0|1>,<rodada>,<segundos que faltam>,<correndo 0|1>`.
 - Apagar uma tarefa espera a edição dela que ainda está a caminho (`edicoes` em `Sprawl.tsx`).
 
 ## Publicação automática

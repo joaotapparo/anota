@@ -154,6 +154,7 @@ test("o pomodoro conta o foco, segue com a janela fechada e recarrega de onde es
   await caixa.getByRole("button", { name: "continuar" }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator("#pomoLado")).toContainText("tarefa do foco");
+  await expect(page.locator("#pomoLado")).toHaveClass(/correndo/);
 
   await page.reload();
   await esperarConsole(page);
@@ -161,6 +162,7 @@ test("o pomodoro conta o foco, segue com a janela fechada e recarrega de onde es
   await page.clock.setFixedTime(new Date("2026-12-18T15:36:00-03:00"));
   await expect(page.getByRole("status")).toContainText("pausa de 5 min");
   await expect(page.locator("#pomoLado")).toContainText("1 feito hoje");
+  await expect(page.locator("#pomoLado")).not.toHaveClass(/correndo/);
   await page.keyboard.press("f");
   await expect(caixa.locator("[data-fase]")).toHaveText("pausa · 1 de 4");
   await caixa.getByRole("button", { name: "voltar ao foco" }).click();
