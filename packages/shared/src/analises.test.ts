@@ -7,7 +7,7 @@ import type { Lancamento, Recorrente } from "./financas";
 const ts = "2026-01-01T00:00:00.000Z";
 const regra = (r: Partial<Recorrente>): Recorrente => ({
   id: "r", description: "x", amount_cents: 1000, kind: "expense", account_id: "c", category_id: null, frequency: "monthly", day_of_month: 28, day_of_week: null, month: null,
-  start_day: "2026-01-01", end_day: null, active: true, as_task: false, created_at: ts, updated_at: ts, deleted_at: null, ...r,
+  start_day: "2026-01-01", end_day: null, active: true, as_task: false, variable: false, created_at: ts, updated_at: ts, deleted_at: null, ...r,
 });
 const lanc = (l: Partial<Lancamento>): Lancamento => ({
   id: "l", account_id: "c", category_id: null, kind: "expense", amount_cents: 1000, description: "x", notes: "", day: "2026-12-10", source: "manual", recurring_id: null, recurring_period: null,

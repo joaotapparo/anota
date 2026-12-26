@@ -14,7 +14,8 @@ import { abertasDeCompra } from "./Compras";
 import type { Aviso, Estagio } from "./comum";
 import { Corpo } from "./Corpo";
 import { Dinheiro, SECOES, type Secao } from "./Dinheiro";
-import { futuro, livreAte, reais, rotuloDoDia, saldoDaConta } from "./dinheiroVista";
+import { QuantoVeio } from "./DinheiroForm";
+import { contaVariavel, futuro, livreAte, reais, rotuloDoDia, saldoDaConta, type ContaVariavel } from "./dinheiroVista";
 import { aplicarFlip, esperar, fotografar, REDUZ, useAgora } from "./efeitos";
 import { aplicarLinha, aplicarTarefa, refrescar, useEstado } from "./estado";
 import { definirFavicon } from "./estrela";
@@ -80,6 +81,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const [vista, setVista] = useState<Vista | "compras">("hoje");
   const [areaF, setAreaF] = useState<AreaFiltrada>(null);
   const [cabe, setCabe] = useState<number | null>(null);
+  const [pergunta, setPergunta] = useState<{ conta: ContaVariavel; responder: (centavos: number | null | undefined) => void } | null>(null);
   const [janela, setJanela] = useState<"busca" | "semana" | "captura" | null>(null);
   const [alvo, setAlvo] = useState<string | null>(null);
   const [plano, setPlano] = useState<ModoDoPlano | null>(null);
@@ -256,6 +258,25 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       if (rota === "tarefas") setSel(id);
     }, true);
 
+  const pedirValor = (t: Tarefa): Promise<number | null | undefined> => {
+    const conta = contaVariavel(detalheDe(t), estado?.recurring_transactions ?? [], estado?.transactions ?? []);
+    if (conta === null) return Promise.resolve(null);
+    return new Promise((resolver) =>
+      setPergunta({
+        conta,
+        responder: (centavos) => {
+          setPergunta(null);
+          resolver(centavos);
+        },
+      }),
+    );
+  };
+
+  const guardarValor = async (t: Tarefa, pago: number | null): Promise<void> => {
+    const d = detalheDe(t);
+    if (d.bill_id !== null && d.paid_cents !== pago) await gravarDetalhe(t, { ...d, paid_cents: pago });
+  };
+
   const alternar = async (id: string, origem?: Element | null): Promise<void> => {
     if (estagios[id] !== undefined || saindo.includes(id)) return;
     const v = vivas.find((x) => x.tarefa.id === id);
@@ -264,11 +285,13 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       await reabrir(id);
       return;
     }
+    const pago = await pedirValor(v.tarefa);
+    if (pago === undefined) return;
     faiscas(origem ?? document.querySelector(`.tarefa[data-id="${id}"] .check`));
     setEstagios((e) => ({ ...e, [id]: "feita" }));
     if (cronometro?.id === id) setCronometro(null);
     const deuCerto = await executar(async () => {
-      const [tarefa] = await Promise.all([api.concluir(token, id, offset), esperar(520)]);
+      const [tarefa] = await Promise.all([guardarValor(v.tarefa, pago).then(() => api.concluir(token, id, offset)), esperar(520)]);
       aplicar(tarefa);
       if (proximoAberto(id) !== null) passarAVez(id);
       avisar("✓", "concluída", () => void reabrir(id));
@@ -345,8 +368,11 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
           });
         });
       }),
-    concluir: (t, texto, compra) =>
-      executar(async () => {
+    concluir: async (t, texto, compra) => {
+      const pago = await pedirValor(t.tarefa);
+      if (pago === undefined) return false;
+      return executar(async () => {
+        await guardarValor(t.tarefa, pago);
         const item = compra === undefined ? null : await api.criarCompra(token, compra);
         if (item !== null) aplicarLinha(client, token, "shopping_items", item);
         aplicar(await api.concluir(token, t.tarefa.id, offset));
@@ -361,7 +387,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
             setAviso(null);
           });
         });
-      }),
+      });
+    },
     excluir: (t, texto) =>
       executar(async () => {
         await api.excluir(token, t.tarefa.id);
@@ -936,6 +963,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       {plano !== null && estado !== undefined && (
         <Plano estado={estado} modo={plano} agora={agora} offset={offset} hoje={hojeISO} aviso={aviso} cronometro={cronometro} acoes={acoesDoPlano} aoModo={setPlano} aoCronometro={comecar} aoFechar={() => setPlano(null)} />
       )}
+      {pergunta !== null && <QuantoVeio conta={pergunta.conta} aoResponder={pergunta.responder} />}
       {plano === null && <AvisoGeral aviso={aviso} aoFechar={() => setAviso(null)} />}
       {!aberto && <Abertura textos={textos} marca={marca} erro={consulta.isError && !recusado && estado === undefined ? "O servidor não respondeu." : undefined} aoTentar={() => void consulta.refetch()} aoSair={sair} aoTerminar={() => setAberto(true)} />}
     </>

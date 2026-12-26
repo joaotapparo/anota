@@ -20,10 +20,10 @@ const ms = (iso: string | null): number | null => (iso === null ? null : (doIso(
 export function detalheVivo(d: Detalhe | undefined, t: Tarefa): DetalhePut {
   const occurrence = t.series_id === null ? null : t.id;
   if (d === undefined) {
-    return { minutes: null, kind: "do", place: null, next_step: "", steps: [], occurrence, step: 0, wait_until: null, postponed: 0, postponed_on: null, hidden_until: null, sessions: 0 };
+    return { minutes: null, kind: "do", place: null, next_step: "", steps: [], occurrence, step: 0, wait_until: null, postponed: 0, postponed_on: null, hidden_until: null, sessions: 0, bill_id: null, paid_cents: null };
   }
-  const { minutes, kind, place, next_step, steps, step, wait_until, postponed, postponed_on, hidden_until, sessions } = d;
-  const campos = { minutes, kind, place, next_step, steps, step, wait_until, postponed, postponed_on, hidden_until, sessions };
+  const { minutes, kind, place, next_step, steps, step, wait_until, postponed, postponed_on, hidden_until, sessions, bill_id, paid_cents } = d;
+  const campos = { minutes, kind, place, next_step, steps, step, wait_until, postponed, postponed_on, hidden_until, sessions, bill_id, paid_cents };
   if (t.series_id !== null && d.occurrence !== t.id) return { ...campos, occurrence, step: 0, wait_until: null, postponed: 0, postponed_on: null, hidden_until: null };
   return { ...campos, occurrence };
 }

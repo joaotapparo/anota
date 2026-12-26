@@ -9,6 +9,7 @@ func duracao(_ m: Int) -> String { m < 60 ? "\(m) min" : "\(m / 60)h" + (m % 60 
 func horaCheia(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
 func doisDigitos(_ n: Int) -> String { String(format: "%02d", n) }
 func comReais(_ c: Int) -> String { "\(c < 0 ? "−" : "")R$ \(reais(abs(c)))" }
+func valorDaRegra(_ r: Recorrente) -> String { "\(r.variable ? "~" : "")\(reais(r.kind == .entrada ? r.amountCents : -r.amountCents, sinal: true))" }
 func inteiros(_ c: Int) -> String { String(reais(abs(c)).dropLast(3)) }
 func inteirosComSinal(_ c: Int) -> String { "\(c < 0 ? "−" : "")\(inteiros(c))" }
 func semSimbolo(_ c: Int) -> String { "\(c < 0 ? "−" : "")\(reais(abs(c)))" }

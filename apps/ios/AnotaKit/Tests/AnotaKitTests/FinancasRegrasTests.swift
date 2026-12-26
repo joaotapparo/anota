@@ -36,6 +36,39 @@ struct FinancasRegrasTests {
         #expect(MesFinanceiro().metasPct == nil)
     }
 
+    @Test("conta que varia: sugere o último valor pago, guarda o informado e conclui sem rede")
+    func varia() async throws {
+        let a = try Ambiente()
+        let conta = try await a.repo.criarConta("Conta")
+        let luz = try await a.repo.criarRecorrente(descricao: "luz", centavos: 11200, tipo: .saida, conta: conta.id, categoria: nil, regra: Regra(diaDoMes: 15), comoTarefa: true, varia: true)
+        let t = try await a.repo.capturar("Pagar luz")
+        #expect(try await a.repo.contaVariavel(t.id) == nil)
+        try await a.repo.mudarDetalhe(t.id) { $0.billId = luz.id }
+        #expect(try await a.repo.contaVariavel(t.id)?.sugestao == 11200)
+        for (mes, valor, nota) in [("2026-10", 10939, ""), ("2026-11", 11384, ""), ("2026-12", 11200, valorEstimado)] {
+            let l = try await a.repo.lancar(conta: conta.id, categoria: nil, tipo: .saida, centavos: valor, descricao: "luz", dia: "\(mes)-15")
+            try await a.repo.editarLancamento(l.id) { $0.recurringId = luz.id; $0.recurringPeriod = mes; $0.notes = nota }
+        }
+        let c = try #require(await a.repo.contaVariavel(t.id))
+        #expect(c.ultimo == 11384 && c.sugestao == 11384 && c.estimativa == 11200)
+        #expect(try await a.repo.pagar(c, centavos: 11291).feita)
+        let guardado = try await a.banco.escritor.read { try Detalhe.fetchOne($0, key: t.id) }
+        #expect(guardado?.paidCents == 11291 && guardado?.billId == luz.id)
+        #expect(try await a.repo.contaVariavel(t.id) == nil)
+        try await a.repo.restaurar(c.tarefa)
+        #expect(try await a.repo.contaVariavel(t.id)?.sugestao == 11291)
+    }
+
+    @Test("corrigir o valor de um lançamento estimado tira a marca")
+    func corrigirEstimado() async throws {
+        let a = try Ambiente()
+        let conta = try await a.repo.criarConta("Conta")
+        let l = try await a.repo.lancar(conta: conta.id, categoria: nil, tipo: .saida, centavos: 11200, descricao: "luz", dia: "2026-12-15")
+        #expect(try await a.repo.editarLancamento(l.id) { $0.notes = valorEstimado }.notes == valorEstimado)
+        #expect(try await a.repo.editarLancamento(l.id) { $0.day = "2026-12-14" }.notes == valorEstimado)
+        #expect(try await a.repo.editarLancamento(l.id) { $0.amountCents = 11291 }.notes == "")
+    }
+
     @Test("criar conta, categoria e lançar sem rede; o extrato agrupa por dia e filtra por conta")
     func offline() async throws {
         let a = try Ambiente()

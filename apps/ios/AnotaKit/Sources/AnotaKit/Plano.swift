@@ -31,13 +31,15 @@ public struct Detalhe: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var postponedOn: String?
     public var hiddenUntil: String?
     public var sessions = 0
+    public var billId: String?
+    public var paidCents: Int?
     public var createdAt: String
     public var updatedAt: String
     public var deletedAt: String?
 
     enum CodingKeys: String, CodingKey, ColumnExpression {
         case id, minutes, kind, place, steps, occurrence, step, postponed, sessions
-        case nextStep = "next_step", waitUntil = "wait_until", postponedOn = "postponed_on", hiddenUntil = "hidden_until"
+        case nextStep = "next_step", waitUntil = "wait_until", postponedOn = "postponed_on", hiddenUntil = "hidden_until", billId = "bill_id", paidCents = "paid_cents"
         case createdAt = "created_at", updatedAt = "updated_at", deletedAt = "deleted_at"
     }
 
@@ -62,6 +64,8 @@ public struct Detalhe: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         try c.encode(postponedOn, forKey: .postponedOn)
         try c.encode(hiddenUntil, forKey: .hiddenUntil)
         try c.encode(sessions, forKey: .sessions)
+        try c.encode(billId, forKey: .billId)
+        try c.encode(paidCents, forKey: .paidCents)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(deletedAt, forKey: .deletedAt)

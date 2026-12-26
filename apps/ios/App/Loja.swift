@@ -38,7 +38,7 @@ enum Secao: String, CaseIterable {
 
 enum Folha: Hashable {
     case tarefa(Tarefa.ID), habito(Habito.ID?), captura(String, compra: Bool), busca, meta, semana, ajustes
-    case lancar(categoria: String?), gasto(Lancamento.ID), saldo(String?), fixa(String?), limite(String), fecharCompra
+    case lancar(categoria: String?), gasto(Lancamento.ID), saldo(String?), fixa(String?), limite(String), fecharCompra, quantoVeio(ContaVariavel)
     case plano, fechar, agora(Tarefa.ID?), saida(Tarefa.ID, quebrar: Bool), decisao(Tarefa.ID), rotina(Tarefa.ID)
 }
 
@@ -388,9 +388,21 @@ final class Loja {
                 avisar("↩", "reaberta: \(curto(t.title))") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
                 return
             }
+            if let conta = try await repo.contaVariavel(t.id) {
+                folha = .quantoVeio(conta)
+                return
+            }
             try await repo.concluir(t.id)
             if folha == .tarefa(t.id) { folha = nil }
             avisar("✓", "feito: \(curto(t.title))") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
+    }
+
+    func pagar(_ c: ContaVariavel, centavos: Int?) {
+        folha = nil
+        agir { [self] in
+            try await repo.pagar(c, centavos: centavos)
+            avisar("✓", "\(curto(c.nome)) · \(centavos.map { "R$ \(reais($0))" } ?? "valor estimado")") { [weak self] in self?.agir { try await self?.repo.restaurar(c.tarefa) } }
         }
     }
 

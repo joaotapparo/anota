@@ -87,6 +87,81 @@ describe("conta que vira tarefa", () => {
   });
 });
 
+describe("conta de valor que varia", () => {
+  const vazio = { minutes: null, kind: "do", place: null, next_step: "", steps: [], occurrence: null, step: 0, wait_until: null, postponed: 0, postponed_on: null, hidden_until: null, sessions: 0 };
+  const estimativa = async (id: unknown): Promise<unknown> => (await env.DB.prepare("SELECT amount_cents FROM recurring_transactions WHERE id = ?").bind(id).first<Json>())?.amount_cents;
+  const daTarefa = async (id: string): Promise<Json | null> => env.DB.prepare("SELECT * FROM task_details WHERE id = ?").bind(id).first<Json>();
+  const pagar = async (hoje: string, valor: number | null): Promise<string> => {
+    await gerarContas(env.DB, hoje, -180);
+    const id = String((await tarefas()).find((t) => t.status === "open")?.id);
+    const detalhe = await daTarefa(id);
+    if (valor !== null) expect((await chamar(`/v1/plano/detalhes/${id}`, "PUT", { ...vazio, bill_id: detalhe?.bill_id, paid_cents: valor })).status).toBe(200);
+    expect((await chamar(`/v1/tasks/${id}/complete?tz=-180`, "POST")).status).toBe(200);
+    return id;
+  };
+
+  it("a tarefa diz de qual conta veio e avisa que o valor é aproximado", async () => {
+    const regra = await conta({ variable: true });
+    await gerarContas(env.DB, "2026-12-10", -180);
+    const [t] = await tarefas();
+    expect(t?.notes).toBe("cerca de R$ 1.234,56 · ao concluir, diga quanto veio.");
+    expect(await daTarefa(String(t?.id))).toMatchObject({ bill_id: regra.id, paid_cents: null });
+  });
+
+  it("lança o valor pago e a estimativa vira a média dos três últimos", async () => {
+    const regra = await conta({ variable: true });
+    for (const [hoje, valor] of [["2026-09-10", 90000], ["2026-10-10", 10000], ["2026-11-10", 11000], ["2026-12-10", 12001]] as const) await pagar(hoje, valor);
+    expect((await lancamentos()).map((l) => l.amount_cents)).toEqual([90000, 10000, 11000, 12001]);
+    expect(await estimativa(regra.id)).toBe(11000);
+  });
+
+  it("sem valor informado lança a estimativa marcada, que não entra na média até ser corrigida", async () => {
+    const regra = await conta({ variable: true });
+    await pagar("2026-12-10", null);
+    const [l] = await lancamentos();
+    expect(l).toMatchObject({ amount_cents: 123456, notes: "valor estimado" });
+    expect(await estimativa(regra.id)).toBe(123456);
+    const r = await chamar(`/v1/financas/lancamentos/${String(l?.id)}`, "PATCH", { amount_cents: 11291 });
+    expect(await r.json()).toMatchObject({ amount_cents: 11291, notes: "" });
+    expect(await estimativa(regra.id)).toBe(11291);
+  });
+
+  it("reabrir e concluir com outro valor corrige o mesmo lançamento", async () => {
+    await conta({ variable: true });
+    const id = await pagar("2026-12-10", 10000);
+    await chamar(`/v1/tasks/${id}/reopen`, "POST");
+    await chamar(`/v1/plano/detalhes/${id}`, "PUT", { ...vazio, bill_id: null, paid_cents: 10500 });
+    await chamar(`/v1/tasks/${id}/complete?tz=-180`, "POST");
+    expect((await lancamentos()).map((l) => l.amount_cents)).toEqual([10500]);
+  });
+
+  it("marcar que varia liga a tarefa que já estava aberta, sem perder os detalhes", async () => {
+    const regra = await conta();
+    await gerarContas(env.DB, "2026-12-10", -180);
+    const id = String((await tarefas())[0]?.id);
+    await chamar(`/v1/plano/detalhes/${id}`, "PUT", { ...vazio, minutes: 25, bill_id: null, paid_cents: null });
+    await chamar(`/v1/financas/recorrentes/${String(regra.id)}`, "PATCH", { variable: true });
+    await gerarContas(env.DB, "2026-12-10", -180);
+    expect(await daTarefa(id)).toMatchObject({ bill_id: regra.id, minutes: 25 });
+  });
+
+  it("a que entra sozinha é lançada como estimativa", async () => {
+    await conta({ variable: true, as_task: false });
+    await gerarRecorrentes(env.DB, "2026-12-10");
+    expect(await lancamentos()).toMatchObject([{ amount_cents: 123456, notes: "valor estimado" }]);
+  });
+
+  it("valor informado no iPhone chega junto com a conclusão pelo sync", async () => {
+    await conta({ variable: true });
+    await gerarContas(env.DB, "2026-12-10", -180);
+    const pull = (await (await chamar("/v1/sync")).json()) as { tasks: Json[]; task_details: Json[] };
+    const feito = "2099-12-10T15:00:00.000Z";
+    const r = await chamar("/v1/sync?tz=-180", "POST", { tasks: [{ ...pull.tasks[0], status: "done", completed_at: feito, updated_at: feito }], task_details: [{ ...pull.task_details[0], paid_cents: 11384, updated_at: feito }] });
+    expect(r.status).toBe(200);
+    expect(await lancamentos()).toMatchObject([{ amount_cents: 11384, notes: "" }]);
+  });
+});
+
 describe("compras", () => {
   it("cria, marca, desmarca e fecha só os marcados, lançando o total", async () => {
     const c = await criar("/v1/financas/contas", { name: "Conta" });

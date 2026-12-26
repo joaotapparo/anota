@@ -6,7 +6,7 @@ import type { Rota } from "./Barra";
 import { CampoCaptura, type LeitorDeCaptura } from "./Captura";
 import type { Estagio } from "./comum";
 import type { Secao } from "./Dinheiro";
-import { comSinal, emReais, metasPerto, pct, reais, resumoDoMes, rotuloDoDia, type DiaFuturo, type Livre, valorAssinado, vencemAmanha } from "./dinheiroVista";
+import { comSinal, emReais, metasPerto, pct, reais, resumoDoMes, rotuloDoDia, type DiaFuturo, type Livre, valorAssinado, valorDaRegra, vencemAmanha } from "./dinheiroVista";
 import type { HabitoVista } from "./habitosVista";
 import { candidatas, emMinutos, falta, fracaoDoDia, semanaDoInicio, tarefasDoDia } from "./inicioVista";
 import { adn } from "./instrumentos/adn";
@@ -148,7 +148,7 @@ export function Inicio(p: InicioProps) {
     diaSel !== 0
       ? []
       : [
-          ...vencemAmanha(estado.recurring_transactions, estado.transactions, hoje).map((r) => ({ id: r.id, nome: r.description, nota: `vence amanhã · ${comSinal(valorAssinado(r))}`, secao: "previsao" as const })),
+          ...vencemAmanha(estado.recurring_transactions, estado.transactions, hoje).map((r) => ({ id: r.id, nome: r.description, nota: `vence amanhã · ${valorDaRegra(r)}`, secao: "previsao" as const })),
           ...metasPerto(resumoDoMes(hoje.slice(0, 7), estado.transactions, estado.categories, estado.budgets)).map((g) => ({ id: g.categoria.id, nome: g.categoria.name.toLowerCase(), nota: `${Math.round(pct(g) * 100)}% da meta`, secao: "gastos" as const })),
         ];
   const movimentos = estado.transactions.filter((l) => l.day === diaISO);
@@ -391,7 +391,7 @@ export function Inicio(p: InicioProps) {
           {contas.map((c) => (
             <button key={`${c.recorrente.id}|${c.periodo}`} type="button" className="d-g" onClick={() => p.aoIr("dinheiro", "previsao")}>
               <span>{c.recorrente.description}</span>
-              <span className={`mono${c.recorrente.kind === "income" ? " verde" : ""}`}>{comSinal(valorAssinado(c.recorrente))}</span>
+              <span className={`mono${c.recorrente.kind === "income" ? " verde" : ""}`}>{valorDaRegra(c.recorrente)}</span>
             </button>
           ))}
           {movimentos.length > 0 && <p className="mono d-rot">gastou e recebeu</p>}

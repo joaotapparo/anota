@@ -140,6 +140,7 @@ struct FolhaGasto: View {
                 }
             }
             if let rec = l.recurringId { Mono(dados.recorrentes.first { $0.id == rec }.map { "gerado por \($0.description) · \(Regra($0).texto)" } ?? "gerado por uma conta fixa excluída", 11).padding(.top, 14) }
+            if l.notes == valorEstimado { Mono("valor estimado, corrija quando a conta chegar", 11).padding(.top, 6) }
             FPe {
                 Botao(texto: "Pronto", cheio: true, id: "ficha-pronto") { loja.folha = nil }
                 Redondo(icone: "doc.on.doc", rotulo: "Duplicar", id: "ficha-duplicar") { saindo = true; loja.duplicar(l); loja.folha = nil }
@@ -246,6 +247,11 @@ struct FolhaFixa: View {
                 op("vira tarefa", d.comoTarefa, "modo-vira tarefa") { d.comoTarefa = true }
             }
             if d.comoTarefa { Text("A tarefa aparece no dia. Concluir lança o valor.").font(Fonte.sans(13)).foregroundStyle(tom.apoio).padding(.top, 10) }
+            FCampo(nome: "valor") {
+                op("fixo", !d.varia, "valor-fixo") { d.varia = false }
+                op("varia", d.varia, "valor-varia") { d.varia = true }
+            }
+            if d.varia { Text(d.comoTarefa ? "Ao concluir, o Anota pergunta quanto veio. A estimativa é a média das três últimas." : "Entra com o valor estimado. Corrija no extrato quando a conta chegar.").font(Fonte.sans(13)).foregroundStyle(tom.apoio).padding(.top, 10) }
             if d.tipo == .saida, !loja.dinheiro.categorias.isEmpty {
                 FCampo(nome: "categoria") {
                     ForEach(loja.dinheiro.categorias) { c in op(c.name, d.categoria == c.id, "categoria-\(c.name)") { d.categoria = c.id } }
@@ -271,8 +277,29 @@ struct FolhaFixa: View {
         if let p = DiaLocal.partes(loja.diaAtual()) { regra = Regra(diaDoMes: p.dia, mes: p.mes) }
         teclado = r == nil
         guard let r else { return }
-        d = RascunhoLancamento(tipo: r.kind, conta: r.accountId, categoria: r.categoryId, centavos: r.amountCents, descricao: r.description, comoTarefa: r.asTask)
+        d = RascunhoLancamento(tipo: r.kind, conta: r.accountId, categoria: r.categoryId, centavos: r.amountCents, descricao: r.description, comoTarefa: r.asTask, varia: r.variable)
         regra = Regra(r)
+    }
+}
+
+struct FolhaQuantoVeio: View {
+    @Environment(Loja.self) private var loja
+    @Environment(\.tom) private var tom
+    let c: ContaVariavel
+    @State private var centavos = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FTopo(texto: "quanto veio? · \(c.nome)")
+            FNumero(texto: reais(centavos > 0 ? centavos : c.sugestao), cor: centavos > 0 ? nil : tom.apoio, id: "valor-digitado")
+            HStack {
+                Mono(c.ultimo.map { "última: \(comReais($0))" } ?? "estimativa: \(comReais(c.estimativa))")
+                Spacer()
+                Op(texto: "usar estimativa", ligado: false, id: "valor-estimado") { loja.pagar(c, centavos: nil) }
+            }
+            Teclado(centavos: $centavos)
+            FPe { Pil(texto: "Concluir", icone: "checkmark", id: "valor-gravar") { loja.pagar(c, centavos: centavos > 0 ? centavos : c.sugestao) } }
+        }
     }
 }
 

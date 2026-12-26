@@ -292,3 +292,8 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - **"Tirar da lista"** ao fechar o dia apaga a tarefa, com desfazer. Uma tarefa que se repete só oferece "deixar", para não apagar a rotina inteira.
 - **Agenda só no iPhone**, com EventKit. Google entra se a conta estiver nos Ajustes do iPhone. O web planeja sem os compromissos.
 - **Cronômetro:** um bloco só, sem ciclos de pausa. O estado fica no aparelho e não sincroniza.
+
+## Decisões da conta de valor que varia (26/12/2026)
+- O valor pago viaja em `task_details`, e não num pedido próprio, porque o iPhone conclui tarefas sem rede e o sync já leva detalhes e tarefas no mesmo lote.
+- A estimativa é o próprio `amount_cents` da conta, recalculado só no servidor. Os aplicativos não fazem essa conta.
+- Um valor estimado nunca entra na média: sem isso, concluir pelo widget puxaria a estimativa para ela mesma.

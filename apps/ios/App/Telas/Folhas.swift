@@ -22,6 +22,7 @@ struct FolhaRaiz: View {
                 case .fixa(let id): FolhaFixa(r: loja.dinheiro.recorrentes.first { $0.id == id }).id(id)
                 case .limite(let id): if let c = loja.dinheiro.categorias.first(where: { $0.id == id }) { FolhaLimite(c: c) }
                 case .fecharCompra: FolhaFecharCompra()
+                case .quantoVeio(let c): FolhaQuantoVeio(c: c)
                 case .plano: FolhaPlano()
                 case .fechar: FolhaFechar()
                 case .agora(let id): FolhaAgora(id: id)
@@ -268,7 +269,7 @@ struct FolhaTarefa: View {
             FCampo(nome: "fixar") { chip("no hoje", t.pinned, "foco-fixar", "Fixar no hoje") { loja.fixar(t) } }
             CamposDoPlano(t: t)
             FPe {
-                Pil(texto: t.feita ? "Reabrir" : "Concluir", icone: "checkmark", id: "foco-concluir") { loja.alternar(t); loja.folha = nil }
+                Pil(texto: t.feita ? "Reabrir" : "Concluir", icone: "checkmark", id: "foco-concluir") { loja.folha = nil; loja.alternar(t) }
                 if !t.feita { Redondo(icone: "play", rotulo: "Começar", id: "foco-comecar") { loja.comecar(t) } }
                 Redondo(icone: "doc.on.doc", rotulo: "Duplicar", id: "foco-duplicar") { loja.duplicar(t); loja.folha = nil }
                 Redondo(icone: "trash", perigo: true, rotulo: "Excluir", id: "foco-excluir") { loja.excluir(t) }

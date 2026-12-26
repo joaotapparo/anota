@@ -1,7 +1,7 @@
 import { uuidv7, type Categoria, type Conta, type Recorrente } from "@anota/shared";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { RecorrenteNova } from "./api";
-import { centavosDigitados, comSinal, reais } from "./dinheiroVista";
+import { centavosDigitados, comSinal, reais, type ContaVariavel } from "./dinheiroVista";
 import { EntradaMoeda, formatar } from "./Moeda";
 import { Rola } from "./pecas";
 
@@ -130,6 +130,7 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
   const [mes, setMes] = useState(recorrente?.month ?? Number(hoje.slice(5, 7)));
   const [devedor, setDevedor] = useState<string | null>(null);
   const [comoTarefa, setComoTarefa] = useState(recorrente?.as_task ?? false);
+  const [varia, setVaria] = useState(recorrente?.variable ?? false);
   const [ocupado, setOcupado] = useState(false);
   const [falta, setFalta] = useState(false);
   const [id] = useState(uuidv7);
@@ -165,6 +166,7 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
           day_of_week: frequencia === "weekly" ? diaDaSemana : null,
           month: frequencia === "yearly" ? mes : null,
           as_task: comoTarefa,
+          variable: varia,
           },
           id,
         ),
@@ -215,6 +217,8 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
           )}
           <Chips rotulo="No dia" opcoes={[[0, "entra sozinha"], [1, "vira tarefa no hoje"]]} valor={comoTarefa ? 1 : 0} aoEscolher={(v) => setComoTarefa(v === 1)} />
           {comoTarefa && <p className="mono tarefa14">a tarefa aparece no hoje no dia do vencimento, e concluir lança o valor</p>}
+          <Chips rotulo="Valor" opcoes={[[0, "valor fixo"], [1, "valor varia"]]} valor={varia ? 1 : 0} aoEscolher={(v) => setVaria(v === 1)} />
+          {varia && <p className="mono tarefa14">{comoTarefa ? "ao concluir a tarefa, o anota pergunta quanto veio. a estimativa é a média das três últimas" : "entra com o valor estimado. corrija no extrato quando a conta chegar"}</p>}
         </div>
       ) : (
         <div className="lancar-grupo lancar-regra">
@@ -242,6 +246,37 @@ export function Lancar({ contas, categorias, devedores = [], hoje, contaInicial,
         </button>
         <button type="submit" className="btn" disabled={ocupado}>
           <Rola>{regra ? "Salvar" : "Lançar"}</Rola>
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+export function QuantoVeio({ conta, aoResponder }: { conta: ContaVariavel; aoResponder: (centavos: number | null | undefined) => void }) {
+  const [centavos, setCentavos] = useState(conta.sugestao);
+  const [falta, setFalta] = useState(false);
+  return (
+    <Dialogo titulo="quanto veio?" aoFechar={() => aoResponder(undefined)} aoEnviar={() => (centavos > 0 ? aoResponder(centavos) : setFalta(true))}>
+      <p className="mono ajuste-nota">{`${conta.regra.description} · ${conta.ultimo === null ? `estimativa ${reais(conta.regra.amount_cents)}` : `última ${reais(conta.ultimo.amount_cents)}`}`}</p>
+      <div className={`lancar-valor${falta ? " falta" : ""}`}>
+        <span>R$</span>
+        <EntradaMoeda
+          rotulo="Valor da conta"
+          aria-invalid={falta}
+          value={formatar(centavos)}
+          onChange={(e) => {
+            setCentavos(centavosDigitados(e.target.value) ?? 0);
+            setFalta(false);
+          }}
+        />
+      </div>
+      {falta && <p className="mono lancar-falta">digite um valor</p>}
+      <div className="lancar-acoes">
+        <button type="button" className="btn claro" onClick={() => aoResponder(null)}>
+          usar a estimativa
+        </button>
+        <button type="submit" className="btn">
+          <Rola>Concluir</Rola>
         </button>
       </div>
     </Dialogo>

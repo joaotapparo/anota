@@ -21,6 +21,8 @@ const CamposDetalhe = {
   postponed_on: DiaSchema.nullable(),
   hidden_until: IsoSchema.nullable(),
   sessions: z.number().int().min(0).max(10_000),
+  bill_id: Uuidv7Schema.nullable(),
+  paid_cents: z.number().int().min(1).max(99_999_999_999).nullable(),
 } as const;
 const Carimbos = { created_at: IsoSchema, updated_at: IsoSchema, deleted_at: IsoSchema.nullable() } as const;
 

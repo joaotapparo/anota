@@ -1,5 +1,5 @@
-import { diaLocal, doIso, localParaMs, paraIso, somarDias, uuidv7, vencimentosEntre, type Recorrente, type Tarefa } from "@anota/shared";
-import { LANCAMENTOS, RECORRENTES, linhaFinanceira, objetoFinanceiro } from "./financas";
+import { diaLocal, doIso, localParaMs, paraIso, somarDias, uuidv7, vencimentosEntre, VALOR_ESTIMADO, type Recorrente, type Tarefa } from "@anota/shared";
+import { LANCAMENTOS, RECORRENTES, acertarEstimativas, linhaFinanceira, objetoFinanceiro } from "./financas";
 import { COLUNAS_TAREFA, linhaDeTarefa, type LinhaGenerica } from "./registros";
 
 export const ANTECEDENCIA_DIAS = 5;
@@ -30,7 +30,7 @@ export async function gerarContas(db: D1Database, hoje: string, tz: number): Pro
       const tarefa: Tarefa = {
         id,
         title: `${regra.kind === "expense" ? "Pagar" : "Receber"} ${regra.description}`.slice(0, 500),
-        notes: `${reaisDe(regra.amount_cents)} · ao concluir, entra no Dinheiro.`,
+        notes: regra.variable ? `cerca de ${reaisDe(regra.amount_cents)} · ao concluir, diga quanto veio.` : `${reaisDe(regra.amount_cents)} · ao concluir, entra no Dinheiro.`,
         area_id: null,
         project_id: null,
         inbox: false,
@@ -55,7 +55,21 @@ export async function gerarContas(db: D1Database, hoje: string, tz: number): Pro
       criadas += resultado !== undefined && resultado.meta.changes > 0 ? 1 : 0;
     }
   }
+  await ligarVariaveis(db, agora);
   return criadas;
+}
+
+async function ligarVariaveis(db: D1Database, agora: string): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO task_details (id, bill_id, created_at, updated_at)
+       SELECT b.task_id, b.recurring_id, ?1, ?1 FROM bill_tasks b
+       JOIN recurring_transactions r ON r.id = b.recurring_id JOIN tasks t ON t.id = b.task_id LEFT JOIN task_details d ON d.id = b.task_id
+       WHERE r.variable = 1 AND r.deleted_at IS NULL AND t.status = 'open' AND t.deleted_at IS NULL AND (d.id IS NULL OR d.bill_id IS NULL)
+       ON CONFLICT (id) DO UPDATE SET bill_id = excluded.bill_id, updated_at = MAX(excluded.updated_at, updated_at)`
+    )
+    .bind(agora)
+    .run();
 }
 
 interface Pendencia {
@@ -64,14 +78,15 @@ interface Pendencia {
   period: string;
   transaction_id: string;
   launched: number;
+  paid_cents: number | null;
   completed_at: string | null;
 }
 
 export async function acertarContas(db: D1Database, tz: number): Promise<void> {
   const { results } = await db
     .prepare(
-      `SELECT b.task_id, b.recurring_id, b.period, b.transaction_id, b.launched, t.completed_at
-       FROM bill_tasks b JOIN tasks t ON t.id = b.task_id
+      `SELECT b.task_id, b.recurring_id, b.period, b.transaction_id, b.launched, t.completed_at, d.paid_cents
+       FROM bill_tasks b JOIN tasks t ON t.id = b.task_id LEFT JOIN task_details d ON d.id = b.task_id AND d.deleted_at IS NULL
        WHERE b.launched != (CASE WHEN t.status = 'done' AND t.deleted_at IS NULL THEN 1 ELSE 0 END)
          AND NOT (b.launched = 1 AND t.status = 'done')`
     )
@@ -93,9 +108,9 @@ export async function acertarContas(db: D1Database, tz: number): Promise<void> {
       account_id: regra.account_id,
       category_id: regra.category_id,
       kind: regra.kind,
-      amount_cents: regra.amount_cents,
+      amount_cents: p.paid_cents ?? regra.amount_cents,
       description: regra.description,
-      notes: "",
+      notes: regra.variable && p.paid_cents === null ? VALOR_ESTIMADO : "",
       day: diaLocal((p.completed_at === null ? null : doIso(p.completed_at)) ?? Date.now(), tz),
       source: "recurring",
       recurring_id: p.recurring_id,
@@ -111,11 +126,12 @@ export async function acertarContas(db: D1Database, tz: number): Promise<void> {
       db
         .prepare(
           `INSERT INTO transactions (${LANCAMENTOS.colunas.join(", ")}) VALUES (${LANCAMENTOS.colunas.map(() => "?").join(", ")})
-           ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, day = excluded.day, updated_at = MAX(excluded.updated_at, updated_at)
+           ON CONFLICT (id) DO UPDATE SET deleted_at = NULL, day = excluded.day${p.paid_cents === null ? "" : ", amount_cents = excluded.amount_cents, notes = excluded.notes"}, updated_at = MAX(excluded.updated_at, updated_at)
            ON CONFLICT (recurring_id, recurring_period) DO NOTHING`
         )
         .bind(...LANCAMENTOS.colunas.map((c) => lancamento[c] ?? null)),
       db.prepare("UPDATE bill_tasks SET launched = 1 WHERE task_id = ?").bind(p.task_id),
     ]);
   }
+  if (results.length > 0) await acertarEstimativas(db);
 }

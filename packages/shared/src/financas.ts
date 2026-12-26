@@ -133,6 +133,7 @@ const CamposRecorrente = {
   end_day: DiaSchema.nullable(),
   active: z.boolean(),
   as_task: z.boolean(),
+  variable: z.boolean(),
 } as const;
 
 interface RegraParcial {
@@ -154,6 +155,8 @@ const RegraIncompleta = { message: "semanal pede day_of_week; mensal, day_of_mon
 export const RecorrenteSchema = z.strictObject({ id: Uuidv7Schema, ...CamposRecorrente, ...TimestampsSchema }).refine(regraCompleta, RegraIncompleta);
 export type Recorrente = z.infer<typeof RecorrenteSchema>;
 
+export const VALOR_ESTIMADO = "valor estimado";
+
 export const RecorrenteCriacaoSchema = z
   .strictObject({
     id: Uuidv7Schema,
@@ -170,6 +173,7 @@ export const RecorrenteCriacaoSchema = z
     end_day: CamposRecorrente.end_day.default(null),
     active: CamposRecorrente.active.default(true),
     as_task: CamposRecorrente.as_task.default(false),
+    variable: CamposRecorrente.variable.default(false),
   })
   .refine(regraCompleta, RegraIncompleta);
 
@@ -188,6 +192,7 @@ export const RecorrentePatchSchema = z
     end_day: CamposRecorrente.end_day.optional(),
     active: CamposRecorrente.active.optional(),
     as_task: CamposRecorrente.as_task.optional(),
+    variable: CamposRecorrente.variable.optional(),
   })
   .refine((r) => Object.keys(r).length > 0, AoMenosUmCampo);
 

@@ -24,6 +24,7 @@ import {
   paraIso,
   uuidv7,
   vencida,
+  VALOR_ESTIMADO,
   type Ajuste,
   type Orcamento,
   type Recorrente,
@@ -62,8 +63,8 @@ export const LANCAMENTOS = definir(
 export const ORCAMENTOS = definir("budgets", `id, category_id, monthly_limit_cents, ${TS}`);
 export const RECORRENTES = definir(
   "recurring_transactions",
-  `id, description, amount_cents, kind, account_id, category_id, frequency, day_of_month, day_of_week, month, start_day, end_day, active, as_task, ${TS}`,
-  ["active", "as_task"]
+  `id, description, amount_cents, kind, account_id, category_id, frequency, day_of_month, day_of_week, month, start_day, end_day, active, as_task, variable, ${TS}`,
+  ["active", "as_task", "variable"]
 );
 export const AJUSTES = definir("balance_adjustments", `id, account_id, day, amount_cents, note, ${TS}`);
 
@@ -71,7 +72,7 @@ export const ITENS_COMPRA = definir("shopping_items", `id, title, quantity, chec
 
 export const DETALHES = definir(
   "task_details",
-  `id, minutes, kind, place, next_step, steps, occurrence, step, wait_until, postponed, postponed_on, hidden_until, sessions, ${TS}`,
+  `id, minutes, kind, place, next_step, steps, occurrence, step, wait_until, postponed, postponed_on, hidden_until, sessions, bill_id, paid_cents, ${TS}`,
   [],
   ["steps"]
 );
@@ -145,6 +146,8 @@ interface Recurso {
   refs: Referencia[];
   ordem: string;
   extras?: Objeto;
+  ajustar?: (anterior: Objeto, corpo: Objeto) => Objeto;
+  depois?: (db: D1Database) => Promise<void>;
   lista?: (c: Context<Env>) => Promise<{ condicoes: string[]; vinculos: Valor[] } | Response>;
 }
 
@@ -183,12 +186,13 @@ function rotasDe(r: Recurso): Hono<Env> {
     const db = c.env.DB;
     const anterior = await buscar(db, r.t, id);
     if (anterior === null) return falha(c, 404, "nao_encontrado");
-    const objeto = { ...objetoFinanceiro(r.t, anterior), ...corpo, updated_at: carimbo(anterior.updated_at) };
+    const objeto = { ...objetoFinanceiro(r.t, anterior), ...corpo, ...r.ajustar?.(anterior, corpo), updated_at: carimbo(anterior.updated_at) };
     const valido = r.completo.safeParse(objeto);
     if (!valido.success) return falha(c, 400, "corpo_invalido", z.treeifyError(valido.error));
     const quebrada = await referenciaQuebrada(db, r.refs, corpo);
     if (quebrada !== null) return falha(c, 400, "referencia_invalida", { campo: quebrada });
     await gravar(db, r.t, objeto);
+    await r.depois?.(db);
     return c.json(objeto);
   });
 
@@ -199,6 +203,7 @@ function rotasDe(r: Recurso): Hono<Env> {
     if (anterior === null) return falha(c, 404, "nao_encontrado");
     const data = carimbo(anterior.updated_at);
     await c.env.DB.prepare(`UPDATE ${r.t.tabela} SET deleted_at = ?, updated_at = ? WHERE id = ?`).bind(data, data, id).run();
+    await r.depois?.(c.env.DB);
     return c.body(null, 204);
   });
 
@@ -231,6 +236,19 @@ async function filtroLancamentos(c: Context<Env>): Promise<{ condicoes: string[]
   return { condicoes, vinculos };
 }
 
+export async function acertarEstimativas(db: D1Database): Promise<void> {
+  const { results } = await db.prepare("SELECT id, amount_cents, updated_at FROM recurring_transactions WHERE deleted_at IS NULL AND variable = 1").all<{ id: string; amount_cents: number; updated_at: string }>();
+  for (const r of results) {
+    const ultimos = await db
+      .prepare("SELECT amount_cents FROM transactions WHERE deleted_at IS NULL AND recurring_id = ? AND notes != ? ORDER BY recurring_period DESC LIMIT 3")
+      .bind(r.id, VALOR_ESTIMADO)
+      .all<{ amount_cents: number }>();
+    if (ultimos.results.length === 0) continue;
+    const media = Math.round(ultimos.results.reduce((s, l) => s + l.amount_cents, 0) / ultimos.results.length);
+    if (media !== r.amount_cents) await db.prepare("UPDATE recurring_transactions SET amount_cents = ?, updated_at = ? WHERE id = ?").bind(media, carimbo(r.updated_at), r.id).run();
+  }
+}
+
 const conta: Referencia = { campo: "account_id", tabela: CONTAS };
 const categoria: Referencia = { campo: "category_id", tabela: CATEGORIAS };
 
@@ -244,6 +262,8 @@ export const rotasLancamentos = rotasDe({
   refs: [conta, categoria],
   ordem: "day DESC, created_at DESC, id DESC",
   extras: { source: "manual", recurring_id: null, recurring_period: null },
+  ajustar: (anterior, corpo) => (anterior.notes === VALOR_ESTIMADO && corpo.amount_cents !== undefined && corpo.notes === undefined ? { notes: "" } : {}),
+  depois: acertarEstimativas,
   lista: filtroLancamentos,
 });
 export const rotasRecorrentes = rotasDe({
@@ -294,7 +314,7 @@ export async function gerarRecorrentes(db: D1Database, hoje: string): Promise<nu
       kind: regra.kind,
       amount_cents: regra.amount_cents,
       description: regra.description,
-      notes: "",
+      notes: regra.variable ? VALOR_ESTIMADO : "",
       day: p.vencimento,
       source: "recurring",
       recurring_id: regra.id,

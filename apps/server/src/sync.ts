@@ -8,6 +8,7 @@ import {
   projetoDeLinha, registroDeLinha, registroMetaDeLinha, tarefaDeLinha, type LinhaGenerica,
 } from "./registros";
 import { acertarContas } from "./contas";
+import { acertarEstimativas } from "./financas";
 import { TABELAS_FINANCEIRAS, linhaFinanceira, objetoFinanceiro } from "./financas";
 
 export const SOBREPOSICAO_MS = 5_000;
@@ -130,5 +131,6 @@ rotasSync.post("/", async (c) => {
     criadas = resultados.slice(resultados.length - geradas.length).filter((r) => r.meta.changes > 0).length;
   }
   if (corpo.tasks.length > 0) await acertarContas(db, consulta.tz);
+  if (corpo.transactions.length > 0) await acertarEstimativas(db);
   return c.json({ ...Object.fromEntries(TABELAS.map((t) => [t.chave, (corpo[t.chave] as unknown[]).length])), criadas } as Record<Chave | "criadas", number>);
 });

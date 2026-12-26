@@ -550,6 +550,62 @@ final class FluxoUITests: XCTestCase {
         XCTAssertEqual(item.label, "tênis, até R$ 250")
     }
 
+    func testVariaContaPerguntaQuantoVeio() throws {
+        func enviar(_ caminho: String, _ corpo: [String: Any]) throws -> [String: Any] {
+            var p = URLRequest(url: URL(string: "\(servidor)/v1/\(caminho)")!).comToken(token)
+            p.httpMethod = "POST"
+            p.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            p.httpBody = try JSONSerialization.data(withJSONObject: corpo)
+            let (dados, r) = try XCTUnwrap(sincrono(p))
+            XCTAssertEqual((r as? HTTPURLResponse)?.statusCode, 201)
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+        }
+        func id() -> String { "01a283df-9e00-7000-8000-" + String(UUID().uuidString.suffix(12)).lowercased() }
+        let hoje = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        let dia = String(format: "%04d-%02d-%02d", hoje.year!, hoje.month!, hoje.day!)
+        let conta = id(), energia = id()
+        _ = try enviar("financas/contas", ["id": conta, "name": "Conta da energia"])
+        _ = try enviar("financas/recorrentes", ["id": energia, "description": "energia", "amount_cents": 11200, "kind": "expense", "account_id": conta, "day_of_month": hoje.day!, "start_day": dia, "as_task": true, "variable": true])
+        _ = sincrono(URLRequest(url: URL(string: "\(servidor)/v1/financas/resumo")!).comToken(token))
+
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "dinheiro"])
+        selecionar(app.buttons["secao-contas fixas"])
+        let fixa = app.buttons["recorrente-energia"]
+        XCTAssertTrue(fixa.waitForExistence(timeout: 15))
+        XCTAssertTrue(fixa.label.contains("varia") && fixa.label.contains("~"))
+        trazer(app, fixa)
+        abrirCom(fixa, app.buttons["fixa-valor"])
+        for _ in 0..<4 where !app.buttons["valor-varia"].isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.buttons["valor-varia"].isSelected)
+        foto("60-varia-form")
+        fecharFolha(app)
+
+        app.buttons["aba-tarefas"].tap()
+        let concluir = app.buttons["Concluir Pagar energia"]
+        XCTAssertTrue(concluir.waitForExistence(timeout: 20))
+        trazer(app, concluir)
+        abrirCom(concluir, app.staticTexts["valor-digitado"])
+        XCTAssertEqual(app.staticTexts["valor-digitado"].label, "112,00")
+        foto("61-quanto-veio")
+        fecharFolha(app)
+        XCTAssertTrue(concluir.exists)
+        abrirCom(concluir, app.staticTexts["valor-digitado"])
+        digitar(app, "11291")
+        XCTAssertEqual(app.staticTexts["valor-digitado"].label, "112,91")
+        app.buttons["valor-gravar"].tap()
+        esperar(concluir, "exists == false", 5)
+
+        var pago: [String: Any]?
+        for _ in 0..<15 where pago == nil {
+            Thread.sleep(forTimeInterval: 1)
+            let (dados, _) = try XCTUnwrap(sincrono(URLRequest(url: URL(string: "\(servidor)/v1/sync")!).comToken(token)))
+            let corpo = try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+            pago = (corpo["transactions"] as? [[String: Any]])?.first { $0["recurring_id"] as? String == energia }
+        }
+        XCTAssertEqual(pago?["amount_cents"] as? Int, 11291)
+        XCTAssertEqual(pago?["notes"] as? String, "")
+    }
+
     func testZGaleriaDinheiro() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["ANOTA_FOTOS"] == nil, "defina ANOTA_FOTOS para gravar as telas")
         let app = abrir(["-anota-url", "http://127.0.0.1:9", "-anota-token", token, "-anota-aba", "dinheiro"])

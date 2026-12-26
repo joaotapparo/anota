@@ -1,4 +1,4 @@
-import { fimDoMes, periodoRecorrente, somarDias, vencimentosEntre, type Ajuste, type Categoria, type Conta, type Lancamento, type Orcamento, type ItemCompra, type Previsto, type Recorrente, type RegraRecorrente } from "@anota/shared";
+import { fimDoMes, periodoRecorrente, somarDias, VALOR_ESTIMADO, vencimentosEntre, type Ajuste, type Categoria, type Conta, type Lancamento, type Orcamento, type ItemCompra, type Previsto, type Recorrente, type RegraRecorrente } from "@anota/shared";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -149,6 +149,23 @@ export interface DiaFuturo {
 }
 
 const soma = (itens: readonly Previsto[]): number => itens.reduce((s, p) => s + valorAssinado(p.recorrente), 0);
+
+export const valorDaRegra = (r: Recorrente): string => `${r.variable ? "~" : ""}${comSinal(valorAssinado(r))}`;
+
+export interface ContaVariavel {
+  regra: Recorrente;
+  sugestao: number;
+  ultimo: Lancamento | null;
+}
+
+export function contaVariavel(detalhe: { bill_id: string | null; paid_cents: number | null }, recorrentes: readonly Recorrente[], lancamentos: readonly Lancamento[]): ContaVariavel | null {
+  const regra = recorrentes.find((r) => r.id === detalhe.bill_id && r.variable);
+  if (regra === undefined) return null;
+  const ultimo = lancamentos
+    .filter((l) => l.recurring_id === regra.id && l.notes !== VALOR_ESTIMADO)
+    .reduce<Lancamento | null>((m, l) => (m === null || (l.recurring_period ?? "") > (m.recurring_period ?? "") ? l : m), null);
+  return { regra, ultimo, sugestao: detalhe.paid_cents ?? ultimo?.amount_cents ?? regra.amount_cents };
+}
 
 export function futuro(saldo: number, recorrentes: readonly Recorrente[], lancamentos: readonly Lancamento[], hoje: string, dias = DIAS_DA_PREVISAO): DiaFuturo[] {
   const feitos = new Set(lancamentos.flatMap((l) => (l.recurring_id === null ? [] : [`${l.recurring_id}|${l.recurring_period ?? ""}`])));

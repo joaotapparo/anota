@@ -6,7 +6,7 @@ import Testing
 final class ServidorFalso: Transporte, @unchecked Sendable {
     private let trava = NSLock()
     var online = true
-    var schema = 6
+    var schema = versaoSchema
     var lancamentos: [String: Lancamento] = [:]
     var contas: [String: Conta] = [:]
     var orcamentos: [String: Orcamento] = [:]
@@ -71,7 +71,7 @@ final class ServidorFalso: Transporte, @unchecked Sendable {
                 for c in bruto["habit_checks"] as? [[String: Any]] ?? [] where c.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for r in bruto["registros"] as? [[String: Any]] ?? [] where r.count != 10 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 for m in bruto["registro_metas"] as? [[String: Any]] ?? [] where m.count != 6 { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
-                for (chave, campos) in [("accounts", 7), ("categories", 8), ("transactions", 17), ("budgets", 6), ("recurring_transactions", 17), ("balance_adjustments", 8), ("shopping_items", 8)] {
+                for (chave, campos) in [("accounts", 7), ("categories", 8), ("transactions", 17), ("budgets", 6), ("recurring_transactions", 18), ("balance_adjustments", 8), ("shopping_items", 8)] {
                     for item in bruto[chave] as? [[String: Any]] ?? [] where item.count != campos { return resposta(400, Data(#"{"erro":"corpo_invalido"}"#.utf8)) }
                 }
                 let tz = Int(consulta.first { $0.name == "tz" }?.value ?? "-180")!

@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-public let versaoSchema = 6
+public let versaoSchema = 7
 
 public final class Banco: Sendable {
     public let escritor: any DatabaseWriter
@@ -133,6 +133,13 @@ public final class Banco: Sendable {
                   id TEXT PRIMARY KEY NOT NULL, day TEXT NOT NULL, task_ids TEXT NOT NULL DEFAULT '[]', accepted_at TEXT, closed_at TEXT,
                   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
                 );
+                """)
+        }
+        m.registerMigration("v7") { db in
+            try db.execute(sql: """
+                ALTER TABLE recurring_transactions ADD COLUMN variable INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE task_details ADD COLUMN bill_id TEXT;
+                ALTER TABLE task_details ADD COLUMN paid_cents INTEGER;
                 """)
         }
         return m

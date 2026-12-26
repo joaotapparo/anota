@@ -123,7 +123,7 @@ private struct Extrato: View {
                     HStack(spacing: 10) {
                         Text(r.description).font(Fonte.sans(15)).foregroundStyle(Cor.tinta).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         Mono("\(p.vencimento < hoje ? "atrasada" : rotuloDoDia(p.vencimento, hoje: hoje)) · \(r.asTask ? "tarefa" : "sozinha")", 11, cor: p.vencimento < hoje ? Cor.sinalTexto : Cor.apoio).lineLimit(1)
-                        Text(reais(r.kind == .entrada ? r.amountCents : -r.amountCents, sinal: true)).font(Fonte.mono(13, .medium)).foregroundStyle(r.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
+                        Text(valorDaRegra(r)).font(Fonte.mono(13, .medium)).foregroundStyle(r.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
                     }
                     .frame(minHeight: 48).contentShape(Rectangle()).overlay(alignment: .bottom) { Rectangle().fill(Cor.linha).frame(height: 1) }
                 }
@@ -262,7 +262,7 @@ private struct PrevisaoVista: View {
             HStack(spacing: 10) {
                 Mono(i.vencimento < hoje ? "atrasada" : dataCurta(d.dia), 11, cor: i.vencimento < hoje ? Cor.sinalTexto : Cor.apoio).lineLimit(1).frame(width: 58, alignment: .leading)
                 Text(i.recorrente.description).font(Fonte.sans(13)).foregroundStyle(Cor.tinta).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Text(reais(i.recorrente.kind == .entrada ? i.recorrente.amountCents : -i.recorrente.amountCents, sinal: true)).font(Fonte.mono(13, .medium)).foregroundStyle(i.recorrente.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
+                Text(valorDaRegra(i.recorrente)).font(Fonte.mono(13, .medium)).foregroundStyle(i.recorrente.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
                 Mono("fica \(inteirosComSinal(d.saldoCents))", 11, cor: d.saldoCents < 0 ? Cor.sinalTexto : Cor.apoio).lineLimit(1).frame(width: 88, alignment: .trailing)
             }
             .frame(minHeight: 44).overlay(alignment: .bottom) { Rectangle().fill(Cor.linha).frame(height: 1) }
@@ -348,9 +348,10 @@ private struct Fixas: View {
                         HStack(spacing: 6) {
                             Text(r.description).font(Fonte.sans(13)).foregroundStyle(r.active ? Cor.tinta : Cor.apoio).strikethrough(!r.active).lineLimit(1)
                             if r.asTask { Mono("tarefa", 11) }
+                            if r.variable { Mono("varia", 11) }
                             if r.frequency == "yearly" { Mono("por ano", 11) }
                             Spacer(minLength: 4)
-                            Text(reais(r.kind == .entrada ? r.amountCents : -r.amountCents, sinal: true)).font(Fonte.mono(13, .medium)).foregroundStyle(r.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
+                            Text(valorDaRegra(r)).font(Fonte.mono(13, .medium)).foregroundStyle(r.kind == .entrada ? Cor.azulTexto : Cor.tinta).fixedSize()
                         }
                         .frame(minHeight: 48).contentShape(Rectangle())
                     }

@@ -90,6 +90,44 @@ test("a conta que vira tarefa aparece no hoje, e concluir lança o gasto", async
   await expect(page.locator(".lanc", { hasText: "conta de teste" })).toHaveCount(1);
 });
 
+test("a conta que varia pergunta quanto veio, e a estimativa acompanha", async ({ page }) => {
+  const antes = await saldo(page);
+  await secao(page, "fixas").click();
+  await page.getByRole("button", { name: "Nova conta fixa" }).click();
+  const caixa = page.getByRole("dialog", { name: "nova conta fixa" });
+  await caixa.getByLabel("Valor do lançamento").pressSequentially("10000");
+  await caixa.getByLabel("Descrição do lançamento").fill("energia de teste");
+  await caixa.getByRole("button", { name: "vira tarefa no hoje" }).click();
+  await caixa.getByRole("button", { name: "valor varia" }).click();
+  await foto(page, "varia-form");
+  await caixa.getByRole("button", { name: "Salvar" }).click();
+  await expect(caixa).toHaveCount(0);
+  const linha = page.locator(".rec13", { hasText: "energia de teste" });
+  await expect(linha).toContainText("tarefa · varia");
+  await expect(linha).toContainText("~−R$ 100,00");
+
+  await page.keyboard.press("2");
+  const tarefa = page.locator(".tarefa", { hasText: "Pagar energia de teste" });
+  await tarefa.locator(".check").click();
+  const pergunta = page.getByRole("dialog", { name: "quanto veio?" });
+  await expect(pergunta).toContainText("estimativa R$ 100,00");
+  await foto(page, "varia-pergunta");
+  await page.keyboard.press("Escape");
+  await expect(pergunta).toHaveCount(0);
+  await expect(tarefa).toHaveCount(1);
+  await tarefa.locator(".check").click();
+  await expect(pergunta.getByLabel("Valor da conta")).toHaveValue("100,00");
+  await pergunta.getByLabel("Valor da conta").fill("112,91");
+  await pergunta.getByRole("button", { name: "Concluir" }).click();
+  await expect(aviso(page)).toContainText("concluída");
+
+  await page.keyboard.press("4");
+  await secao(page, "extrato").click();
+  await expect.poll(() => saldo(page)).toBe(antes - 11291);
+  await secao(page, "fixas").click();
+  await expect(linha).toContainText("~−R$ 112,91");
+});
+
 test("a lista de compras anota vários, fecha lançando o total e o desfazer volta tudo", async ({ page }) => {
   const antes = await saldo(page);
   await page.keyboard.press("2");

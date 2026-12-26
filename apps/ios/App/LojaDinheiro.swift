@@ -9,6 +9,7 @@ struct RascunhoLancamento {
     var descricao = ""
     var devedor: String?
     var comoTarefa = false
+    var varia = false
 }
 
 extension Loja {
@@ -103,9 +104,9 @@ extension Loja {
         let descricao = descricaoFinal(r)
         agir { [self] in
             if let original {
-                try await repo.editarRecorrente(original.id, descricao: descricao, centavos: r.centavos, tipo: r.tipo, conta: r.conta, categoria: r.categoria, regra: regra, comoTarefa: r.comoTarefa)
+                try await repo.editarRecorrente(original.id, descricao: descricao, centavos: r.centavos, tipo: r.tipo, conta: r.conta, categoria: r.categoria, regra: regra, comoTarefa: r.comoTarefa, varia: r.varia)
             } else {
-                try await repo.criarRecorrente(descricao: descricao, centavos: r.centavos, tipo: r.tipo, conta: r.conta, categoria: r.categoria, regra: regra, comoTarefa: r.comoTarefa)
+                try await repo.criarRecorrente(descricao: descricao, centavos: r.centavos, tipo: r.tipo, conta: r.conta, categoria: r.categoria, regra: regra, comoTarefa: r.comoTarefa, varia: r.varia)
             }
             avisar("↻", "\(descricao) · \(regra.texto)\(r.comoTarefa ? " · tarefa" : "")")
         }

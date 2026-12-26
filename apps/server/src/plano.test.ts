@@ -6,7 +6,7 @@ import { limparBanco } from "./testes/banco";
 
 const chamar = (caminho: string, method = "GET", corpo?: unknown) =>
   app.request(caminho, { method, headers: { Authorization: "Bearer token-de-teste", "content-type": "application/json" }, ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }) }, env);
-const CAMPOS = { minutes: 45, kind: "session", place: "any", next_step: "ler o escopo", steps: [{ title: "ligar a máquina", minutes: 5, wait: false }, { title: "batendo", minutes: 50, wait: true }], occurrence: null, step: 0, wait_until: null, postponed: 3, postponed_on: "2026-12-24", hidden_until: null, sessions: 0 };
+const CAMPOS = { minutes: 45, kind: "session", place: "any", next_step: "ler o escopo", steps: [{ title: "ligar a máquina", minutes: 5, wait: false }, { title: "batendo", minutes: 50, wait: true }], occurrence: null, step: 0, wait_until: null, postponed: 3, postponed_on: "2026-12-24", hidden_until: null, sessions: 0, bill_id: null, paid_cents: null };
 
 beforeEach(limparBanco);
 

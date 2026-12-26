@@ -96,6 +96,13 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - A notificação de meta não mostra faixa com o app aberto, porque cobria o desfazer.
 - O ícone é a estrela de `DesenhoEstrela` com traço mais grosso.
 
+## Conta de valor que varia (26/12/2026)
+- Uma conta fixa pode ter `variable`: o valor dela é uma estimativa. Pede a migração `0007_valor_varia.sql` e o **schema 7** no servidor, no web e no iPhone.
+- O servidor liga a tarefa à conta por `task_details.bill_id` (`ligarVariaveis` em `contas.ts`). Concluir abre "quanto veio?", e o valor vai em `task_details.paid_cents`, que viaja junto com a conclusão, também sem rede.
+- `acertarEstimativas` (`financas.ts`) regrava `amount_cents` da conta com a média dos três últimos períodos pagos. Por isso previsão, metas e avisos não têm regra própria.
+- Concluir sem valor (widget, "usar a estimativa") ou deixar a conta entrar sozinha lança a estimativa com a nota `VALOR_ESTIMADO`. Esse lançamento fica fora da média até alguém corrigir o valor, o que apaga a nota.
+- Listas mostram `~` antes do valor, e o aviso da véspera diz "cerca de".
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
 - Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.

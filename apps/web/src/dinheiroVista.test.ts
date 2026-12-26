@@ -1,6 +1,6 @@
 import { vencida, type Ajuste, type Categoria, type ItemCompra, type Lancamento, type Orcamento, type Recorrente, type RegraRecorrente } from "@anota/shared";
 import { describe, expect, it } from "vitest";
-import { aReceber, centavosDigitados, costuma, custoMensal, diaNoMes, haQuantosDias, diasDoMes, extrato, futuro, gastosPorMes, inicioDaRegra, livreAte, metasPerto, mudarMes, quemDeve, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta, vencemAmanha } from "./dinheiroVista";
+import { aReceber, centavosDigitados, contaVariavel, costuma, custoMensal, diaNoMes, haQuantosDias, diasDoMes, extrato, futuro, gastosPorMes, inicioDaRegra, livreAte, metasPerto, mudarMes, quemDeve, resumoDoMes, rotuloDaRegra, rotuloDoDia, saldoDaConta, vencemAmanha } from "./dinheiroVista";
 
 const TS = { created_at: "2026-12-01T12:00:00.000Z", updated_at: "2026-12-01T12:00:00.000Z", deleted_at: null };
 const HOJE = "2026-12-24";
@@ -109,7 +109,7 @@ describe("início da recorrente nova", () => {
 });
 
 describe("reembolsos e avisos", () => {
-  const regra = (id: string, dia: number, campos: Partial<Recorrente> = {}): Recorrente => ({ id, description: id, amount_cents: 1000, kind: "expense", account_id: "conta", category_id: null, ...mensal(dia), start_day: "2026-01-01", end_day: null, active: true, as_task: false, ...TS, ...campos });
+  const regra = (id: string, dia: number, campos: Partial<Recorrente> = {}): Recorrente => ({ id, description: id, amount_cents: 1000, kind: "expense", account_id: "conta", category_id: null, ...mensal(dia), start_day: "2026-01-01", end_day: null, active: true, as_task: false, variable: false, ...TS, ...campos });
 
   it("lista o que falta receber e quem costuma dever, do mais recente ao mais antigo", () => {
     const ls = [lanc({ reimbursable_by: "Ana", day: "2026-12-01" }), lanc({ reimbursable_by: "Beto", day: "2026-12-05", reimbursed_on: HOJE }), lanc({ reimbursable_by: "Ana", day: "2026-12-10" }), lanc({})];
@@ -138,6 +138,7 @@ describe("previsão de 36 dias", () => {
     end_day: null,
     active: true,
     as_task: false,
+    variable: false,
     ...TS,
     ...extra,
   });
@@ -195,5 +196,28 @@ describe("contas fixas e compras", () => {
 
   it("conta os dias em palavras", () => {
     expect(["2026-12-25", "2026-12-24", "2026-12-15"].map((d) => haQuantosDias(d, "2026-12-25"))).toEqual(["hoje", "ontem", "há 10 dias"]);
+  });
+});
+
+describe("conta que varia", () => {
+  const luz: Recorrente = { id: "luz", description: "luz", amount_cents: 11200, kind: "expense", account_id: "conta", category_id: null, frequency: "monthly", day_of_month: 15, day_of_week: null, month: null, start_day: "2026-01-01", end_day: null, active: true, as_task: true, variable: true, ...TS };
+  const pagos = [
+    lanc({ recurring_id: "luz", recurring_period: "2026-11", amount_cents: 11384 }),
+    lanc({ recurring_id: "luz", recurring_period: "2026-10", amount_cents: 10939 }),
+    lanc({ recurring_id: "luz", recurring_period: "2026-12", amount_cents: 11200, notes: "valor estimado" }),
+  ];
+
+  it("sugere o último valor pago e ignora o que foi só estimado", () => {
+    expect(contaVariavel({ bill_id: "luz", paid_cents: null }, [luz], pagos)).toMatchObject({ sugestao: 11384 });
+  });
+
+  it("sem histórico sugere a estimativa, e o valor já digitado tem preferência", () => {
+    expect(contaVariavel({ bill_id: "luz", paid_cents: null }, [luz], [])).toMatchObject({ sugestao: 11200, ultimo: null });
+    expect(contaVariavel({ bill_id: "luz", paid_cents: 9900 }, [luz], pagos)).toMatchObject({ sugestao: 9900 });
+  });
+
+  it("tarefa comum e conta de valor fixo não perguntam nada", () => {
+    expect(contaVariavel({ bill_id: null, paid_cents: null }, [luz], pagos)).toBeNull();
+    expect(contaVariavel({ bill_id: "luz", paid_cents: null }, [{ ...luz, variable: false }], pagos)).toBeNull();
   });
 });

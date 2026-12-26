@@ -65,8 +65,9 @@ public extension Lembretes {
             let quando = Int64(n - 1) * msDia - Int64(offset) * 60_000 + Int64(horaDaConta) * 3_600_000
             guard quando > agora else { return nil }
             let total = contas.reduce(0) { $0 + $1.recorrente.amountCents }
+            let valor = "\(contas.contains(where: \.recorrente.variable) ? "cerca de " : "")R$ \(reais(total))"
             let nomes = contas.map(\.recorrente.description).sorted().joined(separator: " · ")
-            return Lembrete(id: String(format: "conta-%04d-%02d-%02d", p.ano, p.mes, p.dia), quando: quando, titulo: contas.count == 1 ? "vence amanhã · \(nomes)" : "\(contas.count) contas vencem amanhã", corpo: contas.count == 1 ? "R$ \(reais(total))" : "\(nomes) · R$ \(reais(total))")
+            return Lembrete(id: String(format: "conta-%04d-%02d-%02d", p.ano, p.mes, p.dia), quando: quando, titulo: contas.count == 1 ? "vence amanhã · \(nomes)" : "\(contas.count) contas vencem amanhã", corpo: contas.count == 1 ? valor : "\(nomes) · \(valor)")
         }
         .sorted { $0.quando < $1.quando }
     }

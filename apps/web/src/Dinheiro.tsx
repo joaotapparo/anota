@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { combina, compararMeses, fimDoMes, somarDias, uuidv7, type Lancamento, type Orcamento, type Recorrente } from "@anota/shared";
+import { combina, compararMeses, fimDoMes, somarDias, uuidv7, VALOR_ESTIMADO, type Lancamento, type Orcamento, type Recorrente } from "@anota/shared";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { api, type Estado, type LancamentoNovo, type LancamentoPatch, type RecorrenteNova } from "./api";
 import { faiscas } from "./camadas";
@@ -35,6 +35,7 @@ import {
   saldoDaConta,
   valorAssinado,
   type GastoDaCategoria,
+  valorDaRegra,
 } from "./dinheiroVista";
 import { aplicarLinha, refrescar } from "./estado";
 import { canos } from "./instrumentos/canos";
@@ -280,7 +281,7 @@ export function Dinheiro({ pronta, token, client, estado, hoje, offset, secao, a
       guardarRecorrente(apagada(r));
       avisar("×", `recorrente excluída · ${r.description}`, () => {
         void executar(async () => {
-          const campos = { description: r.description, amount_cents: r.amount_cents, kind: r.kind, account_id: r.account_id, category_id: r.category_id, frequency: r.frequency, day_of_month: r.day_of_month, day_of_week: r.day_of_week, month: r.month, as_task: r.as_task };
+          const campos = { description: r.description, amount_cents: r.amount_cents, kind: r.kind, account_id: r.account_id, category_id: r.category_id, frequency: r.frequency, day_of_month: r.day_of_month, day_of_week: r.day_of_week, month: r.month, as_task: r.as_task, variable: r.variable };
           guardarRecorrente(await api.criarRecorrente(token, { ...campos, id: uuidv7(), start_day: inicioDaRegra(r, somarDias(hoje, 1)), end_day: r.end_day, active: r.active }));
         });
       });
@@ -729,7 +730,7 @@ function Extrato(p: ExtratoProps) {
                 <small>{i.vencimento < hoje ? "atrasada" : rotuloDoDia(dia, hoje)}</small>
               </b>
               <span className="mono">{i.recorrente.as_task ? "vira tarefa" : "entra sozinha"}</span>
-              <span className={`lanc-valor${i.recorrente.kind === "income" ? " mais" : ""}`}>{comSinal(valorAssinado(i.recorrente))}</span>
+              <span className={`lanc-valor${i.recorrente.kind === "income" ? " mais" : ""}`}>{valorDaRegra(i.recorrente)}</span>
             </div>
           ))}
           {grupos.length === 0 && <p className="mono filtro13 dica13">{limpo ? `nada lançado em ${nomeDoMes(mes)}` : "nada com esse filtro"}</p>}
@@ -746,7 +747,7 @@ function Extrato(p: ExtratoProps) {
                     <button type="button" className="lin29">
                       <b>{l.description}</b>
                       {l.reimbursable_by !== null && <small className={l.reimbursed_on === null ? "deve" : ""}>{l.reimbursed_on === null ? `${l.reimbursable_by} deve` : `${l.reimbursable_by} devolveu`}</small>}
-                      {l.recurring_id !== null && <small>↻</small>}
+                      {l.recurring_id !== null && <small>{l.notes === VALOR_ESTIMADO ? "↻ estimado" : "↻"}</small>}
                     </button>
                     {l.kind === "income" ? (
                       <span className="mono cat">entrada</span>
@@ -985,7 +986,7 @@ function Previsao({ estado, hoje, total }: ComumProps) {
               <span className="mono">{rotuloDoDia(visto.dia, hoje)}</span>
               <b>{reais(visto.saldo)}</b>
               {visto.itens.map((i) => (
-                <span key={`${i.recorrente.id}|${i.periodo}`}>{`${i.recorrente.description} ${comSinal(valorAssinado(i.recorrente))}`}</span>
+                <span key={`${i.recorrente.id}|${i.periodo}`}>{`${i.recorrente.description} ${valorDaRegra(i.recorrente)}`}</span>
               ))}
             </>
           )}
@@ -1002,7 +1003,7 @@ function Previsao({ estado, hoje, total }: ComumProps) {
                 <div>
                   <b>{d.dia.slice(8)}</b>
                   <span className="nome">{i.recorrente.description}</span>
-                  <span className="val">{comSinal(valorAssinado(i.recorrente))}</span>
+                  <span className="val">{valorDaRegra(i.recorrente)}</span>
                   <span className="mono freq">{`fica ${reais(corre)}`}</span>
                 </div>
               </article>
@@ -1159,10 +1160,10 @@ function Fixas({ recorrentes, hoje, aoAlternar, aoEditar }: { recorrentes: Recor
               <b className="rec13-dia">{diaDaRegra(r)}</b>
               <button type="button" className="rec18-n rec13-abrir" title={r.active ? rotuloDaRegra(r) : "pausada"} onClick={() => aoEditar(r)}>
                 <b>{r.description}</b>
-                {r.as_task && <span className="mono">tarefa</span>}
+                {(r.as_task || r.variable) && <span className="mono">{[r.as_task ? "tarefa" : "", r.variable ? "varia" : ""].filter(Boolean).join(" · ")}</span>}
               </button>
               <Segs f={r.amount_cents / maior} n={16} cor={r.kind === "income" ? "entra" : ""} />
-              <span className={`lanc-valor${r.kind === "income" ? " mais" : ""}`}>{comSinal(valorAssinado(r))}</span>
+              <span className={`lanc-valor${r.kind === "income" ? " mais" : ""}`}>{valorDaRegra(r)}</span>
               <button type="button" role="switch" aria-checked={r.active} aria-label={`${r.description} ativa`} className={`rec13-chave${r.active ? " on" : ""}`} onClick={() => aoAlternar(r)}>
                 <i />
               </button>

@@ -111,6 +111,16 @@ struct AvisosTests {
         #expect(l[0].titulo == "2 contas vencem amanhã" && l[0].corpo == "x · x · R$ 15,00")
     }
 
+    @Test("conta que varia avisa um valor aproximado")
+    func aproximada() {
+        var d = DadosDinheiro(), luz = regra("a", dia: 28, centavos: 11200)
+        luz.variable = true
+        d.recorrentes = [luz]
+        #expect(Lembretes.planejarContas(d, agora: agora, offset: -180, dias: 10).map(\.corpo) == ["cerca de R$ 112,00"])
+        d.recorrentes.append(regra("b", dia: 28, centavos: 500))
+        #expect(Lembretes.planejarContas(d, agora: agora, offset: -180, dias: 10).map(\.corpo) == ["x · x · cerca de R$ 117,00"])
+    }
+
     @Test("a conta de amanhã não é avisada depois das 19h")
     func tarde() {
         var d = DadosDinheiro()
