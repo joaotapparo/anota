@@ -134,6 +134,7 @@ Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a p
 - Reinstalar no iPhone: `apps/ios/instalar-iphone.sh`. Guarda os perfis do Anota que vencem em menos de 3 dias, compila (o Xcode pede perfis novos de 7 dias, sem esperar o vencimento), instala por Wi-Fi e mostra a nova validade.
 - Deploy manual: `pnpm --filter @anota/web build`, depois em `apps/server`: `wrangler d1 migrations apply anota --remote` (se houver migração nova) e `wrangler deploy`. Peça confirmação ao usuário antes de cada deploy. Com migração nova o deploy é sempre manual, porque o automático não a aplica.
 - `node design/verificar.mjs [nomes...]` roda a regressão dos mockups; precisa do Google Chrome.
+- `node design/fotografar.mjs` e `node design/gravar-gifs.mjs` refazem as fotos e os GIFs do README (Chrome e ffmpeg). Rodada nova: acrescente a foto, a linha em `design/index.html` e a seção "Como o design chegou aqui" do README.
 
 ## Convenções de código
 - Identificadores em português. Campos JSON e colunas do banco em inglês (snake_case), com os mesmos nomes.

@@ -1,66 +1,172 @@
 # Anota
 
-Sistema pessoal de tarefas, hábitos e água: web fino, app iOS offline-first e API no Cloudflare Workers com D1 (SQLite). O plano completo está em [`PLAN.md`](PLAN.md).
+Um sistema pessoal para o dia inteiro: tarefas, hábitos, água e dinheiro. Tem um web, um app de iPhone que funciona sem rede e uma API no Cloudflare Workers com D1 (SQLite).
 
-O web segue a direção Sprawl ([`design/r11`](design/r11)): Início em grade, Tarefas com a ficha de foco, Corpo com água e hábitos, e Dinheiro com saldo por conta, metas e recorrentes. As teclas `1` a `4` trocam de tela.
+![Início no web: concluir a próxima tarefa](design/gifs/web-inicio.gif)
 
-## Web
+**Experimente os mockups no navegador:** [web](https://joaotapparo.github.io/anota/r29/web/) · [iPhone](https://joaotapparo.github.io/anota/r30/ios/) · [todas as rodadas](https://joaotapparo.github.io/anota/)
 
-A abertura de TV fora do ar e o Início em grade, com a próxima tarefa em destaque:
+As imagens deste README são dos mockups aprovados, com dados fictícios. O web e o app foram construídos a partir deles.
 
-![Abertura e Início](design/gifs/web-abertura-inicio.gif)
+- [O que ele faz](#o-que-ele-faz)
+- [Como o design chegou aqui](#como-o-design-chegou-aqui)
+- [Como foi construído](#como-foi-construído)
+- [Arquitetura](#arquitetura)
+- [Desenvolvimento](#desenvolvimento)
 
-| Tarefas: selecionar, abrir a ficha e concluir | Captura com o parser ao vivo |
+## O que ele faz
+
+### Web
+
+| Tarefas: cada área é uma engrenagem | Corpo: a água enche a garrafa |
 |---|---|
-| ![Tarefas](design/gifs/web-tarefas.gif) | ![Captura](design/gifs/web-captura.gif) |
+| ![Tarefas](design/gifs/web-tarefas.gif) | ![Corpo](design/gifs/web-corpo.gif) |
 
-| Corpo: água na cápsula de vidro e hábitos | Dinheiro: lançar uma despesa |
+| Dinheiro: cortar um gasto afina a torre | Previsão: o saldo dos próximos dias |
 |---|---|
-| ![Corpo](design/gifs/web-corpo.gif) | ![Dinheiro](design/gifs/web-dinheiro.gif) |
+| ![Para onde vai](design/gifs/web-dinheiro.gif) | ![Previsão](design/fotos/r29-previsao.jpg) |
 
-Nos GIFs, a tecla `n` abre a captura e a tecla `l` abre o lançamento.
+As teclas `1` a `4` trocam de tela, `n` anota e `/` busca.
 
-## Design do iOS
+### iPhone
 
-**Versão interativa:** [joaotapparo.github.io/anota/r11/ios](https://joaotapparo.github.io/anota/r11/ios/). Ela funciona no navegador do computador ou do celular: toque em tudo, arraste a folha de lançamentos do Dinheiro e abra a captura com o botão laranja. O código está em [`design/r11/ios`](design/r11/ios), e as outras versões estão em [joaotapparo.github.io/anota](https://joaotapparo.github.io/anota/).
+| Anotar | Beber água | E agora? |
+|---|---|---|
+| ![Anotar](design/gifs/ios-anotar.gif) | ![Corpo](design/gifs/ios-corpo.gif) | ![E agora](design/gifs/ios-tarefas.gif) |
 
-| Hoje: concluir uma tarefa e capturar | Água: beber um copo · Dinheiro: lançar e arrastar a folha |
-|---|---|
-| ![Hoje](design/gifs/ios-hoje.gif) | ![Água e Dinheiro](design/gifs/ios-agua-dinheiro.gif) |
-
-A direção anterior do iPhone, a Console com widgets, Siri e modo offline, continua em [`design/ios`](design/ios).
-
-## Design
-
-Todas as versões de design continuam guardadas em [`design/`](design) como referência. Nenhuma é apagada quando uma nova substitui a outra. Para ver uma versão renderizada, baixe a pasta e abra o `index.html` com duplo clique (as fontes vêm da internet).
-
-| Pasta | Nome | O que é | Situação |
+| Início | Tarefas | Corpo | Dinheiro |
 |---|---|---|---|
-| [`design/r11`](design/r11) | Sprawl | A direção nova: papel contra preto, mono técnica, fonte de pontos e abertura de TV fora do ar. Quatro telas web (Início em grade, Tarefas, Corpo e Dinheiro), três telas de iPhone e a marca. Tudo o que flutua usa um material só, o console; o vidro líquido fica só na cápsula de água. A versão anterior do Início está em [`design/r11/web-split`](design/r11/web-split). | **Aprovado, no web** |
-| [`design/r11/marca.html`](design/r11/marca.html) | Marca | A estrela de quatro pontas, desenhada em 3D a cada quadro: balança, segue o mouse, gira no clique e brilha quando pega a luz. Tem ícones, favicon, assinaturas e uma versão em pontos para a abertura. | **Em revisão** |
-| [`design/r10`](design/r10) | Nove estilos de Início | Nove direções (A a I) para a tela Início, que deram origem à r11. | Referência |
-| [`design/lo`](design/lo) | Layouts | Dois estudos de layout: painel de controle (A) e estações (C). | Referência |
-| [`design/ios`](design/ios) | iOS e widgets | A direção Console no iPhone: Hoje, captura, triagem, foco, áreas, ajustes com modo offline, widgets da tela de início e da bloqueada e Siri. Um estado só para todas as telas. | Referência |
-| [`design/r5`](design/r5) | Console com palco de foco | O Console com um bloco de foco em tipo grande e o relógio de dígitos que rolam. Tem seis paletas. | Referência; substituída pela r11 |
-| [`design/r2`](design/r2) | Console | Terminal de operações: abas, linha de comando, trilho do dia e console de log. | Referência |
-| [`design/r3`](design/r3) | Palco | Tela dividida: relógio gigante e tarefa em foco à esquerda, lista à direita. | Referência |
-| [`design/r4`](design/r4) | Painel | Quadro de partidas em que cada letra é uma palheta mecânica. | Experimentado e deixado de lado |
-| [`design/r1`](design/r1) | Papel, Tinta e Vidro | As três primeiras direções, com troca de tema no rodapé. | Referência |
+| ![Início](design/fotos/r30-inicio.jpg) | ![Tarefas](design/fotos/r30-tarefas.jpg) | ![Corpo](design/fotos/r30-corpo.jpg) | ![Dinheiro](design/fotos/r30-dinheiro.jpg) |
 
-Teclas nos mockups: `N` captura, `↑`/`↓` navegam, `Enter` conclui. No r5 as teclas `1` a `6` trocam a paleta. Na r11, `1` a `4` trocam de tela, e `?sem-abertura` no endereço pula a abertura.
+### Recursos
 
-O que os mockups compartilham (dados, vistas, parser pt-BR e captura) fica em [`design/comum/nucleo.js`](design/comum/nucleo.js).
+- **Captura em português:** "pagar o boleto amanhã 9h" vira tarefa com data e hora, e o app reconhece quando o texto é um gasto.
+- **Plano do dia:** no máximo três tarefas, escolhidas por regras fixas, sem IA. Quem adia a mesma tarefa em três dias precisa escolher uma saída: quebrar, marcar horário, virar decisão ou desistir.
+- **Hábitos e água:** frequência, sequência e meta diária.
+- **Dinheiro:** saldo por conta, metas por categoria, previsão, reembolsos e contas fixas que viram tarefa. Quando o valor varia todo mês, o app pergunta quanto veio e estima o próximo pela média dos três últimos.
+- **iPhone:** widgets, Siri, lembretes, cronômetro na tela bloqueada e uso completo sem rede.
+- **Alexa:** o código e os testes estão prontos; falta criar a skill ([`apps/alexa`](apps/alexa/README.md)).
 
-## Testes de regressão do design
+## Como o design chegou aqui
 
-```sh
-node design/verificar.mjs            # todos os mockups
-node design/verificar.mjs console    # só os cujo nome começa com "console"
-node design/verificar.mjs ios        # só o mockup do iOS
-node design/gravar-gifs.mjs          # regrava os GIFs do README (precisa do ffmpeg)
+Quase nada começou pelo código. Cada ideia virou um mockup em HTML que abre no navegador, foi usada, criticada e refeita até a aprovação. Foram 30 rodadas, e nenhuma foi apagada: todas estão em [`design/`](design).
+
+### 1. Procurar uma direção (r1 a r5, 17/12)
+
+Três temas para a mesma tela Hoje, depois três personalidades bem diferentes. O Console ganhou e herdou do Palco o relógio e a tarefa em destaque.
+
+| r1 · Papel, Tinta e Vidro | r2 · Console | r3 · Palco |
+|---|---|---|
+| ![r1](design/fotos/r1.jpg) | ![r2](design/fotos/r2.jpg) | ![r3](design/fotos/r3.jpg) |
+
+| r4 · Painel, deixado de lado | r5 · Console com palco de foco, escolhido | iPhone na mesma direção |
+|---|---|---|
+| ![r4](design/fotos/r4.jpg) | ![r5](design/fotos/r5.jpg) | ![iPhone Console](design/fotos/ios.jpg) |
+
+### 2. De lista de tarefas a sistema (r6 a r9, 18 e 19/12)
+
+Com o Console em uso, entraram a ficha de edição (r6), os hábitos (r7), a água e o dinheiro (r8) e uma tela Início (r9). O terminal começou a ficar apertado para tanto assunto.
+
+| r7 · hábitos | r9 · Início com todos os módulos |
+|---|---|
+| ![r7](design/fotos/r7.jpg) | ![r9](design/fotos/r9.jpg) |
+
+### 3. Recomeçar o visual (r10 a r15, 20 a 24/12)
+
+A r10 comparou nove estilos de Início. Dela nasceu a r11, Sprawl: papel contra preto, grade e a estrela como marca. A r12 completou o iPhone e trocou o laranja pelo cereja, a r13 trouxe o Dinheiro e a r15, o plano do dia. A rodada 14 foi feita direto no visual aprovado e não tem mockup.
+
+| r10 · nove estilos | r11 · Sprawl | r13 · Dinheiro |
+|---|---|---|
+| ![r10](design/fotos/r10.jpg) | ![r11](design/fotos/r11.jpg) | ![r13](design/fotos/r13.jpg) |
+
+| r11 · iPhone | r12 · as telas que faltavam | r15 · plano do dia |
+|---|---|---|
+| ![r11 iPhone](design/fotos/r11-ios.jpg) | ![r12 iPhone](design/fotos/r12-ios.jpg) | ![r15 iPhone](design/fotos/r15-ios.jpg) |
+
+### 4. Achar o padrão (r16 a r28, 25/12)
+
+As telas funcionavam, mas cada uma parecia de um sistema. A r17 tentou reorganizar tudo e foi recusada, porque jogava fora a identidade. A saída foi partir do que já agradava: a tela Corpo virou a regra (r18 a r20), e "Para onde vai", com a torre de moedas, virou a tela de referência.
+
+A r22 deu nome ao estilo, **retrô técnico**: volume aramado, desenho técnico e design suíço, como um manual de instrumento dos anos 70 que ganhou vida. Cada tela tem uma peça só dela, desenhada a partir do dado. As rodadas seguintes testaram a navegação (cinco barras só na r25), a abertura e as janelas.
+
+| r18 · a Corpo vira a regra | r20 · a torre de moedas |
+|---|---|
+| ![r18](design/fotos/r18.jpg) | ![r20](design/fotos/r20.jpg) |
+
+| r22 · nasce o retrô técnico | r25 · em busca da navegação |
+|---|---|
+| ![r22](design/fotos/r22.jpg) | ![r25](design/fotos/r25.jpg) |
+
+As lições viraram o [`DESIGN.md`](DESIGN.md), com medidas, cores, tipografia, movimento e o que não fazer. Ele é obrigatório em toda tela nova.
+
+### 5. O visual no ar (r29 e r30, 25/12)
+
+A r29 é o web de hoje e a r30 levou o mesmo estilo para o iPhone, com a estrela no centro da barra e no ícone do app.
+
+| r29 · Início | r29 · Tarefas |
+|---|---|
+| ![r29 Início](design/fotos/r29-inicio.jpg) | ![r29 Tarefas](design/fotos/r29-tarefas.jpg) |
+
+| r29 · Corpo | r29 · Para onde vai |
+|---|---|
+| ![r29 Corpo](design/fotos/r29-corpo.jpg) | ![r29 Dinheiro](design/fotos/r29-dinheiro.jpg) |
+
+Os GIFs da r11, o visual anterior, continuam em [`design/gifs/r11`](design/gifs/r11).
+
+## Como foi construído
+
+O projeto começou em 17/12/2026 e avança em ciclos curtos:
+
+1. **Plano.** O [`PLAN.md`](PLAN.md) guarda a arquitetura e o motivo de cada decisão.
+2. **Mockup.** HTML sem build, com dados fictícios. Só vira código depois de aprovado.
+3. **Construção.** Regra de negócio com teste primeiro; depois servidor, web e iPhone.
+4. **Uso real.** A etapa só termina depois de aprovada no uso de verdade, no navegador e no aparelho.
+5. **Regressão.** Todo bug ganha um teste que falha antes da correção, e o teste fica.
+
+| Data | Entrega |
+|---|---|
+| 17/12 | Plano, cinco rodadas de design, API com sync, web e o app de iPhone sem rede |
+| 18/12 | Produção, widgets, Siri, lembretes e ficha de foco |
+| 19 e 20/12 | Hábitos, água e o web na direção Sprawl |
+| 22/12 | iPhone na direção nova |
+| 24/12 | Dinheiro, reembolsos, compras, Alexa, backup e plano do dia |
+| 25/12 | Retrô técnico no web e no iPhone, e publicação automática |
+| 26/12 | Contas fixas de valor que varia |
+
+O código foi escrito com o [Claude Code](https://claude.com/claude-code), com direção, decisões e aprovação humanas em cada etapa. As instruções que o agente segue estão no [`CLAUDE.md`](CLAUDE.md).
+
+## Arquitetura
+
+```
+iPhone (SwiftUI + GRDB, sem rede) ─┐
+Web (React, servido pelo Worker) ──┼──► Worker (Hono) ──► D1 (SQLite)
+Alexa ─────────────────────────────┘
 ```
 
-Precisa do Google Chrome instalado. Não tem dependências.
+- **Sync:** o iPhone grava primeiro no banco local e põe a mudança em uma fila. Com rede, envia em lote e busca o que mudou desde a última vez. Em conflito, vale a edição mais recente.
+- **Mesmas regras nos dois lados:** o parser de datas, o plano do dia e a leitura de gastos existem em TypeScript e em Swift, conferidos pelas mesmas fixtures.
+- **Versão do schema:** servidor e aplicativos precisam ter a mesma. Se diferem, o sync para em vez de gravar dado errado.
+- **Segurança:** um usuário, um token, guardado como segredo no Worker e no Keychain do iPhone.
+- **Custo:** cabe no plano gratuito da Cloudflare.
+
+| Pasta | O que tem |
+|---|---|
+| [`apps/server`](apps/server) | API em Hono, migrações do D1, backup e Alexa |
+| [`apps/web`](apps/web) | React com Vite; as peças animadas ficam em `src/instrumentos` |
+| [`apps/ios`](apps/ios) | `AnotaKit` (lógica, banco e sync), app em SwiftUI e widgets |
+| [`packages/shared`](packages/shared) | Schemas Zod, parser em português, regras e fixtures |
+| [`design`](design) | Todos os mockups, fotos, GIFs e a regressão visual |
+
+### Testes
+
+| Camada | Como é testada |
+|---|---|
+| Regras e API | Vitest, com a API dentro do runtime do Workers e um D1 real |
+| Web | Playwright, da captura ao lançamento |
+| iPhone | Swift Testing no `AnotaKit` e testes de interface no simulador, incluindo o caminho sem rede |
+| Mockups | Chrome headless, sem dependências |
+
+A cada push, o GitHub Actions roda lint, tipos, testes do servidor e do web e a regressão dos mockups. Os testes do iPhone rodam no Mac. Com tudo verde na `main`, o Worker é publicado; se houver migração de banco nova, a publicação é manual.
 
 ## Desenvolvimento
 
@@ -70,7 +176,8 @@ Precisa de Node 22 ou mais novo e do pnpm.
 pnpm install
 pnpm lint        # estilo, em todos os pacotes
 pnpm typecheck   # tipos, em todos os pacotes
-pnpm test        # testes da API e do código compartilhado
+pnpm test        # testes da API, do web e do código compartilhado
+pnpm test:e2e    # Playwright, com servidor e banco próprios
 pnpm dev         # sobe a API local com wrangler dev
 ```
 
@@ -88,4 +195,15 @@ apps/ios/e2e.sh                       # servidor limpo + testes no simulador, in
 
 Para abrir no simulador já conectado ao servidor local: rode o app com os argumentos `-anota-url http://127.0.0.1:8787 -anota-token <token>`.
 
-O código vive em `apps/` e `packages/`. A integração contínua roda tudo isso, mais a regressão do design, a cada push.
+### Mockups
+
+Para ver uma rodada no computador, abra o `index.html` da pasta com duplo clique. As fontes vêm da internet.
+
+```sh
+node design/verificar.mjs            # regressão de todos os mockups
+node design/verificar.mjs console    # só os cujo nome começa com "console"
+node design/fotografar.mjs           # refaz as fotos deste README
+node design/gravar-gifs.mjs          # refaz os GIFs
+```
+
+Precisam do Google Chrome. As fotos e os GIFs também precisam do ffmpeg.
