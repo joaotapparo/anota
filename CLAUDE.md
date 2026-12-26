@@ -88,7 +88,8 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - A suíte ponta a ponta pode ser dividida: `ANOTA_E2E_PORTA=8801 ANOTA_E2E_PRONTO=1 npx playwright test dinheiro rodada14` usa banco e porta próprios e pula o build. `rodada14` depende de `dinheiro`.
 
 ## Publicação automática
-- `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando o commit mexe em `apps/web`, `apps/server` ou `packages/shared`. Migração fica fora.
+- `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
+- Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.
 - Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
 
 ## Onde paramos (19/12/2026)

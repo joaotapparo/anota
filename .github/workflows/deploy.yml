@@ -7,36 +7,51 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
 jobs:
   publicar:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
       - id: mudancas
+        env:
+          EVENTO: ${{ github.event_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "publicar=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only HEAD^ HEAD | grep -qE '^(apps/web/|apps/server/|packages/shared/)'; then
-            echo "publicar=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publicar=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.mudancas.outputs.publicar == 'true'
+          if [ "$EVENTO" = "workflow_dispatch" ]; then decisao=sim; else decisao="$(bash .github/scripts/decidir.sh)"; fi
+          echo "decisao=$decisao" >> "$GITHUB_OUTPUT"
+          echo "Publicar: $decisao" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.mudancas.outputs.decisao == 'migracao'
+        run: |
+          echo "::error::Há migração nova desde a última publicação. Aplique-a, publique na mão e mova a tag publicado."
+          exit 1
+      - if: steps.mudancas.outputs.decisao == 'sim'
         uses: pnpm/action-setup@v4
-      - if: steps.mudancas.outputs.publicar == 'true'
+      - if: steps.mudancas.outputs.decisao == 'sim'
         uses: actions/setup-node@v4
         with:
           node-version: 26
           cache: pnpm
-      - if: steps.mudancas.outputs.publicar == 'true'
+      - if: steps.mudancas.outputs.decisao == 'sim'
         run: pnpm install --frozen-lockfile
-      - if: steps.mudancas.outputs.publicar == 'true'
+      - if: steps.mudancas.outputs.decisao == 'sim'
         run: pnpm --filter @anota/web build
-      - if: steps.mudancas.outputs.publicar == 'true'
+      - if: steps.mudancas.outputs.decisao == 'sim'
         run: pnpm --filter @anota/server exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.mudancas.outputs.decisao == 'sim'
+        run: |
+          git tag -f publicado
+          git push -f origin refs/tags/publicado
