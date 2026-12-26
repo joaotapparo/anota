@@ -6,11 +6,10 @@ import WidgetKit
 struct Entrada: TimelineEntry {
     let date: Date
     let resumo: Resumo
-    let paleta: Paleta
 }
 
 struct Provedor: TimelineProvider {
-    func placeholder(in context: Context) -> Entrada { Entrada(date: .now, resumo: Provedor.exemplo, paleta: .padrao) }
+    func placeholder(in context: Context) -> Entrada { Entrada(date: .now, resumo: Provedor.exemplo) }
 
     func getSnapshot(in context: Context, completion: @escaping (Entrada) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : ler(.now))
@@ -30,8 +29,7 @@ struct Provedor: TimelineProvider {
     private func ler(_ data: Date) -> Entrada {
         let ms = Int64(data.timeIntervalSince1970 * 1000), off = offsetLocal()
         let resumo = (try? Compartilhado.banco().escritor.read { try Vistas.resumo($0, agora: ms, offset: off) }) ?? Resumo()
-        let paleta = Paleta.com(id: Compartilhado.preferencias.string(forKey: "anota.paleta") ?? Paleta.padrao.id)
-        return Entrada(date: data, resumo: resumo, paleta: paleta)
+        return Entrada(date: data, resumo: resumo)
     }
 
     static var exemplo: Resumo {
@@ -49,55 +47,40 @@ struct Provedor: TimelineProvider {
     }
 }
 
-struct SegmentosWidget: View {
-    let feitas: Int
-    let total: Int
-    let p: Paleta
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<max(total, 1), id: \.self) { i in
-                Rectangle().fill(i < feitas ? p.acento : p.linha2).frame(height: 3)
-            }
-        }
-    }
-}
-
-struct RotuloWidget: View {
-    let texto: String
-    var direita: String? = nil
-    let p: Paleta
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Rectangle().fill(p.acento).frame(width: 6, height: 6)
-            Text(texto)
-            Spacer(minLength: 0)
-            if let direita { Text(direita).foregroundStyle(p.texto) }
-        }
-        .rotulo(p, tamanho: 9)
-    }
-}
-
 func dois(_ n: Int) -> String { String(format: "%02d", n) }
+
+private struct NumeroWidget: View {
+    @Environment(\.tom) private var tom
+    let texto: String
+
+    var body: some View {
+        Text(justo: texto, -3).font(Fonte.sans(62, .ultraLight)).monospacedDigit().foregroundStyle(tom.texto).lineLimit(1).minimumScaleFactor(0.5)
+            .frame(height: 50).padding(.leading, -3).contentTransition(.numericText())
+    }
+}
+
+private struct CaixaWidget: View {
+    let feita: Bool
+
+    var body: some View {
+        Circle().fill(feita ? Cor.tinta : .clear).strokeBorder(Cor.tinta, lineWidth: 1.5).frame(width: 16, height: 16)
+            .overlay { if feita { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Cor.papel) } }
+            .frame(width: 26, height: 27, alignment: .leading).contentShape(Rectangle())
+    }
+}
 
 struct LinhaWidget: View {
     let t: Tarefa
-    let p: Paleta
 
     var body: some View {
         let atrasada = (t.dueAt.flatMap(doIso) ?? .max) < inicioDoDiaLocal(agoraMs(), offsetLocal())
-        HStack(spacing: 8) {
-            Button(intent: ConcluirTarefa(id: t.id)) {
-                Rectangle().strokeBorder(p.linha2, lineWidth: 1.5).frame(width: 16, height: 16)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Concluir \(t.title)")
-            Text(t.title).font(Fonte.mono(12)).foregroundStyle(p.texto).lineLimit(1)
-            Spacer(minLength: 4)
-            Text(horaLocal(t.dueAt) ?? (atrasada ? "atrasada" : ""))
-                .font(Fonte.mono(10, .medium)).foregroundStyle(atrasada ? p.perigo : p.dim)
+        HStack(spacing: 0) {
+            Button(intent: ConcluirTarefa(id: t.id)) { CaixaWidget(feita: false) }.buttonStyle(.plain).accessibilityLabel("Concluir \(t.title)")
+            Text(t.title).font(Fonte.sans(13)).foregroundStyle(Cor.tinta).lineLimit(1)
+            Spacer(minLength: 6)
+            Mono(atrasada ? quando(t) : horaLocal(t.dueAt) ?? "", 11, cor: atrasada ? Cor.sinalTexto : Cor.apoio).lineLimit(1).fixedSize()
         }
+        .frame(height: 27)
     }
 }
 
@@ -108,75 +91,45 @@ struct HojeVista: View {
     private var familia: WidgetFamily { familiaFixa ?? familiaDoSistema }
 
     var body: some View {
-        let p = e.paleta, r = e.resumo
+        let r = e.resumo
         Group {
             switch familia {
-            case .systemMedium: medio(p, r)
-            case .systemLarge: grande(p, r)
-            default: pequeno(p, r)
+            case .systemMedium:
+                HStack(alignment: .top, spacing: 14) {
+                    numero(r).frame(width: 104)
+                    lista(r, 4)
+                }
+            case .systemLarge:
+                VStack(alignment: .leading, spacing: 10) {
+                    numero(r).frame(height: 118)
+                    lista(r, 7)
+                    Spacer(minLength: 0)
+                    Mono("inbox · \(r.inbox == 1 ? "1 nota" : "\(r.inbox) notas")", 11)
+                }
+            default: numero(r)
             }
         }
-        .containerBackground(p.fundo, for: .widget)
+        .containerBackground(Cor.papel, for: .widget)
         .widgetURL(URL(string: "anota://hoje"))
     }
 
-    private func pequeno(_ p: Paleta, _ r: Resumo) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            RotuloWidget(texto: "hoje", direita: "\(r.feitas)/\(r.total)", p: p)
-            Text(dois(r.abertas.count)).font(Fonte.display(52)).foregroundStyle(p.texto).contentTransition(.numericText())
-            SegmentosWidget(feitas: r.feitas, total: r.total, p: p)
+    private func numero(_ r: Resumo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Mono("hoje", 11)
+            NumeroWidget(texto: dois(r.abertas.count)).padding(.top, 8)
             Spacer(minLength: 0)
-            if let prox = r.abertas.first {
-                Text(quando(prox)).rotulo(p, cor: p.acento, tamanho: 8)
-                Text(prox.title).font(Fonte.mono(11)).foregroundStyle(p.texto).lineLimit(2)
-            } else {
-                Text("tudo feito.").font(Fonte.mono(11)).foregroundStyle(p.dim)
-            }
+            Tracinhos(fracao: r.total == 0 ? 0 : Double(r.feitas) / Double(r.total), n: 12)
+            Mono("\(r.feitas) de \(r.total) feitas", 11).lineLimit(1).padding(.top, 9)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func medio(_ p: Paleta, _ r: Resumo) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                RotuloWidget(texto: "hoje", p: p)
-                Text(dois(r.abertas.count)).font(Fonte.display(52)).foregroundStyle(p.texto).contentTransition(.numericText())
-                SegmentosWidget(feitas: r.feitas, total: r.total, p: p)
-                Spacer(minLength: 0)
-            }
-            .frame(width: 84)
-            VStack(alignment: .leading, spacing: 9) {
-                if r.abertas.isEmpty { Text("tudo feito.").rotulo(p) }
-                ForEach(r.abertas.prefix(4)) { LinhaWidget(t: $0, p: p) }
-                Spacer(minLength: 0)
-            }
+    private func lista(_ r: Resumo, _ n: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if r.abertas.isEmpty { Text("tudo feito por hoje").font(Fonte.serifa(20)).foregroundStyle(Cor.tinta) }
+            ForEach(r.abertas.prefix(n)) { LinhaWidget(t: $0) }
         }
-    }
-
-    private func grande(_ p: Paleta, _ r: Resumo) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            RotuloWidget(texto: "anota · hoje", direita: "\(r.feitas)/\(r.total)", p: p)
-            HStack(alignment: .firstTextBaseline) {
-                HStack(spacing: 4) {
-                    Text("hoje").font(Fonte.display(40)).foregroundStyle(p.texto)
-                    Rectangle().fill(p.acento).frame(width: 14, height: 30)
-                }
-                Spacer()
-                Text(e.date, style: .time).font(Fonte.display(22)).foregroundStyle(p.texto)
-            }
-            SegmentosWidget(feitas: r.feitas, total: r.total, p: p)
-            VStack(alignment: .leading, spacing: 11) {
-                if r.abertas.isEmpty { Text("tudo feito.").rotulo(p) }
-                ForEach(r.abertas.prefix(7)) { LinhaWidget(t: $0, p: p) }
-            }
-            .padding(.top, 4)
-            Spacer(minLength: 0)
-            HStack {
-                Text("inbox · \(dois(r.inbox))")
-                Spacer()
-                Text("toque para abrir")
-            }
-            .rotulo(p, cor: p.apagado, tamanho: 8)
-        }
+        .frame(maxWidth: .infinity, maxHeight: familia == .systemMedium ? .infinity : nil, alignment: .leading)
     }
 }
 
@@ -186,6 +139,18 @@ struct HojeWidget: Widget {
             .configurationDisplayName("Hoje")
             .description("O que falta hoje. Toque na caixa para concluir.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+private struct Bloquinho: View {
+    let valor: String
+    let nome: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(valor).font(Fonte.sans(21, .medium)).tracking(-0.8).lineLimit(1).minimumScaleFactor(0.6)
+            Text(nome).font(Fonte.mono(11)).textCase(.uppercase)
+        }
     }
 }
 
@@ -200,18 +165,16 @@ struct BloqueioVista: View {
         Group {
             switch familia {
             case .accessoryCircular:
-                Gauge(value: Double(r.feitas), in: 0...Double(max(r.total, 1))) {
-                    Text("hoje")
-                } currentValueLabel: {
-                    Text("\(r.feitas)/\(r.total)").font(Fonte.mono(12, .bold))
+                ZStack {
+                    if familiaFixa == nil { AccessoryWidgetBackground() }
+                    Bloquinho(valor: "\(r.abertas.count)", nome: "hoje")
                 }
-                .gaugeStyle(.accessoryCircularCapacity)
             case .accessoryInline:
-                Text("\(dois(r.abertas.count)) abertas\(horaLocal(prox?.dueAt).map { " · \($0)" } ?? "")")
+                Text("\(r.abertas.count) para hoje\(horaLocal(prox?.dueAt).map { " · \($0)" } ?? "")")
             default:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(prox.map { "próxima · \(quando($0))" } ?? "hoje").font(Fonte.mono(10, .medium)).textCase(.uppercase).widgetAccentable()
-                    Text(prox?.title ?? "tudo feito.").font(Fonte.mono(13)).lineLimit(2)
+                    Text(prox.map { horaLocal($0.dueAt) ?? quando($0) } ?? "hoje").font(Fonte.mono(11)).textCase(.uppercase).widgetAccentable()
+                    Text(prox?.title ?? "tudo feito").font(Fonte.sans(15, .medium)).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -225,7 +188,7 @@ struct BloqueioWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "bloqueio", provider: Provedor()) { BloqueioVista(e: $0) }
             .configurationDisplayName("Próxima tarefa")
-            .description("Progresso de hoje e a próxima tarefa na tela bloqueada.")
+            .description("O que falta hoje e a próxima tarefa, na tela bloqueada.")
             .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -234,12 +197,9 @@ struct InboxVista: View {
     let e: Entrada
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(dois(e.resumo.inbox)).font(Fonte.mono(18, .bold))
-            Text("inbox").font(Fonte.mono(9, .medium)).textCase(.uppercase)
-        }
-        .containerBackground(.clear, for: .widget)
-        .widgetURL(URL(string: "anota://inbox"))
+        Bloquinho(valor: "\(e.resumo.inbox)", nome: "inbox")
+            .containerBackground(.clear, for: .widget)
+            .widgetURL(URL(string: "anota://inbox"))
     }
 }
 
@@ -247,7 +207,7 @@ struct InboxWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "inbox", provider: Provedor()) { InboxVista(e: $0) }
             .configurationDisplayName("Inbox")
-            .description("Quantas capturas esperam triagem.")
+            .description("Quantas notas esperam um lugar.")
             .supportedFamilies([.accessoryCircular])
     }
 }
@@ -259,65 +219,32 @@ struct HabitosVista: View {
     private var familia: WidgetFamily { familiaFixa ?? familiaDoSistema }
 
     var body: some View {
-        let p = e.paleta, hs = e.resumo.habitos, feitas = hs.filter(\.feito).count
-        Group {
-            switch familia {
-            case .systemMedium: medio(p, hs, feitas)
-            default: pequeno(p, hs, feitas)
-            }
+        let hs = e.resumo.habitos, feitos = hs.filter(\.feito).count
+        VStack(alignment: .leading, spacing: 0) {
+            Mono("hábitos · \(feitos) de \(hs.count)", 11).lineLimit(1)
+            Spacer(minLength: 0)
+            if hs.isEmpty { Text("nenhum hábito hoje").font(Fonte.serifa(20)).foregroundStyle(Cor.tinta) }
+            ForEach(hs.prefix(familia == .systemMedium ? 4 : 3)) { LinhaHabitoWidget(h: $0) }
         }
-        .containerBackground(p.fundo, for: .widget)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(Cor.papel, for: .widget)
         .widgetURL(URL(string: "anota://habitos"))
-    }
-
-    private func pequeno(_ p: Paleta, _ hs: [HabitoDoDia], _ feitas: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            RotuloWidget(texto: "hábitos", direita: "\(feitas)/\(hs.count)", p: p)
-            if hs.isEmpty { Spacer(minLength: 0); vazio(p); Spacer(minLength: 0) }
-            ForEach(hs.prefix(3)) { LinhaHabitoWidget(h: $0, p: p) }
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func medio(_ p: Paleta, _ hs: [HabitoDoDia], _ feitas: Int) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            RotuloWidget(texto: "anota · hábitos", direita: "\(feitas)/\(hs.count)", p: p)
-            SegmentosWidget(feitas: feitas, total: hs.count, p: p)
-            if hs.isEmpty { vazio(p) }
-            ForEach(hs.prefix(6)) { LinhaHabitoWidget(h: $0, p: p) }
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func vazio(_ p: Paleta) -> some View {
-        Text("nenhum hábito hoje.").font(Fonte.mono(11)).foregroundStyle(p.dim)
     }
 }
 
 struct LinhaHabitoWidget: View {
     let h: HabitoDoDia
-    let p: Paleta
     private var dia: String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button(intent: AlternarHabito(id: h.id, dia: dia)) {
-                ZStack {
-                    Rectangle().fill(h.feito ? p.ok : .clear).frame(width: 16, height: 16)
-                        .overlay(Rectangle().stroke(h.feito ? p.ok : p.linha2, lineWidth: 1.5))
-                    Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(p.fundo).opacity(h.feito ? 1 : 0)
-                }
-                .frame(width: 24, height: 24)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(h.feito ? "Desmarcar" : "Marcar") \(h.habito.title)")
-            .accessibilityIdentifier("widget-habito-caixa-\(h.id)")
-            Text(h.habito.title).font(Fonte.mono(12)).foregroundStyle(h.feito ? p.dim : p.texto).lineLimit(1)
+        HStack(spacing: 0) {
+            Button(intent: AlternarHabito(id: h.id, dia: dia)) { CaixaWidget(feita: h.feito) }
+                .buttonStyle(.plain).accessibilityLabel("\(h.feito ? "Desmarcar" : "Marcar") \(h.habito.title)").accessibilityIdentifier("widget-habito-caixa-\(h.id)")
+            Text(h.habito.title).font(Fonte.sans(13)).foregroundStyle(h.feito ? Cor.apoio : Cor.tinta).strikethrough(h.feito).lineLimit(1)
             Spacer(minLength: 4)
-            if h.serie > 0 {
-                Text("↑ \(h.serie)").font(Fonte.mono(10, .medium)).foregroundStyle(p.acento).monospacedDigit()
-            }
+            if h.serie > 0 { Mono("\(h.serie)", 11) }
         }
+        .frame(height: 27)
     }
 }
 
@@ -339,60 +266,49 @@ struct GastoVista: View {
     private var familia: WidgetFamily { familiaFixa ?? familiaDoSistema }
 
     var body: some View {
-        let p = e.paleta, r = e.resumo
+        let r = e.resumo
         Group {
             switch familia {
             case .accessoryCircular:
-                VStack(spacing: 0) {
-                    Text("+").font(Fonte.sans(26, .light))
-                    Text("gasto").font(Fonte.mono(9, .medium)).textCase(.uppercase)
-                }
-                .containerBackground(.clear, for: .widget)
+                Bloquinho(valor: "+", nome: "gasto").containerBackground(.clear, for: .widget)
             case .systemMedium:
-                HStack(alignment: .top, spacing: 14) {
-                    numeros(p, r)
-                    VStack(spacing: 6) {
-                        ForEach(r.categorias.prefix(3)) { c in
-                            Link(destination: destino(c)) { botao(c.name, p, cheio: false) }
-                        }
-                        Link(destination: urlLancar) { botao("lançar", p, cheio: true) }
+                HStack(alignment: .top, spacing: 16) {
+                    numeros(r)
+                    VStack(spacing: 0) {
+                        ForEach(r.categorias.prefix(3)) { c in Link(destination: destino(c)) { botao(c.name) } }
+                        Link(destination: urlLancar) { botao("lançar") }
                     }
                     .frame(width: 138)
                 }
-                .containerBackground(p.fundo, for: .widget)
+                .environment(\.tom, .escuro).containerBackground(Cor.tinta, for: .widget)
             default:
-                VStack(alignment: .leading, spacing: 8) {
-                    numeros(p, r)
-                    botao("lançar", p, cheio: true)
-                }
-                .containerBackground(p.fundo, for: .widget)
+                numeros(r).environment(\.tom, .escuro).containerBackground(Cor.tinta, for: .widget)
             }
         }
         .widgetURL(urlLancar)
     }
 
-    private func numeros(_ p: Paleta, _ r: Resumo) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            RotuloWidget(texto: "gasto no mês", p: p)
-            Text(reais(r.gastoCents)).font(Fonte.display(30)).tracking(-1.2).foregroundStyle(p.texto).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-            if let pct = r.metasPct { Text("\(pct)% das metas").rotulo(p, cor: pct >= 100 ? p.acento : p.dim, tamanho: 9) }
+    private func numeros(_ r: Resumo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Mono(Mes.nome(Mes.de(DiaLocal.de(agoraMs(), offsetMin: offsetLocal()))), 11, cor: Tom.escuro.apoio)
+            NumeroWidget(texto: String(reais(r.gastoCents).dropLast(3))).padding(.top, 8).privacySensitive()
             Spacer(minLength: 0)
+            Tracinhos(fracao: r.limiteCents == 0 ? 0 : Double(r.gastoCents) / Double(r.limiteCents), n: 14, cor: r.limiteCents > 0 && r.gastoCents * 10 >= r.limiteCents * 9 ? Tom.escuro.alerta : nil)
+            Mono(r.limiteCents == 0 ? "lançar +" : "de \(reais(r.limiteCents).dropLast(3)) · lançar +", 11, cor: Tom.escuro.apoio).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 9)
         }
-        .privacySensitive()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func destino(_ c: Categoria) -> URL { urlLancar.appending(queryItems: [URLQueryItem(name: "categoria", value: c.id)]) }
 
-    private func botao(_ texto: String, _ p: Paleta, cheio: Bool) -> some View {
+    private func botao(_ texto: String) -> some View {
         HStack {
-            Text(texto.lowercased()).lineLimit(1)
+            Text(texto.lowercased()).font(Fonte.sans(13)).lineLimit(1)
             Spacer(minLength: 4)
-            Text("+")
+            Text("+").font(Fonte.mono(15))
         }
-        .font(Fonte.mono(11, .medium)).foregroundStyle(cheio ? p.noAcento : p.texto)
-        .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 27)
-        .background(cheio ? p.acento : p.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .foregroundStyle(Cor.papelClaro).frame(maxWidth: .infinity, minHeight: 31).contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(Tom.escuro.linha).frame(height: 1) }
     }
 }
 

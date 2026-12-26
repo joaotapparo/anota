@@ -87,6 +87,15 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Fora desta etapa, por pedirem migração: "eu devo", gasto necessário ou cortável, e cartão, fatura e parcelas.
 - A suíte ponta a ponta pode ser dividida: `ANOTA_E2E_PORTA=8801 ANOTA_E2E_PRONTO=1 npx playwright test dinheiro rodada14` usa banco e porta próprios e pula o build. `rodada14` depende de `dinheiro`.
 
+## iPhone r30 (25/12/2026)
+- Construído a partir de `design/r30/ios`, aprovado pelo usuário, sem migração (continua no schema 6). Instalado no iPhone e juntado na `main` em 25/12/2026 (perfil até 31/12). As seções r12 a r15 deste arquivo descrevem o visual anterior do iPhone; as regras de negócio continuam valendo.
+- Telas em `App/Telas`: `Inicio`, `Tarefas` (com compras), `Corpo`, `Dinheiro` (cinco seções), `Entrada` (acesso e abertura) e `Console` (barra, ações do pé e aviso). Toda janela é um caso de `Folha` em `Loja.swift`, mostrado por `FolhaRaiz` (`Folhas.swift`, `FolhasDia.swift`, `FolhasDinheiro.swift`): para abrir, `loja.folha = .caso`.
+- Peças em `App/Pecas`, uma por arquivo, em `Canvas`; a tela fala com elas por `PecaVista`. Cores em `Cor` e `Tom` (`\.tom` é `.escuro` nas folhas); a `Paleta` e a fonte Doto saíram.
+- Contas das telas em `AnotaKit/Quadro.swift`, com teste. `lerCaptura` decide se o texto é tarefa ou gasto.
+- Numa `LazyVGrid` com mais de um `ForEach`, use ids diferentes entre eles: ids repetidos somem da grade.
+- A notificação de meta não mostra faixa com o app aberto, porque cobria o desfazer.
+- O ícone é a estrela de `DesenhoEstrela` com traço mais grosso.
+
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
 - Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.

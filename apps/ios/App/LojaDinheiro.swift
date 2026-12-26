@@ -1,16 +1,6 @@
 import AnotaKit
 import Foundation
 
-enum FolhaDinheiro: Hashable, Identifiable {
-    enum Vista: String, CaseIterable { case metas = "Metas", analise = "Análise", receber = "A receber", recorrentes = "Recorrentes", contas = "Contas" }
-    case lancar(categoria: String? = nil)
-    case ficha(Lancamento.ID)
-    case metas(Vista)
-
-    var id: Self { self }
-    var escura: Bool { if case .metas = self { false } else { true } }
-}
-
 struct RascunhoLancamento {
     var tipo: TipoLancamento = .saida
     var conta = ""
@@ -47,8 +37,7 @@ extension Loja {
         agir { [self] in
             let l = try await repo.lancar(conta: r.conta, categoria: r.categoria, tipo: r.tipo, centavos: r.centavos, descricao: descricao, dia: dia, devedor: r.tipo == .saida ? r.devedor : nil)
             mes = l.day.mes
-            acenderIlha("✓ lançado")
-            avisar("+", "\(reais(l.sinal, sinal: true)) · \(descricao)") { [weak self] in
+            avisar("+", "\(reais(l.sinal, sinal: true)) · \(curto(descricao))", azul: l.kind == .entrada) { [weak self] in
                 self?.agir { [weak self] in _ = try await self?.repo.excluirLancamento(l.id) }
             }
         }
@@ -143,9 +132,18 @@ extension Loja {
         mudar(l, "recebido de \(l.reimbursableBy ?? "") · \(reais(l.amountCents))") { $0.reimbursedOn = hoje }
     }
 
+    func devolveu(_ nome: String) {
+        let hoje = diaAtual(), ls = dinheiro.aReceber.filter { $0.reimbursableBy == nome }
+        agir { [self] in
+            for l in ls { try await repo.editarLancamento(l.id) { $0.reimbursedOn = hoje } }
+            avisar("✓", "\(nome) devolveu", azul: true) { [weak self] in
+                self?.agir { [weak self] in for l in ls { _ = try await self?.repo.editarLancamento(l.id) { $0.reimbursedOn = nil } } }
+            }
+        }
+    }
+
     func anotarCompras(_ texto: String) async -> Int {
         guard let itens = try? await repo.anotarCompras(texto) else { return 0 }
-        acenderIlha("✓ na lista")
         agir {}
         return itens.count
     }
@@ -171,7 +169,6 @@ extension Loja {
                 lancado = try await repo.lancar(conta: conta, categoria: categoria, tipo: .saida, centavos: centavos, descricao: "compras", notas: String(nomes.prefix(1000)), dia: diaAtual())
             }
             let ids = try await repo.fecharCompras(), l = lancado
-            acenderIlha("✓ lista fechada")
             avisar("✓", l.map { "lista fechada · −\(reais($0.amountCents))" } ?? "lista fechada") { [weak self] in
                 self?.agir { [weak self] in
                     if let l { _ = try await self?.repo.excluirLancamento(l.id) }

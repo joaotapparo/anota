@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Anota · iPhone · Rodada 30</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div class="status" aria-hidden="true"><b>14:20</b><i class="ilha" id="ilha"></i><span><i class="s-sinal"></i><i class="s-bat"></i></span></div>
+  <main id="telas"></main>
+  <footer class="pe" id="pe">
+    <div class="acoes" id="acoes"></div>
+    <p class="mono semrede" id="semRede" hidden>sem rede · 3 para enviar</p>
+    <nav class="nav" id="nav" aria-label="Telas">
+      <canvas aria-hidden="true"></canvas>
+      <div class="nav25">
+        <button data-ir="inicio" style="order:1"><span>Início</span></button>
+        <button data-ir="tarefas" style="order:2"><span>Tarefas</span></button>
+        <button data-ir="corpo" style="order:4"><span>Corpo</span></button>
+        <button data-ir="dinheiro" style="order:5"><span>Dinheiro</span></button>
+      </div>
+      <button class="marca25" data-folha="captura" style="order:3"><span>Anotar</span></button>
+    </nav>
+  </footer>
+  <div class="veu" id="veu"></div>
+  <section class="folha" id="folha" role="dialog" aria-modal="true" hidden></section>
+  <div class="aviso" id="aviso" role="status"><i></i><span></span><button>desfazer</button></div>
+</div>
+<script src="../../r11/base.js"></script>
+<script src="instrumentos.js"></script>
+<script src="dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

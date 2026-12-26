@@ -16,7 +16,7 @@ final class Apresentador: NSObject, UNUserNotificationCenterDelegate, @unchecked
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        notification.request.content.threadIdentifier == "meta" ? [.list] : [.banner, .sound, .list]
     }
 }
 

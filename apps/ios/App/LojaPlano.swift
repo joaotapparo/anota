@@ -4,16 +4,6 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
-enum FolhaDia: Equatable {
-    case plano, cronometro, fechar
-    case agora(Tarefa.ID?)
-    case saida(Tarefa.ID, quebrar: Bool)
-    case decisao(Tarefa.ID)
-    case rotina(Tarefa.ID)
-
-    var escura: Bool { switch self { case .cronometro, .saida: true; default: false } }
-}
-
 struct Cronometro: Codable, Equatable {
     var id: Tarefa.ID
     var titulo: String
@@ -43,6 +33,22 @@ extension Loja {
         let l = partesLocais(agoraMs(), offsetLocal())
         let (agora, util) = Self.contextoFixo ?? (l.hora * 60 + l.minuto, (1...5).contains(l.diaSemana))
         return ContextoDoDia(agora: minuto ?? agora, util: util, eventos: compromissos.map(\.intervalo))
+    }
+
+    var agoraMinuto: Int { contexto().agora }
+
+    var proxima: Tarefa? {
+        let abertas = painel.hoje.abertas
+        if let t = abertas.first(where: { $0.id == proximaId }) { return t }
+        let agora = agoraMinuto
+        let comHora = painel.hoje.hoje.filter { (minutoDe($0) ?? -1) >= agora }.min { (minutoDe($0) ?? 0) < (minutoDe($1) ?? 0) }
+        return comHora ?? abertas.first { aceito && plano.guardado?.taskIds.contains($0.id) == true } ?? abertas.first
+    }
+
+    func trocarProxima() {
+        let l = painel.hoje.abertas
+        guard l.count > 1, let i = l.firstIndex(where: { $0.id == proxima?.id }) else { return }
+        withAnimation(.smooth(duration: 0.35)) { proximaId = l[(i + 1) % l.count].id }
     }
 
     var aceito: Bool { plano.guardado?.acceptedAt != nil }
@@ -113,9 +119,9 @@ extension Loja {
             if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-anota-adiadas"), let n = Int(ProcessInfo.processInfo.arguments[i + 1]) { try await repo.mudarDetalhe(t.id) { $0.postponed = n } }
             let d = try await repo.contarAdiada(t.id, esconderPor: 180)
             if d.postponed >= 3 {
-                folhaDia = .saida(t.id, quebrar: false)
+                folha = .saida(t.id, quebrar: false)
             } else {
-                folhaDia = .agora(nil)
+                folha = .agora(nil)
                 avisar("→", "fica para depois", desfazer: voltarDetalhe(t.detalhe))
             }
         }
@@ -124,7 +130,7 @@ extension Loja {
     func quebrar(_ t: TarefaDoPlano, _ passo: String) {
         agir { [self] in
             try await repo.quebrar(t.id, passo: passo)
-            folhaDia = .agora(t.id)
+            folha = .agora(t.id)
             avisar("✓", "virou 10 minutos", desfazer: voltarDetalhe(t.detalhe))
         }
     }
@@ -139,7 +145,7 @@ extension Loja {
         agir { [self] in
             try await repo.agendar(t.id, dueAt: iso)
             try await repo.destravar(t.id)
-            folhaDia = .agora(nil)
+            folha = .agora(nil)
             avisar("→", texto.lowercased()) { [weak self] in
                 self?.agir { [weak self] in
                     try await self?.repo.restaurar(anterior)
@@ -152,7 +158,7 @@ extension Loja {
     func virarDecisao(_ t: TarefaDoPlano) {
         agir { [self] in
             try await repo.virarDecisao(t.id)
-            folhaDia = .decisao(t.id)
+            folha = .decisao(t.id)
         }
     }
 
@@ -160,7 +166,7 @@ extension Loja {
         let anterior = t.tarefa
         agir { [self] in
             try await repo.excluir(t.id)
-            folhaDia = .agora(nil)
+            folha = .agora(nil)
             avisar("×", texto) { [weak self] in self?.agir { [weak self] in try await self?.repo.restaurar(anterior) } }
         }
     }
@@ -171,7 +177,7 @@ extension Loja {
         agir { [self] in
             let item = try await repo.anotarCompra(nome.isEmpty ? t.tarefa.title : nome, "até R$ \(valor)")
             try await repo.concluir(t.id)
-            folhaDia = .agora(nil)
+            folha = .agora(nil)
             avisar("✓", "na lista · até R$ \(valor)") { [weak self] in
                 self?.agir { [weak self] in
                     try await self?.repo.excluirCompra(item.id)
@@ -184,7 +190,7 @@ extension Loja {
     func decidirFazer(_ t: TarefaDoPlano) {
         agir { [self] in
             try await repo.mudarDetalhe(t.id) { d in d.kind = .fazer; d.minutes = nil }
-            folhaDia = .agora(t.id)
+            folha = .agora(t.id)
             avisar("✓", "decidido: fazer", desfazer: voltarDetalhe(t.detalhe))
         }
     }
@@ -195,7 +201,7 @@ extension Loja {
         agir { [self] in
             try await repo.agendar(t.id, dueAt: iso)
             try await repo.destravar(t.id)
-            folhaDia = .agora(nil)
+            folha = .agora(nil)
             avisar("→", "volta no dia 5") { [weak self] in
                 self?.agir { [weak self] in
                     try await self?.repo.restaurar(anterior)
@@ -213,7 +219,7 @@ extension Loja {
                 return
             }
             let acabou = try await repo.avancarPasso(t.id)
-            folhaDia = acabou ? .agora(nil) : .rotina(t.id)
+            folha = acabou ? .agora(nil) : .rotina(t.id)
             avisar("✓", acabou ? "rotina feita" : "passo feito") { [weak self] in
                 self?.agir { [weak self] in
                     if acabou { try await self?.repo.restaurar(anterior) }
@@ -239,11 +245,12 @@ extension Loja {
         }
     }
 
-    func comecar(_ t: TarefaDoPlano, minutos: Int) {
-        let c = Cronometro(id: t.id, titulo: t.tarefa.title, passo: t.chamada, total: minutos * 60, fim: .now + Double(minutos * 60))
-        folhaDia = .cronometro
-        mudarCronometro(c)
-        guard t.item.escondida || t.detalhe.postponed > 0 else { return }
+    func comecar(_ t: Tarefa, minutos: Int? = nil) {
+        let p = plano[t.id], minutos = minutos ?? p?.item.minutes ?? quadro.leva(t)
+        folha = nil
+        aba = .hoje
+        mudarCronometro(Cronometro(id: t.id, titulo: t.title, passo: p?.chamada ?? "", total: minutos * 60, fim: .now + Double(minutos * 60)))
+        guard let t = p, t.item.escondida || t.detalhe.postponed > 0 else { return }
         agir { [self] in try await repo.mudarDetalhe(t.id) { $0.hiddenUntil = nil } }
     }
 
@@ -264,8 +271,10 @@ extension Loja {
     func terminar(tudo: Bool) {
         guard let c = cronometro else { return }
         mudarCronometro(nil)
-        folhaDia = .agora(nil)
-        guard let t = plano[c.id] else { return }
+        guard let t = plano[c.id] else {
+            if let t = tarefa(c.id), !t.feita { alternar(t) }
+            return
+        }
         if !tudo, !t.detalhe.steps.isEmpty { return avancarRotina(t) }
         if !tudo, t.detalhe.kind == .sessao || !t.detalhe.nextStep.isEmpty {
             let sessao = t.detalhe.kind == .sessao

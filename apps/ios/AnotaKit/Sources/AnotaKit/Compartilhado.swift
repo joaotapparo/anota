@@ -48,6 +48,7 @@ public struct Resumo: Equatable, Sendable {
     public var saldoCents = 0
     public var gastoCents = 0
     public var metasPct: Int?
+    public var limiteCents = 0
     public var categorias: [Categoria] = []
     public var cursor: String?
     public init() {}
@@ -66,6 +67,7 @@ extension Vistas {
         r.saldoCents = mes.saldoTotalCents
         r.gastoCents = mes.saidasCents
         r.metasPct = mes.metasPct
+        r.limiteCents = mes.metas.reduce(0) { $0 + ($1.limiteCents ?? 0) }
         r.categorias = dinheiro.categoriasUsadas(4)
         r.cursor = try Estado.ler(db, "cursor")
         return r

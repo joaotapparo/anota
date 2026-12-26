@@ -1,33 +1,33 @@
 import AnotaKit
-import GRDB
 import SwiftUI
 import WidgetKit
 
 struct Vitrine: View {
     @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
 
     var body: some View {
-        let e = Entrada(date: .now, resumo: resumo, paleta: p)
+        let e = Entrada(date: .now, resumo: resumo)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("widgets").rotulo(p)
+                Mono("widgets")
+                HStack(alignment: .top, spacing: 16) {
+                    moldura(158, 158) { HabitosVista(e: e, familiaFixa: .systemSmall) }
+                    moldura(158, 158, escuro: true) { GastoVista(e: e, familiaFixa: .systemSmall) }
+                }
+                moldura(338, 158) { HojeVista(e: e, familiaFixa: .systemMedium) }
                 HStack(alignment: .top, spacing: 16) {
                     moldura(158, 158) { HojeVista(e: e, familiaFixa: .systemSmall) }
                     VStack(spacing: 12) {
-                        moldura(72, 72, claro: true) { BloqueioVista(e: e, familiaFixa: .accessoryCircular) }
-                        moldura(72, 72, claro: true) { InboxVista(e: e) }
+                        redondo { BloqueioVista(e: e, familiaFixa: .accessoryCircular) }
+                        redondo { InboxVista(e: e) }
                     }
                 }
-                moldura(338, 158) { HojeVista(e: e, familiaFixa: .systemMedium) }
-                moldura(338, 72, claro: true) { BloqueioVista(e: e, familiaFixa: .accessoryRectangular) }
+                moldura(338, 80) { BloqueioVista(e: e, familiaFixa: .accessoryRectangular) }
                 moldura(338, 354) { HojeVista(e: e, familiaFixa: .systemLarge) }
-                moldura(158, 158) { HabitosVista(e: e, familiaFixa: .systemSmall) }
                 moldura(338, 158) { HabitosVista(e: e, familiaFixa: .systemMedium) }
-                moldura(158, 158) { GastoVista(e: e, familiaFixa: .systemSmall) }
-                moldura(338, 158) { GastoVista(e: e, familiaFixa: .systemMedium) }
+                moldura(338, 158, escuro: true) { GastoVista(e: e, familiaFixa: .systemMedium) }
             }
-            .padding(20)
+            .padding(20).padding(.bottom, 190)
         }
         .accessibilityIdentifier("vitrine")
     }
@@ -42,17 +42,14 @@ struct Vitrine: View {
         r.saldoCents = loja.mesFinanceiro.saldoTotalCents
         r.gastoCents = loja.mesFinanceiro.saidasCents
         r.metasPct = loja.mesFinanceiro.metasPct
+        r.limiteCents = loja.mesFinanceiro.metas.reduce(0) { $0 + ($1.limiteCents ?? 0) }
         r.categorias = loja.dinheiro.categoriasUsadas(4)
         return r
     }
 
-    private func moldura<C: View>(_ l: CGFloat, _ a: CGFloat, claro: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
-        c()
-            .padding(claro ? 6 : 16)
-            .frame(width: l, height: a)
-            .foregroundStyle(claro ? Color.white : p.texto)
-            .background(claro ? Color.black.opacity(0.55) : p.fundo)
-            .clipShape(RoundedRectangle(cornerRadius: claro ? 36 : 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: claro ? 36 : 22, style: .continuous).stroke(p.linha2))
+    private func moldura<C: View>(_ l: CGFloat, _ a: CGFloat, escuro: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
+        c().padding(15).frame(width: l, height: a).background(escuro ? Cor.tinta : Cor.papel).clipShape(RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Cor.tinta, lineWidth: 1.5))
     }
+
+    private func redondo<C: View>(@ViewBuilder _ c: () -> C) -> some View { c().foregroundStyle(Cor.tinta).frame(width: 72, height: 72).overlay(Circle().strokeBorder(Cor.tinta, lineWidth: 1.5)) }
 }

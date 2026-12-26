@@ -20,6 +20,7 @@ struct Aviso: Identifiable {
     let id = UUID()
     let sinal: String
     let texto: String
+    var azul = false
     let desfazer: (() -> Void)?
 }
 
@@ -27,10 +28,18 @@ enum Aba: String, CaseIterable {
     case hoje, tarefas, corpo, dinheiro
 }
 
-enum Vista: Hashable {
-    case hoje, inbox, areas, compras
-    case area(String)
-    case projeto(String)
+enum Vista: String, CaseIterable {
+    case hoje, proximos = "próximos", inbox, todas, compras
+}
+
+enum Secao: String, CaseIterable {
+    case extrato, gastos = "para onde vai", previsao = "previsão", receber = "a receber", fixas = "contas fixas"
+}
+
+enum Folha: Hashable {
+    case tarefa(Tarefa.ID), habito(Habito.ID?), captura(String, compra: Bool), busca, meta, semana, ajustes
+    case lancar(categoria: String?), gasto(Lancamento.ID), saldo(String?), fixa(String?), limite(String), fecharCompra
+    case plano, fechar, agora(Tarefa.ID?), saida(Tarefa.ID, quebrar: Bool), decisao(Tarefa.ID), rotina(Tarefa.ID)
 }
 
 @MainActor
@@ -41,26 +50,23 @@ final class Loja {
     private(set) var conexao: Conexao?
     var aba: Aba = .hoje
     var vista: Vista = .hoje
-    var ajustes = false
-    var capturando = false
-    var aguaAberta = false
-    var buscando = false
-    var semanaAberta = false
+    var secao: Secao = .extrato
+    var area: Area.ID?
+    var proximaId: Tarefa.ID?
+    var folha: Folha?
+    var recolhida = false
+    var abrindo = false
+    private(set) var giros = 0
+    private(set) var quadro = Quadro()
     private(set) var dinheiro = DadosDinheiro()
     private(set) var mesFinanceiro = MesFinanceiro()
     var mes = DiaLocal.de(agoraMs(), offsetMin: offsetLocal()).mes { didSet { mesFinanceiro = dinheiro.mes(mes) } }
-    var folha: FolhaDinheiro?
     var plano = DadosDoPlano()
     var compromissos: [Compromisso] = []
     var foraDoPlano: Set<Tarefa.ID> = []
-    var folhaDia: FolhaDia?
     var cronometro = Cronometro.ler()
     let agenda = Agenda()
-    var foco: Tarefa.ID?
-    var focoHabito: Habito.ID?
     var aviso: Aviso?
-    let paleta: Paleta
-    var ilha: String?
     let vitrine = ProcessInfo.processInfo.arguments.contains("-anota-vitrine")
     var avisosDinheiro: Bool { didSet { UserDefaults.standard.set(avisosDinheiro, forKey: "anota.avisos-dinheiro"); aoMudarLembretes() } }
     var avisosPlano: Bool { didSet { UserDefaults.standard.set(avisosPlano, forKey: "anota.avisos-plano"); aoMudarLembretes() } }
@@ -73,6 +79,7 @@ final class Loja {
     private var observacao: Task<Void, Never>?
     private var observacaoDinheiro: Task<Void, Never>?
     private var observacaoPlano: Task<Void, Never>?
+    private var observacaoQuadro: Task<Void, Never>?
     private var laco: Task<Void, Never>?
     private var adiado: Task<Void, Never>?
     private var diaObservado: Int64 = 0
@@ -100,19 +107,18 @@ final class Loja {
         try? Compartilhado.migrarBancoAntigo(de: pasta.appending(path: "anota.sqlite"), para: Compartilhado.caminhoBanco)
         banco = (try? Compartilhado.banco()) ?? (try! Banco.emMemoria())
         repo = Repositorio(banco: banco)
-        paleta = Paleta.padrao
         resumoDiario = UserDefaults.standard.object(forKey: "anota.resumo") as? Bool ?? true
         noHorario = UserDefaults.standard.object(forKey: "anota.no-horario") as? Bool ?? true
         avisosDinheiro = UserDefaults.standard.object(forKey: "anota.avisos-dinheiro") as? Bool ?? true
         avisosPlano = UserDefaults.standard.object(forKey: "anota.avisos-plano") as? Bool ?? true
         let lida = Loja.lerConexao()
         conexao = lida
+        abrindo = lida != nil && !Movimento.parado && !vitrine
         caixaConexao = CaixaConexao(lida)
         let caixa = caixaConexao
         motor = SyncEngine(banco: banco) { caixa.valor }
         UNUserNotificationCenter.current().delegate = apresentador
         apresentador.aoAbrir = { [weak self] in self?.abrir($0) }
-        Compartilhado.preferencias.set(paleta.id, forKey: "anota.paleta")
         observar()
         iniciar()
     }
@@ -148,36 +154,29 @@ final class Loja {
         caixaConexao.valor = nil
         conexao = nil
         sync = .nunca
-        ajustes = false
-        aguaAberta = false
-        buscando = false
-        semanaAberta = false
         folha = nil
-        folhaDia = nil
+        area = nil
+        proximaId = nil
+        aviso = nil
         mudarCronometro(nil)
-        capturando = false
-        foco = nil
-        focoHabito = nil
     }
 
     func abrir(_ url: URL) {
-        foco = nil
         folha = nil
-        folhaDia = nil
-        buscando = false
-        semanaAberta = false
+        abrindo = false
         switch url.host() ?? "" {
         case "inbox": aba = .tarefas; vista = .inbox
         case "habitos", "corpo": aba = .corpo
         case "tarefas": aba = .tarefas
         case "dinheiro": aba = .dinheiro
-        case "plano": aba = .hoje; folhaDia = .plano
-        case "agora": aba = .hoje; folhaDia = .agora(nil)
-        case "fechar": aba = .hoje; folhaDia = .fechar
-        case "cronometro": aba = .hoje; folhaDia = cronometro == nil ? .agora(nil) : .cronometro
+        case "plano": aba = .hoje; folha = .plano
+        case "agora": aba = .hoje; folha = .agora(nil)
+        case "fechar": aba = .hoje; folha = .fechar
+        case "cronometro": aba = .hoje; folha = cronometro == nil ? .agora(nil) : nil
         case "compras": aba = .tarefas; vista = .compras
         case "lancar":
             aba = .dinheiro
+            secao = .extrato
             let categoria = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "categoria" }?.value
             if dinheiro.contas.isEmpty { abrirLancar = .some(categoria) } else { folha = .lancar(categoria: categoria) }
         default: aba = .hoje
@@ -219,9 +218,22 @@ final class Loja {
                 }
             } catch {}
         }
+        observarQuadro()
         observarDinheiro()
         observarPlano()
         lerAgenda()
+    }
+
+    private func observarQuadro() {
+        observacaoQuadro?.cancel()
+        let agora = agoraMs(), offset = offsetLocal()
+        let obs = ValueObservation.tracking { db in try Vistas.quadro(db, agora: agora, offset: offset) }.removeDuplicates()
+        let escritor = banco.escritor
+        observacaoQuadro = Task { [weak self] in
+            do {
+                for try await q in obs.values(in: escritor) { withAnimation(.smooth(duration: 0.45)) { self?.quadro = q } }
+            } catch {}
+        }
     }
 
     private func observarPlano() {
@@ -323,22 +335,15 @@ final class Loja {
         }
     }
 
-    func acenderIlha(_ texto: String) {
-        ilha = texto
-        Task {
-            try? await Task.sleep(for: .seconds(1.6))
-            if ilha == texto { ilha = nil }
-        }
-    }
-
-    func avisar(_ sinal: String, _ texto: String, desfazer: (() -> Void)? = nil) {
-        withAnimation(.spring(duration: 0.4)) { aviso = Aviso(sinal: sinal, texto: texto, desfazer: desfazer) }
+    func avisar(_ sinal: String, _ texto: String, azul: Bool = false, desfazer: (() -> Void)? = nil) {
+        withAnimation(.spring(duration: 0.5, bounce: 0.3)) { aviso = Aviso(sinal: sinal, texto: texto, azul: azul, desfazer: desfazer) }
     }
 
     func agir(_ acao: @escaping () async throws -> Void) {
         Task {
             do {
                 try await acao()
+                giros += 1
                 sincronizarEmBreve()
             } catch {
                 avisar("×", "não deu certo")
@@ -346,11 +351,33 @@ final class Loja {
         }
     }
 
-    func capturar(_ texto: String) async -> Tarefa? {
+    func capturar(_ texto: String, area: String? = nil) async -> Tarefa? {
         guard let t = try? await repo.capturar(texto) else { return nil }
-        acenderIlha(t.inbox ? "✓ na inbox" : "✓ no seu hoje")
+        if let area { try? await repo.mover(t.id, area: area) }
+        giros += 1
         sincronizarEmBreve()
         return t
+    }
+
+    func duplicar(_ t: Tarefa) {
+        agir { [self] in
+            let c = try await repo.duplicar(t.id)
+            avisar("+", "duplicada") { [weak self] in self?.agir { [weak self] in _ = try await self?.repo.excluir(c.id) } }
+        }
+    }
+
+    func moverParaCompras(_ t: Tarefa) {
+        agir { [self] in
+            let itens = try await repo.anotarCompras(t.title)
+            guard !itens.isEmpty else { return }
+            try await repo.excluir(t.id)
+            avisar("→", "foi para compras") { [weak self] in
+                self?.agir { [weak self] in
+                    for i in itens { try await self?.repo.excluirCompra(i.id) }
+                    try await self?.repo.restaurar(t)
+                }
+            }
+        }
     }
 
     func alternar(_ t: Tarefa) {
@@ -358,48 +385,33 @@ final class Loja {
         agir { [self] in
             if t.feita {
                 try await repo.reabrir(t.id)
+                avisar("↩", "reaberta: \(curto(t.title))") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
                 return
             }
             try await repo.concluir(t.id)
-            if foco == t.id { foco = nil }
-            acenderIlha("✓ concluída")
-            avisar("✓", "tarefa concluída") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+            if folha == .tarefa(t.id) { folha = nil }
+            avisar("✓", "feito: \(curto(t.title))") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
         }
     }
 
     func diaAtual() -> String { DiaLocal.de(agoraMs(), offsetMin: offsetLocal()) }
 
-    private func avisarCheck(_ h: Habito, feito: Bool, serie: Int) {
-        let posterior = { [weak self] (marcar: Bool) in
-            self?.agir { [weak self] in
-                guard let self else { return }
-                if marcar { try await self.repo.marcar(h.id, dia: self.diaAtual()) } else { try await self.repo.desmarcar(h.id, dia: self.diaAtual()) }
-            }
-        }
-        avisar("✓", feito ? "feito · série de \(serie)" : "desmarcado") { posterior(!feito) }
-    }
-
-    func alternarHabito(_ linha: HabitoDoDia) {
-        let h = linha.habito, dia = diaAtual()
+    func alternarHabito(_ h: Habito, dia: String? = nil, feito: Bool) {
+        let dia = dia ?? diaAtual()
         agir { [self] in
-            if linha.feito {
-                try await repo.desmarcar(h.id, dia: dia)
-                avisarCheck(h, feito: false, serie: linha.serie)
-                return
+            if feito { try await repo.desmarcar(h.id, dia: dia) } else { try await repo.marcar(h.id, dia: dia) }
+            avisar("✓", "\(feito ? "desfeito" : "feito"): \(curto(h.title.lowercased()))") { [weak self] in
+                self?.agir { [weak self] in
+                    if feito { _ = try await self?.repo.marcar(h.id, dia: dia) } else { _ = try await self?.repo.desmarcar(h.id, dia: dia) }
+                }
             }
-            try await repo.marcar(h.id, dia: dia)
-            let serie = (try? await banco.escritor.read { db in try Vistas.habitosDoDia(db, dia: dia).first { $0.id == h.id }?.serie }) ?? 1
-            acenderIlha("✓ feito")
-            avisarCheck(h, feito: true, serie: serie)
         }
     }
 
     func beber(_ ml: Double) {
-        let total = painel.agua.totalMl + ml, meta = painel.agua.metaMl
         agir { [self] in
             let r = try await repo.beber(ml)
-            acenderIlha("+ \(Int(ml)) ml")
-            avisar("+", "\(Int(ml)) ml · \(litros(total)) de \(litros(meta)) l") { [weak self] in
+            avisar("+", "bebeu \(Int(ml)) ml", azul: true) { [weak self] in
                 self?.agir { [weak self] in _ = try await self?.repo.apagarGole(r.id) }
             }
         }
@@ -421,13 +433,12 @@ final class Loja {
         }
     }
 
-    func criarHabito(_ texto: String) async -> Bool {
+    func criarHabito(_ texto: String, notas: String = "", frequencia: Frequencia = .diaria, areaId: String? = nil) async -> Bool {
         let limpo = texto.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: #"^(anota|>)\s+"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'"))
             .trimmingCharacters(in: .whitespaces)
-        guard (try? await repo.criarHabito(titulo: limpo)) != nil else { return false }
-        acenderIlha("✓ hábito criado")
+        guard (try? await repo.criarHabito(titulo: limpo, frequencia: frequencia, areaId: areaId, notas: notas)) != nil else { return false }
         sincronizarEmBreve()
         return true
     }
@@ -450,7 +461,7 @@ final class Loja {
     func excluirHabito(_ h: Habito) {
         agir { [self] in
             try await repo.excluirHabito(h.id)
-            if focoHabito == h.id { focoHabito = nil }
+            if folha == .habito(h.id) { folha = nil }
             avisar("×", "hábito apagado")
         }
     }
@@ -466,9 +477,9 @@ final class Loja {
         agir { [self] in
             let antes = detalhe(t)
             let d = try await repo.contarAdiada(t.id)
-            if foco == t.id { foco = nil }
+            if folha == .tarefa(t.id) { folha = nil }
             if d.postponed >= 3 {
-                folhaDia = .saida(t.id, quebrar: false)
+                folha = .saida(t.id, quebrar: false)
                 return
             }
             try await repo.adiar(t.id)
@@ -485,7 +496,6 @@ final class Loja {
         let anterior = t
         agir { [self] in
             try await repo.mover(t.id, area: area.id)
-            acenderIlha("→ \(area.name.lowercased())")
             avisar("→", "movida para \(area.name.lowercased())") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
         }
     }
@@ -514,7 +524,7 @@ final class Loja {
         let anterior = t
         agir { [self] in
             try await repo.excluir(t.id)
-            if foco == t.id { foco = nil }
+            if folha == .tarefa(t.id) { folha = nil }
             avisar("×", "tarefa apagada") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
         }
     }
@@ -528,14 +538,6 @@ final class Loja {
         guard let id else { return nil }
         return (painel.hoje.abertas + painel.hoje.feitas + painel.inbox).first { $0.id == id }
             ?? (try? banco.escritor.read { try Tarefa.fetchOne($0, key: id) })
-    }
-
-    func daArea(_ area: Area) -> [Tarefa] {
-        (try? banco.escritor.read { try Vistas.daArea($0, area.id) }) ?? []
-    }
-
-    func doProjeto(_ id: String) -> [Tarefa] {
-        (try? banco.escritor.read { try Vistas.doProjeto($0, id) }) ?? []
     }
 
     func buscar(_ texto: String) -> Achados { (try? banco.escritor.read { try Vistas.buscar($0, texto, limite: 12) }) ?? Achados() }
@@ -561,6 +563,8 @@ final class Loja {
     }
 }
 
+func curto(_ s: String) -> String { s.count > 19 ? "\(s.prefix(18).trimmingCharacters(in: .whitespaces))…" : s }
+
 final class CaixaConexao: @unchecked Sendable {
     private let trava = NSLock()
     private var atual: Conexao?
@@ -570,5 +574,23 @@ final class CaixaConexao: @unchecked Sendable {
     var valor: Conexao? {
         get { trava.lock(); defer { trava.unlock() }; return atual }
         set { trava.lock(); atual = newValue; trava.unlock() }
+    }
+}
+
+extension Loja {
+    func agendarDia(_ t: Tarefa, _ dias: Int?) {
+        let off = offsetLocal(), anterior = t
+        guard let dias else {
+            agir { [self] in
+                try await repo.agendar(t.id, dueAt: nil)
+                avisar("→", "\(curto(t.title)) → sem data") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+            }
+            return
+        }
+        let resto = t.dueAt.flatMap(doIso).map { $0 - inicioDoDiaLocal($0, off) } ?? 0, iso = paraIso(somaDias(inicioDoDiaLocal(agoraMs(), off), dias, off) + resto)
+        agir { [self] in
+            try await repo.agendar(t.id, dueAt: iso)
+            avisar("→", "\(curto(t.title)) → \(nomeDoDia(dias))") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+        }
     }
 }

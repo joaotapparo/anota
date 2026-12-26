@@ -130,21 +130,6 @@ Casos que confundem:
 - **Texto selecionado** pode usar cereja.
 - **Sobre tinta, as cores clareiam:** cereja vira `#ff5c78` e azul vira `#8fa6ff`.
 
-**Onde o código real ainda foge** (auditoria de 25/12/2026; corrigir quando o visual novo for construído):
-
-| Onde | Hoje | Deve ser |
-|---|---|---|
-| iPhone, `Tema.swift` | não existe azul na paleta | criar `entra` `#3d63ff` e `entraTexto` `#2747d8` |
-| iPhone, `Agua.swift`, faixa de água e anel da semana em `Habitos.swift` | água cereja | azul |
-| iPhone, tarefas e hábitos feitos, ladrilho de hábitos em `Hoje.swift` | cereja | tinta |
-| iPhone, `Dinheiro.swift` e `Rodada14.swift`, entradas | verde (`p.ok`) | azul |
-| iPhone, botões `Pilula(cor: p.acento)`, chaves e campos | cereja | tinta |
-| iPhone, widgets: feitas, série e hábito feito | cereja e verde | tinta |
-| Web, `.is-feita`, `.hb.feito`, `.semana-mini i.on` | cereja | tinta |
-| Web, `--entrou` em Dinheiro | verde `#7ee2a8` | azul |
-| Web, mouse por cima (`:hover`), `.salvo`, `.analise.ok`, `.rec13-chave.on` | cereja | tinta |
-| Web, `.letreiro` | números todos cereja | sai: a navegação nova não tem letreiro |
-
 **Proporção**: cerca de 80% papel, 15% tinta e 5% cor. No máximo um azulejo cereja por grupo.
 
 ## 5. Tipografia
@@ -347,7 +332,18 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 - Cereja como enfeite, ou verde para dinheiro que entra (é azul).
 - Grade, eixo desenhado ou barra cheia em gráfico. A listra de `repeating-linear-gradient` que desenha as linhas verticais é permitida; degradê de cor, não.
 
-## 13. Conferência antes de entregar
+## 13. iPhone
+
+- Referência: `design/r30/ios` e, no código, `Compartilhado/Tema.swift`, `App/Pecas` e `App/Telas/Comum.swift`.
+- Tela em papel; toda janela é uma folha em tinta (`Tom.escuro`), uma por vez, com título em mono e ×.
+- Barra do pé: quatro miniaturas e a estrela no centro, que anota. Acima dela, a pílula e os redondos da tela; somem ao rolar para baixo.
+- Lupa no topo de toda tela. O topo troca a data pelo resumo ao rolar.
+- Aviso com desfazer: no topo, ou no pé da folha quando há folha aberta, sempre com espaço próprio, sem cobrir botão. Fica 6 s com desfazer e 3 s sem.
+- Alvo de toque de 44 px. Peça que se arrasta só prende o dedo em cima do desenho; o resto da largura rola a página.
+- Com Reduzir Movimento, as peças ficam paradas em uma pose inteira e a abertura não aparece.
+- Ícone: a estrela em tinta sobre papel, sem fundo colorido.
+
+## 14. Conferência antes de entregar
 
 - [ ] Um número gigante, uma peça só dela e uma pílula.
 - [ ] A peça se mexe parada, responde ao mouse, ao clique e à mudança do dado.

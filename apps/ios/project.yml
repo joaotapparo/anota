@@ -48,7 +48,6 @@ targets:
         UIAppFonts:
           - Geist.ttf
           - GeistMono.ttf
-          - Doto.ttf
           - InstrumentSerif-Italic.ttf
           - InstrumentSerif-Regular.ttf
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -87,7 +86,6 @@ targets:
         UIAppFonts:
           - Geist.ttf
           - GeistMono.ttf
-          - Doto.ttf
           - InstrumentSerif-Italic.ttf
           - InstrumentSerif-Regular.ttf
         NSExtension:

@@ -62,18 +62,17 @@ struct CartaoSiri: View {
     let t: Tarefa
 
     var body: some View {
-        let p = Paleta.com(id: Compartilhado.preferencias.string(forKey: "anota.paleta") ?? Paleta.padrao.id)
         HStack(alignment: .top, spacing: 12) {
-            Text("✓").font(Fonte.mono(16, .bold)).foregroundStyle(p.noAcento).frame(width: 30, height: 30).background(p.acento)
+            Circle().fill(Cor.tinta).frame(width: 30, height: 30).overlay { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Cor.papel) }
             VStack(alignment: .leading, spacing: 4) {
-                Text("anotado · \(t.inbox ? "inbox" : "hoje")").rotulo(p, tamanho: 9)
-                Text(t.title).font(Fonte.mono(15, .medium)).foregroundStyle(p.texto)
-                if t.dueAt != nil { Text(quando(t)).font(Fonte.mono(11)).foregroundStyle(p.acento) }
+                Mono("anotado · \(t.inbox ? "inbox" : "hoje")", 11)
+                Text(t.title).font(Fonte.sans(17, .medium)).foregroundStyle(Cor.tinta)
+                if t.dueAt != nil { Mono(quando(t), 11) }
             }
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(p.fundo)
+        .background(Cor.papel)
     }
 }
 

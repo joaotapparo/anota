@@ -1,0 +1,21 @@
+:root { --papel: #e7e4de; --tinta: #161616; --tinta-2: #5b5a55; --linha: rgba(22, 22, 22, .14); --sinal: #f5103f; --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(28px, 5vw, 90px); padding: 0 clamp(28px, 4vw, 64px); background: var(--papel); color: var(--tinta); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.mono { margin: 0; font: 400 12px/1.45 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); }
+main { display: grid; place-items: center; }
+.fone { --e: 1; width: calc(421px * var(--e)); height: calc(880px * var(--e)); position: relative; }
+.fone::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--tinta); border-radius: calc(66px * var(--e)); }
+.fone iframe { position: absolute; left: calc(14px * var(--e)); top: calc(14px * var(--e)); width: 393px; height: 852px; border: 0; border-radius: 52px; outline: 1.5px solid var(--tinta); transform: scale(var(--e)); transform-origin: 0 0; background: var(--papel); }
+.indice { align-self: center; justify-self: end; width: 260px; max-height: 100vh; overflow-y: auto; scrollbar-width: none; padding: 16px 0 16px 20px; }
+.indice h1 { margin: 0 0 8px; font: 500 28px/1.1 var(--sans); letter-spacing: -.035em; }
+.indice .mono { margin-top: 11px; padding-bottom: 3px; border-bottom: 1px solid var(--tinta); }
+.indice button { position: relative; display: block; width: 100%; height: 24px; font-size: 13px; border-bottom: 1px solid var(--linha); }
+.indice button::before { content: ""; position: absolute; left: -17px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--sinal); transform: scale(0); transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.indice .on { font-weight: 500; } .indice .on::before { transform: none; }
+.indice button:focus-visible { outline: 2px solid var(--sinal); outline-offset: 2px; }
+.nota { align-self: center; max-width: 320px; }
+.nota h2 { margin: 10px 0 14px; font: italic 400 34px/1.05 "Instrument Serif", Georgia, serif; }
+.nota ul { margin: 0; padding: 0; list-style: none; } .nota li { padding: 11px 0; border-top: 1px solid var(--linha); } .nota li:first-child { border-color: var(--tinta); }
+.nota .mono:last-child { margin-top: 22px; }
+@media (max-width: 1000px) { .nota { display: none; } body { grid-template-columns: 220px 1fr; } .indice { width: 200px; } }

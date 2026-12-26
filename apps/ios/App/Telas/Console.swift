@@ -3,280 +3,214 @@ import SwiftUI
 
 struct Raiz: View {
     @Environment(Loja.self) private var loja
+    @Environment(\.scenePhase) private var fase
 
     var body: some View {
         ZStack {
-            (loja.conexao == nil ? Color.hex(0x0B0B0B) : loja.paleta.fundo).ignoresSafeArea()
+            Cor.papel.ignoresSafeArea()
             if loja.conexao == nil { AcessoTela().transition(.opacity) } else { Console().transition(.opacity) }
         }
-        .environment(\.paleta, loja.paleta)
-        .preferredColorScheme(loja.conexao == nil || loja.aba == .dinheiro ? .dark : .light)
-        .tint(loja.paleta.acento)
+        .preferredColorScheme(.light)
+        .tint(Cor.tinta)
         .animation(.smooth, value: loja.conexao == nil)
     }
 }
 
 struct Console: View {
     @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
 
     var body: some View {
-        @Bindable var loja = loja
         ZStack(alignment: .bottom) {
             Group {
                 if loja.vitrine {
                     Vitrine()
                 } else {
                     switch loja.aba {
-                    case .hoje: HojeTela(painel: loja.painel)
-                    case .tarefas: TarefasTela(painel: loja.painel, v: loja.vista)
-                    case .corpo: CorpoTela(painel: loja.painel)
-                    case .dinheiro: DinheiroTela(m: loja.mesFinanceiro, dados: loja.dinheiro)
+                    case .hoje: InicioTela(painel: loja.painel)
+                    case .tarefas: TarefasTela(painel: loja.painel, quadro: loja.quadro, v: loja.vista)
+                    case .corpo: CorpoTela(painel: loja.painel, quadro: loja.quadro)
+                    case .dinheiro: DinheiroTela(dados: loja.dinheiro, m: loja.mesFinanceiro)
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.opacity.combined(with: .offset(y: 8)))
-            .id(loja.aba)
-            .ignoresSafeArea(.keyboard)
-
-            if loja.capturando {
-                Color.black.opacity(0.18).ignoresSafeArea()
-                    .onTapGesture { withAnimation(.spring(duration: 0.45)) { loja.capturando = false } }
-                    .transition(.opacity)
-            }
-
-            VStack(spacing: 10) {
-                if let aviso = loja.aviso, !loja.capturando, loja.folhaDia == nil { AvisoBarra(aviso: aviso).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                if loja.capturando { CapturaFolha(modo: loja.aba == .corpo ? .habito : loja.aba == .tarefas && loja.vista == .compras ? .compra : .tarefa).transition(.opacity.combined(with: .offset(y: 24))) }
-                BarraAbas()
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 4)
+            Pe()
+            if loja.abrindo { Abertura().transition(.identity) }
         }
-        .sheet(item: Binding(get: { loja.habito(loja.focoHabito) }, set: { loja.focoHabito = $0?.id })) { h in
-            FichaHabito(h: h).environment(loja).environment(\.paleta, p)
-                .presentationBackground(Color.hex(0x0B0B0B)).presentationDragIndicator(.visible).presentationCornerRadius(38)
+        .ignoresSafeArea(.keyboard)
+        .overlay(alignment: .top) {
+            if let aviso = loja.aviso, loja.folha == nil { AvisoBarra(aviso: aviso).padding(.top, 6).transition(.move(edge: .top).combined(with: .offset(y: -80))) }
         }
-        .sheet(item: Binding(get: { loja.tarefa(loja.foco) }, set: { loja.foco = $0?.id })) { t in
-            FichaTarefa(t: t).environment(loja).environment(\.paleta, p)
-                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(isPresented: $loja.ajustes) {
-            AjustesTela().environment(loja).environment(\.paleta, p)
-                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(isPresented: $loja.aguaAberta) {
-            AguaTela().environment(loja).environment(\.paleta, p)
-                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(isPresented: Binding(get: { loja.folhaDia != nil }, set: { if !$0 { loja.folhaDia = nil } })) {
-            DiaFolha().environment(loja).environment(\.paleta, p)
-                .presentationBackground(loja.folhaDia?.escura == true ? Color.hex(0x0B0B0B) : p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(isPresented: $loja.buscando) {
-            BuscaTela().environment(loja).environment(\.paleta, p)
-                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(isPresented: $loja.semanaAberta) {
-            SemanaTela(r: loja.semana()).environment(loja).environment(\.paleta, p)
-                .presentationBackground(p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .sheet(item: $loja.folha) { folha in
-            Group {
-                switch folha {
-                case .lancar(let categoria): LancarTela(categoria: categoria)
-                case .ficha(let id): FichaLancamento(id: id)
-                case .metas(let vista): MetasTela(vista: vista)
-                }
-            }
-            .environment(loja).environment(\.paleta, p)
-            .presentationBackground(folha.escura ? Color.hex(0x0B0B0B) : p.fundo).presentationDragIndicator(.visible).presentationCornerRadius(38)
-        }
-        .animation(.smooth(duration: 0.3), value: loja.aba)
-    }
-}
-
-struct BarraAbas: View {
-    @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
-    @Namespace private var barra
-
-    var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                item(.hoje, "Hoje", "house")
-                item(.tarefas, "Tarefas", "checkmark", bolha: loja.painel.inbox.count, bolhaId: "bolha-inbox")
-                item(.corpo, "Corpo", "drop", bolha: loja.painel.habitos.filter { $0.cabe && !$0.feito }.count, bolhaId: "bolha-habitos")
-                item(.dinheiro, "Dinheiro", "circle")
-            }
-            .padding(6)
-            .frame(height: 70)
-            .console()
-
-            Button {
-                if loja.aba == .dinheiro {
-                    if !loja.dinheiro.contas.isEmpty { loja.folha = .lancar() }
-                    return
-                }
-                withAnimation(.spring(duration: 0.5, bounce: 0.3)) { loja.capturando.toggle() }
-            } label: {
-                Text("+").font(Fonte.sans(36, .light)).foregroundStyle(p.noAcento)
-                    .frame(width: 66, height: 66)
-                    .background(p.acento, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .shadow(color: p.acento.opacity(0.55), radius: 14, y: 10)
-                    .rotationEffect(.degrees(loja.capturando ? 45 : 0))
-            }
-            .buttonStyle(Mola(escala: 0.9))
-            .accessibilityLabel(loja.capturando ? "Fechar captura" : (loja.aba == .corpo ? "Novo hábito" : loja.aba == .dinheiro ? "Lançar" : "Anotar"))
-            .accessibilityIdentifier("anotar")
-        }
-    }
-
-    private func item(_ aba: Aba, _ rotulo: String, _ icone: String, bolha: Int = 0, bolhaId: String = "") -> some View {
-        let ativa = loja.aba == aba
-        return Button {
-            loja.capturando = false
-            loja.aba = aba
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icone).font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
-                    .overlay(alignment: .topTrailing) {
-                        if bolha > 0 {
-                            Text(String(format: "%02d", bolha)).font(Fonte.mono(8.5, .bold)).foregroundStyle(p.noAcento)
-                                .fixedSize()
-                                .padding(.horizontal, 4).frame(minHeight: 14).background(p.acento, in: Capsule())
-                                .offset(x: 14, y: -6)
-                                .contentTransition(.numericText()).accessibilityIdentifier(bolhaId)
-                        }
-                    }
-                Text(rotulo).font(Fonte.sans(10.5))
-            }
-            .foregroundStyle(ativa ? Color.hex(0x111111) : p.claroConsole)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if ativa { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(p.claroConsole).matchedGeometryEffect(id: "aba", in: barra) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(Mola())
-        .animation(.spring(duration: 0.45, bounce: 0.25), value: loja.aba)
-        .accessibilityLabel(rotulo)
-        .accessibilityIdentifier("aba-\(aba.rawValue)")
-        .accessibilityAddTraits(ativa ? .isSelected : [])
+        .sheet(isPresented: Binding(get: { loja.folha != nil }, set: { if !$0 { loja.folha = nil } })) { FolhaRaiz() }
     }
 }
 
 struct AvisoBarra: View {
     @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
+    @Environment(\.tom) private var tom
     let aviso: Aviso
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(p.acento).frame(width: 7, height: 7)
-            Text(aviso.texto).font(Fonte.mono(11.5, .medium)).textCase(.uppercase).lineLimit(1)
-            Spacer(minLength: 4)
+            Circle().fill(aviso.azul ? (tom.fundo == Cor.tinta ? Cor.azul : Tom.escuro.entra) : tom.fundo).frame(width: 8, height: 8)
+            Mono(aviso.texto, cor: tom.fundo).lineLimit(1)
             if let desfazer = aviso.desfazer {
-                Button("desfazer") { desfazer(); loja.aviso = nil }
-                    .font(Fonte.mono(11.5, .medium)).foregroundStyle(Color.hex(0x111111))
-                    .padding(.horizontal, 12).frame(height: 34)
-                    .background(p.claroConsole, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityIdentifier("desfazer")
+                Button { desfazer(); withAnimation(.smooth) { loja.aviso = nil } } label: {
+                    Mono("desfazer", cor: tom.texto, peso: .medium).padding(.horizontal, 13).frame(height: 32).background(tom.fundo, in: Capsule()).contentShape(Rectangle().inset(by: -6))
+                }
+                .buttonStyle(Mola()).fixedSize().accessibilityIdentifier("desfazer")
             }
         }
-        .padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 46)
-        .console(14)
+        .padding(.leading, 16).padding(.trailing, aviso.desfazer == nil ? 16 : 6).frame(height: 44)
+        .background(tom.texto, in: Capsule()).padding(.horizontal, 12)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("aviso")
         .task(id: aviso.id) {
-            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(aviso.desfazer == nil ? 3 : 6))) != nil else { return }
             if loja.aviso?.id == aviso.id { withAnimation(.smooth) { loja.aviso = nil } }
         }
     }
 }
 
-struct CapturaFolha: View {
-    enum Modo {
-        case tarefa, habito, compra
-        var titulo: String { switch self { case .tarefa: "anota ›"; case .habito: "novo hábito ›"; case .compra: "na lista ›" } }
-        var exemplo: String { switch self { case .tarefa: "ligar para o síndico amanhã 9h"; case .habito: "meditar 10 min"; case .compra: "leite, 2 kg de arroz, café" } }
-        var rotulo: String { switch self { case .tarefa: "Capturar tarefa"; case .habito: "Criar hábito"; case .compra: "Pôr na lista de compras" } }
-    }
+struct Pe: View {
     @Environment(Loja.self) private var loja
-    @Environment(\.paleta) private var p
-    var modo = Modo.tarefa
-    @State private var texto = ""
-    @FocusState private var focado: Bool
 
     var body: some View {
-        let c = texto.isEmpty || modo != .tarefa ? nil : analisarCaptura(texto, agoraMs: agoraMs(), offsetMin: offsetLocal())
-        VStack(alignment: .leading, spacing: 8) {
-            Text(modo.titulo).font(Fonte.mono(11, .medium)).foregroundStyle(p.acento)
-            ZStack(alignment: .leading) {
-                Text(espelho(c)).font(Fonte.sans(22)).tracking(-0.4).lineLimit(2).allowsHitTesting(false)
-                TextField("", text: $texto, prompt: Text(modo.exemplo).foregroundStyle(Color.white.opacity(0.3)), axis: .vertical)
-                    .font(Fonte.sans(22)).tracking(-0.4).foregroundStyle(.clear).tint(p.acento)
-                    .lineLimit(1...2)
-                    .focused($focado).submitLabel(.done).autocorrectionDisabled().textContentType(nil)
-                    .onChange(of: texto) { _, novo in if novo.contains("\n") { texto = novo.replacingOccurrences(of: "\n", with: ""); enviar() } }
-                    .accessibilityIdentifier("captura")
-                    .accessibilityLabel(modo.rotulo)
+        VStack(spacing: 0) {
+            if !loja.recolhida {
+                HStack(spacing: 10) { acoes }
+                    .padding(.top, 10).padding(.bottom, 12).frame(height: 78)
+                    .overlay(alignment: .top) { Rectangle().fill(Cor.linha).frame(height: 1) }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            HStack(spacing: 8) {
-                if let r = c.flatMap(rotuloData) {
-                    Text(r).font(Fonte.mono(10, .medium)).textCase(.uppercase).foregroundStyle(.white)
-                        .padding(.horizontal, 7).padding(.vertical, 3).background(p.acento, in: RoundedRectangle(cornerRadius: 5))
-                        .accessibilityIdentifier("captura-leitura")
+            VStack(spacing: 0) {
+                if loja.sync == .offline || (loja.sync == .recusado) {
+                    Mono(loja.sync == .recusado ? "token recusado · entre de novo" : "sem rede · \(loja.painel.pendentes == 0 ? "nada na fila" : "\(loja.painel.pendentes) para enviar")", 11, cor: Cor.tinta)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).accessibilityIdentifier("sync")
                 }
-                Text(destino(c)).font(Fonte.mono(10, .medium)).textCase(.uppercase).foregroundStyle(Color.hex(0xA9A8A2))
-                Spacer()
+                BarraAbas()
             }
-            .animation(.smooth(duration: 0.25), value: c?.dueAt)
+            .background(Cor.papel)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .console()
-        .onAppear { focado = true }
+        .padding(.horizontal, 20)
+        .clipped()
+        .background(Cor.papel.ignoresSafeArea(edges: .bottom))
     }
 
-    private func espelho(_ c: Captura?) -> AttributedString {
-        var a = AttributedString(texto)
-        a.foregroundColor = Color.hex(0xF1F0EC)
-        guard let r = c?.expressao, let faixa = Range(r, in: texto), let inicio = AttributedString.Index(faixa.lowerBound, within: a),
-              let fim = AttributedString.Index(faixa.upperBound, within: a) else { return a }
-        a[inicio..<fim].foregroundColor = p.acento
-        return a
-    }
-
-    private func rotuloData(_ c: Captura) -> String? {
-        c.dueAt.map { quando(dueAt: $0, pinned: false) }
-    }
-
-    private func destino(_ c: Captura?) -> String {
-        if modo == .habito { return "todo dia · edite na ficha" }
-        if modo == .compra { return texto.isEmpty ? "separe por vírgula" : { $0 == 1 ? "1 item" : "\($0) itens" }(lerItens(texto).count) }
-        guard let c else { return "enter para anotar" }
-        return c.inbox ? "vai para a inbox" : "entra no seu hoje"
-    }
-
-    private func enviar() {
-        let bruto = texto.trimmingCharacters(in: .whitespaces)
-        guard !bruto.isEmpty else { return }
-        Task {
-            if modo == .compra {
-                let n = await loja.anotarCompras(bruto)
-                guard n > 0 else { return }
-                loja.avisar("✓", n == 1 ? "1 item na lista" : "\(n) itens na lista")
-            } else if modo == .habito {
-                guard await loja.criarHabito(bruto) else { return }
-                loja.avisar("✓", "hábito criado")
+    @ViewBuilder private var acoes: some View {
+        switch loja.aba {
+        case .hoje: inicio
+        case .tarefas:
+            if loja.vista == .compras {
+                let n = loja.dinheiro.compras.filter { $0.checkedAt != nil }.count
+                Pil(texto: "Fechar compra", icone: "checkmark", nota: "\(n) na cesta", id: "compra-fechar", ligada: n > 0) { loja.folha = .fecharCompra }
+                Redondo(icone: "plus", rotulo: "Pôr um item", id: "compra-mais") { loja.folha = .captura("", compra: true) }
             } else {
-                guard let t = await loja.capturar(bruto) else { return }
-                loja.avisar("✓", t.inbox ? "capturada · inbox" : "capturada · hoje\(horaLocal(t.dueAt).map { " · \($0)" } ?? "")")
+                Pil(texto: "E agora?", icone: "arrow.right", nota: loja.painel.hoje.abertas.isEmpty ? "" : "\(loja.painel.hoje.abertas.count) esperando", id: "abrir-agora") { loja.folha = fimDoDia ? .fechar : .agora(nil) }
+                Redondo(texto: "seu\ndia", rotulo: "Seu dia", id: "abrir-plano-redondo") { loja.folha = .plano }
             }
-            texto = ""
-            focado = false
-            try? await Task.sleep(for: .milliseconds(120))
-            withAnimation(.spring(duration: 0.45, bounce: 0.2)) { loja.capturando = false }
+        case .corpo:
+            Pil(texto: "250 ml", icone: "drop", azul: true, id: "agua-beber") { loja.beber(250) }
+            Redondo(texto: "+500", rotulo: "Beber 500 ml") { loja.beber(500) }
+            Redondo(texto: "+150", rotulo: "Beber 150 ml") { loja.beber(150) }
+        case .dinheiro:
+            if loja.secao == .fixas {
+                Pil(texto: "Nova conta fixa", icone: "plus", id: "nova-recorrente", ligada: !loja.dinheiro.contas.isEmpty) { loja.folha = .fixa(nil) }
+            } else {
+                Pil(texto: "Lançar", icone: "plus", id: "lancar", ligada: !loja.dinheiro.contas.isEmpty) { loja.folha = .lancar(categoria: nil) }
+                if !loja.dinheiro.contas.isEmpty { Redondo(texto: "saldo", tamanho: 12, rotulo: "Ajustar saldo", id: "ajustar-saldo") { loja.folha = .saldo(nil) } }
+            }
         }
+    }
+
+    private var fimDoDia: Bool { loja.agoraMinuto >= ContextoDoDia.fimDoDia && loja.plano.guardado?.closedAt == nil }
+
+    @ViewBuilder private var inicio: some View {
+        if let c = loja.cronometro {
+            Pil(texto: "Terminei", icone: "checkmark", id: "crono-terminei") { loja.terminar(tudo: false) }
+            Redondo(icone: c.pausadoCom == nil ? "pause" : "play", rotulo: c.pausadoCom == nil ? "Pausar" : "Continuar", id: "crono-pausar") { loja.pausar() }
+            Redondo(texto: "+5", rotulo: "Mais 5 minutos", id: "crono-mais") { loja.maisCinco() }
+        } else if let t = loja.proxima {
+            Pil(texto: "Concluir", icone: "checkmark", nota: loja.nomeDaArea(t.areaId)?.lowercased() ?? (t.inbox ? "inbox" : ""), id: "concluir-proxima") { loja.alternar(t) }
+            Redondo(icone: "play", rotulo: "Começar o cronômetro", id: "comecar-proxima") { loja.comecar(t) }
+            Redondo(icone: "arrow.clockwise", rotulo: "Trocar a próxima", id: "trocar-proxima") { loja.trocarProxima() }
+        } else {
+            Pil(texto: "Fechar o dia", icone: "checkmark", id: "fechar-dia") { loja.folha = .fechar }
+        }
+    }
+}
+
+@MainActor
+final class MotorDaBarra {
+    private var cheio: [Aba: Elastico] = [:]
+    private var fase: [Aba: Double] = [:]
+    private var giro = Elastico(), ultimo: Double?
+    var voltas = 0
+    var fora = false
+
+    func quadro(_ g: GraphicsContext, _ t: CGSize, _ quando: Date, ativa: Aba) {
+        let s = quando.timeIntervalSinceReferenceDate, dt = min(0.05, max(0, s - (ultimo ?? s))), parado = Movimento.parado
+        ultimo = s
+        let p = Pena(g), col = t.width / 5
+        giro.alvo = Double(voltas) * .pi * 2 + (parado ? 0.3 : sin(s * 0.55) * 0.34)
+        giro.passo(dt, 40, 9)
+        if !fora { DesenhoEstrela.desenhar(p, col * 2.5, 31, 24, giro.v) }
+        for (a, k) in [(Aba.hoje, 0.5), (.tarefas, 1.5), (.corpo, 3.5), (.dinheiro, 4.5)] {
+            var c = cheio[a] ?? Elastico()
+            c.alvo = a == ativa ? 1 : 0
+            c.passo(dt, 60, 13)
+            cheio[a] = c
+            if a == ativa, !parado { fase[a, default: 0] += dt }
+            let f = max(0, min(1, c.v)), z = fase[a] ?? 0
+            p.mover(col * k, 33, escala: 0.92) {
+                Miniatura.desenhar(a, p, Cor.papel, .hex(0x8B8983), z)
+                if f > 0.01 { p.recortar(Path(CGRect(x: -30, y: 26 - 52 * f, width: 60, height: 52 * f))) { Miniatura.desenhar(a, p, Cor.tinta, Cor.papel, z) } }
+            }
+        }
+        p.descarregar()
+    }
+}
+
+struct BarraAbas: View {
+    @Environment(Loja.self) private var loja
+    @State private var motor = MotorDaBarra()
+
+    var body: some View {
+        let ativa = loja.aba
+        ZStack {
+            TimelineView(.animation(minimumInterval: 1.0 / 40, paused: Movimento.parado)) { ctx in
+                Canvas { g, t in motor.quadro(g, t, ctx.date, ativa: ativa) }
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+            HStack(spacing: 0) {
+                item(.hoje, "Início")
+                item(.tarefas, "Tarefas")
+                coluna("Anotar", forte: true, linha: true) { loja.folha = .captura("", compra: false); motor.voltas += 1 }.accessibilityIdentifier("anotar")
+                item(.corpo, "Corpo")
+                item(.dinheiro, "Dinheiro")
+            }
+        }
+        .frame(height: 78)
+        .overlay(alignment: .top) { Rectangle().fill(Cor.tinta).frame(height: 1) }
+        .onChange(of: loja.giros) { motor.voltas += 1 }
+        .onChange(of: loja.abrindo, initial: true) { motor.fora = loja.abrindo }
+        .sensoryFeedback(.selection, trigger: loja.aba)
+    }
+
+    private func item(_ a: Aba, _ nome: String) -> some View {
+        coluna(nome, forte: loja.aba == a, linha: a != .hoje) {
+            loja.area = nil
+            withAnimation(.smooth(duration: 0.3)) { loja.recolhida = false }
+            loja.aba = a
+        }
+        .accessibilityIdentifier("aba-\(a.rawValue)").accessibilityAddTraits(loja.aba == a ? .isSelected : [])
+    }
+
+    private func coluna(_ nome: String, forte: Bool, linha: Bool, _ acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            Text(nome).font(Fonte.sans(12, forte ? .medium : .regular)).foregroundStyle(forte ? Cor.tinta : Cor.apoio)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(.bottom, 5).contentShape(Rectangle())
+                .overlay(alignment: .leading) { if linha { Rectangle().fill(Cor.linha).frame(width: 1) } }
+        }
+        .buttonStyle(.plain)
     }
 }

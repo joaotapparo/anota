@@ -64,6 +64,21 @@ public struct Repositorio: Sendable {
     }
 
     @discardableResult
+    public func duplicar(_ id: String) async throws -> Tarefa {
+        let agora = relogio.agora(), instante = paraIso(agora)
+        return try await banco.escritor.write { db in
+            guard let t = try Tarefa.fetchOne(db, key: id) else { throw ErroRepositorio.naoEncontrada }
+            let c = Tarefa(
+                id: uuidv7(agora), title: t.title, notes: t.notes, areaId: t.areaId, projectId: t.projectId, inbox: t.inbox, pinned: t.pinned,
+                dueAt: t.dueAt, recurrence: nil, seriesId: nil, seriesIdx: nil, status: "open", completedAt: nil,
+                createdAt: instante, updatedAt: instante, deletedAt: nil
+            )
+            try salvar(db, c)
+            return c
+        }
+    }
+
+    @discardableResult
     public func concluir(_ id: String) async throws -> Tarefa {
         let offset = relogio.offset()
         return try await banco.escritor.write { db in
