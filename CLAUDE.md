@@ -90,7 +90,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.
 - Com migração nova o job falha de propósito. Depois de todo deploy manual, mova a tag: `git tag -f publicado && git push -f origin refs/tags/publicado`.
-- Depende dos segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`. Enquanto o usuário não os gravar em Settings → Secrets and variables → Actions, o job `Publicar` falha e o deploy é feito na mão.
+- Usa os segredos `CLOUDFLARE_API_TOKEN` (permissão de editar Workers) e `CLOUDFLARE_ACCOUNT_ID`, gravados no GitHub e testados em 25/12/2026. Todo envio à `main` que mexe nessas pastas vai para produção: peça confirmação ao usuário antes.
 
 ## Onde paramos (19/12/2026)
 
@@ -105,7 +105,6 @@ Próximos passos sugeridos, ainda não feitos. Pergunte ao usuário antes de com
 3. Script de reinstalação no iPhone com um comando só, por causa da validade de 7 dias.
 4. CI do iOS: rodar `swift test` do `AnotaKit` no GitHub Actions (runner macOS).
 5. Verificação da Fase 5: o usuário usar o app fora de casa, no 4G.
-6. O usuário gravar os segredes da publicação automática (veja acima).
 
 Observação: um `workerd` antigo da sessão do opencode pode estar ocupando a porta 8790. Ele não foi iniciado por este agente e não deve ser encerrado sem perguntar.
 
