@@ -1,14 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { DIAS_CURTOS, diaSemana, somarDias, type DetalhePut, type Tarefa, type TarefaPatch } from "@anota/shared";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Estado } from "./api";
 import { Compras } from "./Compras";
 import type { Estagio } from "./comum";
 import { Ficha } from "./Ficha";
 import { feitasPorDia, tempoCurto } from "./inicioVista";
 import { engrenagens, type Engrenagem } from "./instrumentos/engrenagens";
-import { Azulejo, Conta, Linhas, Marca, Peca, Rola, Tela, useAtual, usePeca, usePor } from "./pecas";
-import { conjunto, codigoArea, dois, grupos, idVista, type Dia, type TarefaVista, type Vista } from "./vista";
+import { Conta, Linhas, Marca, Peca, Rola, Tela, useAtual, usePeca, usePor } from "./pecas";
+import { TomateDoCiclo } from "./Pomodoro";
+import { codigoArea, dois, grupos, idVista, SEM_AREA, semArea, type Dia, type TarefaVista, type Vista } from "./vista";
 
 export type AreaFiltrada = string | null;
 
@@ -22,11 +23,10 @@ interface TarefasProps {
   offset: number;
   vista: Vista | "compras";
   areaF: AreaFiltrada;
-  cabe: number | null;
+  pomodoro: { tempo: string; nome: string; nota: string; correndo: boolean; focos: number };
   daVista: TarefaVista[];
   visiveis: TarefaVista[];
-  soltas: TarefaVista[];
-  contagens: { hoje: number; proximos: number; inbox: number; todas: number; compras: number; projeto: (id: string) => number };
+  contagens: { abertas: number; semArea: number; compras: number; projeto: (id: string) => number };
   duracao: (id: string) => number;
   sel: string | null;
   ficha: boolean;
@@ -41,7 +41,7 @@ interface TarefasProps {
   avisar: (sinal: string, texto: string, desfazer?: () => void) => void;
   aoVista: (v: Vista | "compras") => void;
   aoArea: (id: string) => void;
-  aoCabe: (m: number | null) => void;
+  aoPomodoro: () => void;
   aoAnotar: () => void;
   aoSelecionar: (id: string) => void;
   aoFecharFicha: () => void;
@@ -54,28 +54,14 @@ interface TarefasProps {
   aoDetalhar: (t: Tarefa, campos: Partial<DetalhePut>) => void;
 }
 
-const TEMPOS: [number, 0 | 2][] = [[15, 0], [30, 2], [60, 2]];
+const LIMITE_SEM_DATA = 10;
 const repeticao = (t: Tarefa): string | null => (t.recurrence === null ? null : `Repete ${t.recurrence === "daily" ? "diária" : t.recurrence.startsWith("weekly:") ? "semanal" : "mensal"}`);
-
-function comUnidade(m: number) {
-  return m < 60 ? (
-    <>
-      {m}
-      <small>min</small>
-    </>
-  ) : (
-    tempoCurto(m)
-  );
-}
 
 export function Tarefas(p: TarefasProps) {
   const { vista, estado, contagens } = p;
   const id = vista === "compras" ? "compras" : idVista(vista);
   const abas: { v: Vista | "compras"; id: string; nome: string; n: number }[] = [
-    { v: "hoje", id: "hoje", nome: "hoje", n: contagens.hoje },
-    { v: "proximos", id: "proximos", nome: "próximos", n: contagens.proximos },
-    { v: "inbox", id: "inbox", nome: "inbox", n: contagens.inbox },
-    { v: "todas", id: "todas", nome: "todas", n: contagens.todas },
+    { v: "abertas", id: "abertas", nome: "abertas", n: contagens.abertas },
     ...estado.projects
       .filter((x) => !x.archived)
       .map((x) => {
@@ -125,26 +111,25 @@ export function Tarefas(p: TarefasProps) {
 }
 
 function Lista(p: TarefasProps & { vista: Vista }) {
-  const { vista, daVista, visiveis, areaF, cabe, duracao, estado, soltas } = p;
+  const { vista, daVista, visiveis, areaF, duracao, estado } = p;
+  const [tudo, setTudo] = useState(false);
   const abertas = visiveis.filter((t) => !t.feita);
   const feitas = visiveis.length - abertas.length;
   const atrasadas = abertas.filter((t) => t.classe === "atrasada").length;
   const somar = (ts: readonly TarefaVista[]): number => ts.reduce((s, t) => s + duracao(t.tarefa.id), 0);
   const areas = estado.areas.toSorted((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
-  const listas = grupos(vista, visiveis, p.nomeDaArea);
+  const listas = grupos(visiveis);
 
-  const cabeNoTempo = (t: TarefaVista): boolean => cabe === null || duracao(t.tarefa.id) <= cabe;
-  const base = vista === "inbox" ? conjunto("todas", soltas) : daVista;
+  const soltas = daVista.filter((t) => !t.feita && semArea(t));
   const engrenagem = (id: string, txt: string, ts: readonly TarefaVista[], rot?: string): Omit<Engrenagem, "aoClicar"> => {
-    const vistas = ts.filter(cabeNoTempo);
-    const a = vistas.filter((t) => !t.feita);
-    const prontas = vistas.length - a.length;
-    return { id, txt, rot: rot ?? `${prontas} de ${vistas.length}`, abertas: a.length, frac: vistas.length === 0 ? 0 : prontas / vistas.length, atraso: a.some((t) => t.classe === "atrasada"), ativa: areaF === id, cls: "area21" };
+    const a = ts.filter((t) => !t.feita);
+    const prontas = ts.length - a.length;
+    return { id, txt, rot: rot ?? `${prontas} de ${ts.length}`, abertas: a.length, frac: ts.length === 0 ? 0 : prontas / ts.length, atraso: a.some((t) => t.classe === "atrasada"), ativa: areaF === id, cls: "area21" };
   };
-  const daEngrenagem = (id: string): TarefaVista[] => base.filter((t) => !t.inbox && t.area === id);
+  const daEngrenagem = (id: string): TarefaVista[] => daVista.filter((t) => t.area === id);
   const todas = areas.map((a) => engrenagem(a.id, a.name, daEngrenagem(a.id)));
   const cheias = todas.filter((e) => daEngrenagem(e.id).length > 0);
-  const pecas = [...(vista === "inbox" && daVista.length > 0 ? [engrenagem("inbox", "Inbox", daVista, "para organizar")] : []), ...(cheias.length === 0 ? todas : cheias)];
+  const pecas = [...(soltas.length > 0 ? [engrenagem(SEM_AREA, "Sem área", soltas, "para organizar")] : []), ...(cheias.length === 0 ? todas : cheias)];
 
   const escolher = useAtual(p.aoArea);
   const { caixa, peca } = usePeca((el, sinal) => engrenagens(el, sinal, { aoEscolher: (id) => escolher.current(id) }));
@@ -155,11 +140,10 @@ function Lista(p: TarefasProps & { vista: Vista }) {
     ),
   );
 
-  const daArea = daVista.filter((t) => !t.feita && (areaF === null || (areaF === "inbox" ? t.inbox : t.area === areaF)));
   const sete = useMemo(() => Array.from({ length: 7 }, (_, i) => somarDias(p.hoje, i - 6)), [p.hoje]);
   const prontas = useMemo(() => feitasPorDia(estado.tasks, sete, p.offset), [estado.tasks, sete, p.offset]);
-  const filtros = [areaF === null ? null : areaF === "inbox" ? "inbox" : p.nomeDaArea(areaF).toLowerCase(), cabe === null ? null : `até ${tempoCurto(cabe)}`].filter((x) => x !== null);
-  const lugar = vista === "hoje" ? "para hoje" : vista === "proximos" ? "já marcadas" : vista === "inbox" ? "sem lugar" : vista === "todas" ? "ao todo" : "no projeto";
+  const filtro = areaF === null ? null : areaF === SEM_AREA ? "sem área" : p.nomeDaArea(areaF).toLowerCase();
+  const lugar = typeof vista === "object" ? "no projeto" : "ao todo";
 
   return (
     <div className="g20 tar21">
@@ -175,8 +159,6 @@ function Lista(p: TarefasProps & { vista: Vista }) {
         <p className="mono sub20" id="tarSub" data-entra>
           {abertas.length === 0 ? (
             "nada aberto aqui"
-          ) : vista === "inbox" ? (
-            "escolha uma área e a nota sai daqui"
           ) : (
             <>
               {abertas.length === 1 ? "leva " : "levam "}
@@ -186,16 +168,10 @@ function Lista(p: TarefasProps & { vista: Vista }) {
           )}
         </p>
         <div className="rolo" id="lista">
-          {filtros.length > 0 && (
+          {areaF !== null && (
             <p className="mono filtro13">
-              {`só ${filtros.join(" e ")} `}
-              <button
-                type="button"
-                onClick={() => {
-                  if (areaF !== null) p.aoArea(areaF);
-                  if (cabe !== null) p.aoCabe(cabe);
-                }}
-              >
+              {`só ${filtro ?? ""} `}
+              <button type="button" onClick={() => p.aoArea(areaF)}>
                 × tirar filtro
               </button>
             </p>
@@ -203,15 +179,21 @@ function Lista(p: TarefasProps & { vista: Vista }) {
           {listas.length === 0 && <p className="mono grupo-rot vazio21 lista-vazia">nada por aqui</p>}
           {listas.map(([nome, ts, tipo]) => {
             const soma = somar(ts.filter((t) => !t.feita));
+            const curto = tipo === "semdata" && !tudo && ts.length > LIMITE_SEM_DATA && !ts.slice(LIMITE_SEM_DATA).some((t) => t.tarefa.id === p.sel);
             return (
-              <section key={nome} data-grupo={tipo === "" ? "abertas" : tipo}>
+              <section key={nome} data-grupo={tipo}>
                 <header className="mono grupo-rot">
                   <span>{nome}</span>
                   <b>{soma === 0 ? dois(ts.length) : tempoCurto(soma)}</b>
                 </header>
-                {ts.map((t) => (
+                {(curto ? ts.slice(0, LIMITE_SEM_DATA) : ts).map((t) => (
                   <Linha key={t.tarefa.id} t={t} p={p} areas={areas} />
                 ))}
+                {curto && (
+                  <button type="button" className="mono mais32" onClick={() => setTudo(true)}>
+                    {`+ mostrar mais ${ts.length - LIMITE_SEM_DATA}`}
+                  </button>
+                )}
               </section>
             );
           })}
@@ -226,29 +208,17 @@ function Lista(p: TarefasProps & { vista: Vista }) {
       </div>
       <Peca caixa={caixa} id="areasPeca" rotulo="tarefas abertas por área" />
       <div className="col tar-lado">
-        <p className="mono kicker" data-entra>
-          se eu tiver
-        </p>
-        <div className="tiles" id="cabeLista" data-entra>
-          {TEMPOS.map(([m, t]) => {
-            const quais = daArea.filter((x) => duracao(x.tarefa.id) <= m);
-            return (
-              <Azulejo
-                key={m}
-                t={t}
-                num={comUnidade(m === 60 ? 60 : m)}
-                nome={quais.length === 0 ? "não cabe nada" : quais.length === 1 ? "cabe uma" : `cabem ${quais.length}`}
-                freq={quais[0]?.titulo ?? "pegue mais tempo"}
-                ok={cabe === m ? "✓" : "↗"}
-                on={cabe === m}
-                rotulo={`só o que cabe em ${m} minutos`}
-                dados={{ cabe: String(m) }}
-                aoClicar={() => p.aoCabe(m)}
-              />
-            );
-          })}
-          <Azulejo t={0} num={comUnidade(somar(daArea))} nome="tudo que falta" freq={cabe === null ? "sem limite" : "tirar o limite"} ok={cabe === null ? "✓" : "×"} rotulo="mostrar tudo" aoClicar={() => cabe !== null && p.aoCabe(cabe)} />
-        </div>
+        <button type="button" id="pomoLado" className={p.pomodoro.correndo ? "correndo" : ""} aria-label={`abrir o pomodoro: ${p.pomodoro.nome}, ${p.pomodoro.tempo}`} onClick={p.aoPomodoro} data-entra>
+          <TomateDoCiclo focos={p.pomodoro.focos} />
+          <span className="pomo32-txt">
+            <span className="mono freq">{`pomodoro · ${p.pomodoro.nota}`}</span>
+            <b>{p.pomodoro.tempo}</b>
+            <span className="nome">
+              <span>{p.pomodoro.nome}</span>
+              <i aria-hidden="true">→</i>
+            </span>
+          </span>
+        </button>
         <p className="mono kicker" data-entra>
           feitas por dia
         </p>
@@ -268,7 +238,7 @@ function Lista(p: TarefasProps & { vista: Vista }) {
 function Linha({ t, p, areas }: { t: TarefaVista; p: TarefasProps & { vista: Vista }; areas: Estado["areas"] }) {
   const id = t.tarefa.id;
   const feita = t.feita || p.estagios[id] !== undefined;
-  const triar = !t.feita && (p.vista === "inbox" || t.area === null);
+  const triar = !t.feita && semArea(t);
   const repete = repeticao(t.tarefa);
   const classes = ["tarefa", triar ? "solta21" : "", feita ? "feita" : "", t.classe === "atrasada" && !t.feita ? "atrasada" : "", p.sel === id ? "sel" : "", p.novas.includes(id) ? "nova" : "", p.saindo.includes(id) ? "saindo" : ""];
   return (
@@ -322,7 +292,7 @@ function Linha({ t, p, areas }: { t: TarefaVista; p: TarefasProps & { vista: Vis
         </span>
       ) : (
         <>
-          <span className="mono meta">{t.inbox ? "inbox" : t.projeto !== null && p.vista !== "todas" && typeof p.vista === "string" ? p.nomeDoProjeto(t.projeto).toLowerCase() : t.area === null ? "" : p.nomeDaArea(t.area).toLowerCase()}</span>
+          <span className="mono meta">{t.projeto !== null && typeof p.vista === "string" ? p.nomeDoProjeto(t.projeto).toLowerCase() : t.area === null ? "" : p.nomeDaArea(t.area).toLowerCase()}</span>
           <span className="mono hora">{t.atraso ?? t.hora ?? t.quando ?? (t.tarefa.pinned || t.classe === "hoje" ? "hoje" : "—")}</span>
           <span className="mono dur">{tempoCurto(p.duracao(id))}</span>
           {t.feita ? (

@@ -24,11 +24,27 @@ struct QuadroTests {
         let ms = a.tempo.ms
         let q = try await a.banco.escritor.read { try Vistas.quadro($0, agora: ms, offset: off) }
         #expect(Set(q.todas.map(\.id)) == [hoje.id, amanha.id, solta.id])
-        #expect(q.proximas(offset: off).map(\.id) == [amanha.id])
+        #expect(q.grupos(q.todas, offset: off).map(\.0) == [.hoje, .proximas, .semData])
+        #expect(q.grupos(q.todas, offset: off).map { $0.1.map(\.id) } == [[hoje.id], [amanha.id], [solta.id]])
+        #expect(q.feitasHoje.map(\.id) == [feita.id])
         #expect(q.leva(amanha) == 10 && q.leva(solta) == 25 && q.levam(q.todas) == 60)
-        #expect(q.cabem(q.todas, em: 15).map(\.id) == [amanha.id])
         #expect(q.feitasPorDia.last == 1 && q.feitasPorDia.reduce(0, +) == 1)
         #expect(q.semana[q.dia]?.map(\.id) == [hoje.id, feita.id])
+    }
+
+    @Test("tarefa de projeto só entra em abertas quando é para hoje, está atrasada ou o projeto não tem aba")
+    func abertas() {
+        func t(_ id: String, _ due: String?, projeto: String? = nil, fixa: Bool = false) -> Tarefa {
+            Tarefa(id: id, title: id, notes: "", areaId: nil, projectId: projeto, inbox: false, pinned: fixa, dueAt: due, recurrence: nil, seriesId: nil, seriesIdx: nil, status: "open", completedAt: nil, createdAt: ts, updatedAt: ts, deletedAt: nil)
+        }
+        var q = Quadro()
+        q.dia = "2026-12-18"
+        let ontem = "2026-12-17T12:00:00.000Z", hoje = "2026-12-18T12:00:00.000Z", depois = "2026-12-20T12:00:00.000Z"
+        q.todas = [t("atrasada fixa", ontem, fixa: true), t("meta hoje", hoje, projeto: "p"), t("meta depois", depois, projeto: "p"), t("fixa", depois, fixa: true), t("antiga", nil), t("nova", nil), t("meta solta", nil, projeto: "p"), t("órfã", nil, projeto: "arquivado")]
+        let l = q.abertas(projetos: ["p"], offset: -180)
+        #expect(q.grupos(l, offset: -180).map { $0.1.map(\.id) } == [["atrasada fixa"], ["meta hoje", "fixa"], ["órfã", "nova", "antiga"]])
+        #expect(q.doProjeto("p").count == 3)
+        #expect(l.filter(\.semArea).count == 4)
     }
 
     @Test("duplicar cria outra tarefa aberta, sem repetição e com id novo")

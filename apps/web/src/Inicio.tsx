@@ -26,14 +26,13 @@ interface InicioProps {
   vivas: TarefaVista[];
   estado: Estado;
   habitos: HabitoVista[];
-  inbox: number;
+  semArea: number;
   agua: { total: number; meta: number };
   dinheiro: { saldo: number; serie: DiaFuturo[]; livre: Livre };
   cronometro: Cronometro | null;
   leitor: LeitorDeCaptura;
   duracao: (id: string) => number;
   estagios: Record<string, Estagio>;
-  nomeDaArea: (id: string) => string;
   temSugestao: boolean;
   aoConcluir: (id: string, origem: Element) => void;
   aoAbrir: (id: string) => void;
@@ -44,7 +43,8 @@ interface InicioProps {
   aoHabito: (id: string, origem: Element) => void;
   aoBeber: (ml: number) => void;
   aoIr: (rota: Rota, secao?: Secao) => void;
-  aoInbox: () => void;
+  lugar: (t: TarefaVista) => string;
+  aoSemArea: () => void;
   aoLancamento: (id: string) => void;
   aoSemana: () => void;
   aoPlano: (m: ModoDoPlano) => void;
@@ -140,7 +140,7 @@ export function Inicio(p: InicioProps) {
     ...(estado.accounts.length === 0
       ? []
       : [{ nome: "livre", f: dinheiro.livre.valor / Math.max(1, dinheiro.saldo), cor: dinheiro.livre.valor < 0 ? "alto" : "", valor: reais(dinheiro.livre.valor), icone: "↗", rotulo: "abrir previsão", agir: () => p.aoIr("dinheiro", "previsao") }]),
-    { nome: "inbox", f: p.inbox / 12, cor: p.inbox > 9 ? "alto" : "tinta", valor: `${p.inbox} ${p.inbox === 1 ? "nota" : "notas"}`, icone: "↗", rotulo: "organizar inbox", agir: p.aoInbox },
+    { nome: "sem área", f: p.semArea / 12, cor: p.semArea > 9 ? "alto" : "tinta", valor: `${p.semArea} ${p.semArea === 1 ? "tarefa" : "tarefas"}`, icone: "↗", rotulo: "dar uma área", agir: p.aoSemArea },
   ];
 
   const contas = dinheiro.serie.find((d) => d.dia === diaISO)?.itens ?? [];
@@ -177,7 +177,7 @@ export function Inicio(p: InicioProps) {
         </button>
         <button type="button" className="d-tt" onClick={() => p.aoAbrir(id)}>
           <b>{t.titulo}</b>
-          <span className="mono">{atrasada ? `atrasada · ${t.atraso ?? ""}` : `${t.hora === null ? "" : `${t.hora} · `}${t.area === null ? "inbox" : p.nomeDaArea(t.area).toLowerCase()}`}</span>
+          <span className="mono">{atrasada ? `atrasada · ${t.atraso ?? ""}` : `${t.hora === null ? "" : `${t.hora} · `}${p.lugar(t)}`}</span>
         </button>
       </div>
     );
@@ -261,7 +261,7 @@ export function Inicio(p: InicioProps) {
               >
                 <span className="pilula-ic">✓</span>
                 <Rola>Concluir</Rola>
-                <span className="mono pilula-hora">{heroi.area === null ? "inbox" : p.nomeDaArea(heroi.area).toLowerCase()}</span>
+                <span className="mono pilula-hora">{p.lugar(heroi)}</span>
               </button>
               <button type="button" className="circulo" title={cronometro === null ? "começar por 5 minutos" : "parar o cronômetro"} onClick={() => p.aoComecar(heroi)}>
                 <span>{cronometro === null ? "5 min" : "parar"}</span>

@@ -46,7 +46,7 @@ export function CampoCaptura({ leitor }: { leitor: LeitorDeCaptura }) {
           }}
         />
         <span className="mono" id="bLeitura">
-          {leitura?.tipo === "gasto" ? "valor" : "quando"} <b>{quando(leitura, leitor.dia)}</b> · <b>{leitura === null ? "inbox" : leitor.destino(leitura)}</b>
+          {leitura?.tipo === "gasto" ? "valor" : "quando"} <b>{quando(leitura, leitor.dia)}</b> · <b>{leitura === null ? "sem data" : leitor.destino(leitura)}</b>
         </span>
         <button type="submit" className="pilula-ic" aria-label="anotar">
           +

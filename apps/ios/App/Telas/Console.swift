@@ -131,7 +131,7 @@ struct Pe: View {
             Redondo(icone: c.pausadoCom == nil ? "pause" : "play", rotulo: c.pausadoCom == nil ? "Pausar" : "Continuar", id: "crono-pausar") { loja.pausar() }
             Redondo(texto: "+5", rotulo: "Mais 5 minutos", id: "crono-mais") { loja.maisCinco() }
         } else if let t = loja.proxima {
-            Pil(texto: "Concluir", icone: "checkmark", nota: loja.nomeDaArea(t.areaId)?.lowercased() ?? (t.inbox ? "inbox" : ""), id: "concluir-proxima") { loja.alternar(t) }
+            Pil(texto: "Concluir", icone: "checkmark", nota: loja.lugar(t) ?? "", id: "concluir-proxima") { loja.alternar(t) }
             Redondo(icone: "play", rotulo: "Começar o cronômetro", id: "comecar-proxima") { loja.comecar(t) }
             Redondo(icone: "arrow.clockwise", rotulo: "Trocar a próxima", id: "trocar-proxima") { loja.trocarProxima() }
         } else {

@@ -28,9 +28,11 @@ enum Aba: String, CaseIterable {
     case hoje, tarefas, corpo, dinheiro
 }
 
-enum Vista: String, CaseIterable {
-    case hoje, proximos = "próximos", inbox, todas, compras
+enum Vista: Hashable {
+    case abertas, projeto(Projeto.ID), compras
 }
+
+let semAreaId = "sem"
 
 enum Secao: String, CaseIterable {
     case extrato, gastos = "para onde vai", previsao = "previsão", receber = "a receber", fixas = "contas fixas"
@@ -49,7 +51,7 @@ final class Loja {
     private(set) var sync: EstadoSync = .nunca
     private(set) var conexao: Conexao?
     var aba: Aba = .hoje
-    var vista: Vista = .hoje
+    var vista: Vista = .abertas
     var secao: Secao = .extrato
     var area: Area.ID?
     var proximaId: Tarefa.ID?
@@ -176,7 +178,7 @@ final class Loja {
         folha = nil
         abrindo = false
         switch url.host() ?? "" {
-        case "inbox": aba = .tarefas; vista = .inbox
+        case "inbox": aba = .tarefas; vista = .abertas; area = semAreaId
         case "habitos", "corpo": aba = .corpo
         case "tarefas": aba = .tarefas
         case "dinheiro": aba = .dinheiro
@@ -523,11 +525,11 @@ final class Loja {
         }
     }
 
-    func paraInbox(_ t: Tarefa) {
+    func tirarArea(_ t: Tarefa) {
         let anterior = t
         agir { [self] in
             try await repo.mover(t.id, area: nil)
-            avisar("→", "de volta à inbox") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
+            avisar("→", "ficou sem área") { [weak self] in self?.agir { try await self?.repo.restaurar(anterior) } }
         }
     }
 
@@ -557,9 +559,13 @@ final class Loja {
         agir { [self] in try await repo.editar(t.id, titulo: titulo, notas: notas) }
     }
 
+    func lugar(_ t: Tarefa) -> String? {
+        t.semArea ? "sem área" : (nomeDaArea(t.areaId) ?? painel.projetos.first { $0.id == t.projectId }?.name)?.lowercased()
+    }
+
     func tarefa(_ id: Tarefa.ID?) -> Tarefa? {
         guard let id else { return nil }
-        return (painel.hoje.abertas + painel.hoje.feitas + painel.inbox).first { $0.id == id }
+        return (painel.hoje.abertas + painel.hoje.feitas + quadro.todas).first { $0.id == id }
             ?? (try? banco.escritor.read { try Tarefa.fetchOne($0, key: id) })
     }
 

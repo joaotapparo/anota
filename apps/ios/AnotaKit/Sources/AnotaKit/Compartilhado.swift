@@ -43,7 +43,7 @@ public struct Resumo: Equatable, Sendable {
     public var abertas: [Tarefa] = []
     public var feitas = 0
     public var total = 0
-    public var inbox = 0
+    public var semArea = 0
     public var habitos: [HabitoDoDia] = []
     public var saldoCents = 0
     public var gastoCents = 0
@@ -61,7 +61,7 @@ extension Vistas {
         r.abertas = h.abertas
         r.feitas = h.feitas.count
         r.total = h.total
-        r.inbox = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status = 'open' AND inbox = 1") ?? 0
+        r.semArea = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status = 'open' AND area_id IS NULL AND project_id IS NULL") ?? 0
         r.habitos = try habitosDoDia(db, dia: DiaLocal.de(agora, offsetMin: offset)).filter(\.cabe)
         let dinheiro = try DadosDinheiro.ler(db), mes = dinheiro.mes(DiaLocal.de(agora, offsetMin: offset).mes)
         r.saldoCents = mes.saldoTotalCents

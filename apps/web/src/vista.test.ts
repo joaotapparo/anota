@@ -1,6 +1,6 @@
 import { inicioDoDiaLocal, uuidv7, type Tarefa } from "@anota/shared";
 import { describe, expect, it } from "vitest";
-import { codigoArea, conjunto, destinoDaCaptura, concluidaHoje, grupos, idVista, paraVista, rotuloData, vencimento, type Dia } from "./vista";
+import { codigoArea, conjunto, destinoDaCaptura, concluidaHoje, grupos, idVista, naArea, paraVista, rotuloData, SEM_AREA, vencimento, type Dia } from "./vista";
 
 const OFFSET = -180;
 const AGORA = Date.UTC(2026, 11, 17, 15);
@@ -65,30 +65,50 @@ describe("conjunto e grupos", () => {
     vista({ title: "fixada amanhã", pinned: true, due_at: "2026-12-18T03:00:00.000Z" }),
     vista({ title: "agendada", due_at: "2026-12-20T03:00:00.000Z" }),
     vista({ title: "sem data" }),
-    vista({ title: "da inbox", inbox: true, due_at: "2026-12-17T12:00:00.000Z" }),
+    vista({ title: "sem área", inbox: true, due_at: "2026-12-17T12:00:00.000Z" }),
   ];
   const nomes = (lista: typeof ts) => lista.map((t) => t.titulo);
 
   it("hoje reúne atrasadas, de hoje e fixadas", () => {
-    expect(nomes(conjunto("hoje", ts))).toEqual(["atrasada", "de hoje", "fixada amanhã", "da inbox"]);
-    expect(grupos("hoje", conjunto("hoje", ts)).map((g) => g[0])).toEqual(["atrasadas", "hoje"]);
+    expect(nomes(conjunto("hoje", ts))).toEqual(["atrasada", "de hoje", "fixada amanhã", "sem área"]);
   });
 
-  it("nas outras vistas entram agendadas e sem data, e a fixada fica com as de hoje", () => {
-    const area = conjunto({ tipo: "area", id: "a1" }, ts.map((t) => ({ ...t, area: "a1" })));
-    expect(nomes(area)).toHaveLength(6);
-    expect(grupos({ tipo: "area", id: "a1" }, area).map((g) => [g[0], nomes(g[1])])).toEqual([
+  it("abertas mostra cada tarefa uma vez só, do mais urgente ao sem data (regressão)", () => {
+    const abertas = conjunto("abertas", [...ts].reverse());
+    expect(abertas).toHaveLength(ts.length);
+    expect(grupos(abertas).map((g) => [g[0], nomes(g[1])])).toEqual([
       ["atrasadas", ["atrasada"]],
-      ["com data hoje", ["de hoje", "fixada amanhã", "da inbox"]],
-      ["agendadas", ["agendada"]],
+      ["hoje", ["sem área", "de hoje", "fixada amanhã"]],
+      ["próximas", ["agendada"]],
       ["sem data", ["sem data"]],
     ]);
   });
 
-  it("inbox e projeto filtram por pertencimento", () => {
-    expect(nomes(conjunto("inbox", ts))).toEqual(["da inbox"]);
-    const noProjeto = ts.map((t) => ({ ...t, projeto: t.titulo === "sem data" ? "p1" : null }));
-    expect(nomes(conjunto({ tipo: "project", id: "p1" }, noProjeto))).toEqual(["sem data"]);
+  it("uma atrasada fixada não se repete no grupo de hoje (regressão)", () => {
+    const fixada = vista({ title: "x", pinned: true, due_at: "2026-12-16T03:00:00.000Z" });
+    expect(grupos([fixada]).map((g) => g[0])).toEqual(["atrasadas"]);
+  });
+
+  it("tarefa de projeto só entra em abertas quando é para hoje ou está atrasada", () => {
+    const doProjeto = [
+      vista({ title: "meta hoje", project_id: "p1", due_at: "2026-12-17T12:00:00.000Z" }),
+      vista({ title: "meta depois", project_id: "p1", due_at: "2026-12-20T03:00:00.000Z" }),
+      vista({ title: "meta solta", project_id: "p1" }),
+    ];
+    expect(nomes(conjunto("abertas", doProjeto))).toEqual(["meta hoje"]);
+    expect(nomes(conjunto({ tipo: "project", id: "p1" }, doProjeto))).toEqual(["meta hoje", "meta depois", "meta solta"]);
+  });
+
+  it("projeto arquivado não tem aba, então as tarefas dele ficam em abertas", () => {
+    const orfa = paraVista(tarefa({ title: "órfã", project_id: "p9" }), dia, () => null, () => false);
+    expect(nomes(conjunto("abertas", [orfa]))).toEqual(["órfã"]);
+  });
+
+  it("sem área deixa de fora o que tem área ou projeto", () => {
+    const lista = [vista({ title: "solta" }), vista({ title: "com área", area_id: "a1" }), vista({ title: "da meta", project_id: "p1" })];
+    expect(nomes(lista.filter((t) => naArea(t, SEM_AREA)))).toEqual(["solta"]);
+    expect(nomes(lista.filter((t) => naArea(t, "a1")))).toEqual(["com área"]);
+    expect(lista.filter((t) => naArea(t, null))).toHaveLength(3);
   });
 
   it("só mostra como concluída a que foi concluída hoje", () => {
@@ -108,7 +128,7 @@ describe("rótulos e identificadores", () => {
   });
 
   it("idVista dá um nome a cada vista", () => {
-    expect((["hoje", { tipo: "area", id: "abc" }, { tipo: "project", id: "def" }] as const).map((v) => idVista(v))).toEqual(["hoje", "area:abc", "project:def"]);
+    expect((["abertas", { tipo: "project", id: "def" }] as const).map((v) => idVista(v))).toEqual(["abertas", "project:def"]);
   });
 
   it("o código da área são as duas primeiras letras sem acento", () => {
@@ -119,39 +139,14 @@ describe("rótulos e identificadores", () => {
 });
 
 describe("destino da captura (regressão)", () => {
-  const area = "01a283df-9e00-7000-8000-000000000001";
   const projeto = "01a283df-9e00-7000-8000-000000000005";
-
-  it("dentro de uma área, a tarefa fica na área e fora da inbox, com ou sem data", () => {
-    expect(destinoDaCaptura({ tipo: "area", id: area }, { inbox: true })).toEqual({ area_id: area, project_id: null, inbox: false });
-    expect(destinoDaCaptura({ tipo: "area", id: area }, { inbox: false })).toEqual({ area_id: area, project_id: null, inbox: false });
-  });
 
   it("dentro de um projeto, a tarefa fica no projeto e herda a área dele", () => {
     expect(destinoDaCaptura({ tipo: "project", id: projeto }, { inbox: true })).toEqual({ area_id: null, project_id: projeto, inbox: false });
   });
 
-  it("em hoje e na inbox, quem decide é o parser", () => {
-    expect(destinoDaCaptura("hoje", { inbox: true })).toEqual({ area_id: null, project_id: null, inbox: true });
-    expect(destinoDaCaptura("inbox", { inbox: false })).toEqual({ area_id: null, project_id: null, inbox: false });
-  });
-});
-
-describe("próximos e todas", () => {
-  const amanhaCedo = vista({ title: "a", due_at: "2026-12-18T12:00:00.000Z" });
-  const amanha = vista({ title: "b", due_at: "2026-12-18T03:00:00.000Z" });
-  const depois = vista({ title: "c", due_at: "2026-12-30T03:00:00.000Z" });
-  const solta = vista({ title: "d", inbox: true });
-  const daArea = { ...vista({ title: "e" }), area: "x" };
-
-  it("próximos agrupa por dia e ordena pela data", () => {
-    const ts = conjunto("proximos", [depois, amanhaCedo, solta, amanha]);
-    expect(ts.map((t) => t.titulo)).toEqual(["b", "a", "c"]);
-    expect(grupos("proximos", ts).map(([nome, lista]) => [nome, lista.length])).toEqual([["amanhã", 2], ["30/12", 1]]);
-  });
-
-  it("todas agrupa por área e deixa a inbox de fora", () => {
-    const ts = conjunto("todas", [solta, daArea, amanha]);
-    expect(grupos("todas", ts, () => "Casa").map(([nome, lista]) => [nome, lista.length])).toEqual([["casa", 1], ["sem área", 1]]);
+  it("em abertas, quem decide é o parser", () => {
+    expect(destinoDaCaptura("abertas", { inbox: true })).toEqual({ area_id: null, project_id: null, inbox: true });
+    expect(destinoDaCaptura("abertas", { inbox: false })).toEqual({ area_id: null, project_id: null, inbox: false });
   });
 });

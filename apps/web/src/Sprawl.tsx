@@ -24,9 +24,11 @@ import { Inicio } from "./Inicio";
 import type { Barra as Marca } from "./instrumentos/barra";
 import { Plano, sugestaoDe, type AcoesDoPlano, type Cronometro, type ModoDoPlano } from "./Plano";
 import { adiada, detalheVivo, idDoDetalhe, montarTodas } from "./planoVista";
+import { JanelaPomodoro, relogio, usePomodoro } from "./Pomodoro";
+import { focosDoCiclo, inteiro, pausar, type Pomodoro as EstadoDoPomodoro } from "./pomodoroVista";
 import { ResumoSemana } from "./ResumoSemana";
 import { Tarefas, type AreaFiltrada } from "./Tarefas";
-import { conjunto, concluidaHoje, dataCurta, destinoDaCaptura, hhmm, paraVista, saudacao, temHora, type Dia, type TarefaVista, type Vista } from "./vista";
+import { conjunto, concluidaHoje, dataCurta, destinoDaCaptura, grupos, hhmm, naArea, paraVista, saudacao, SEM_AREA, semArea, temHora, type Dia, type TarefaVista, type Vista } from "./vista";
 
 const EVENTO_ATALHO = "anota-editar";
 const SEM_TAREFAS: Tarefa[] = [];
@@ -51,6 +53,7 @@ interface Atalhos {
   lista: boolean;
   buscar: () => void;
   anotar: () => void;
+  focar: () => void;
   beber: () => void;
 }
 
@@ -78,11 +81,10 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   const [rota, setRota] = useState<Rota>(() => lerHash().rota);
   const [secao, setSecao] = useState<Secao>(() => lerHash().secao);
-  const [vista, setVista] = useState<Vista | "compras">("hoje");
+  const [vista, setVista] = useState<Vista | "compras">("abertas");
   const [areaF, setAreaF] = useState<AreaFiltrada>(null);
-  const [cabe, setCabe] = useState<number | null>(null);
   const [pergunta, setPergunta] = useState<{ conta: ContaVariavel; responder: (centavos: number | null | undefined) => void } | null>(null);
-  const [janela, setJanela] = useState<"busca" | "semana" | "captura" | null>(null);
+  const [janela, setJanela] = useState<"busca" | "semana" | "captura" | "pomodoro" | null>(null);
   const [alvo, setAlvo] = useState<string | null>(null);
   const [plano, setPlano] = useState<ModoDoPlano | null>(null);
   const [cronometro, setCronometro] = useState<Cronometro | null>(null);
@@ -97,6 +99,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   const antesFlip = useRef<Map<string, DOMRect> | null>(null);
   const marca = useRef<Marca | null>(null);
+  const edicoes = useRef(new Map<string, Promise<boolean>>());
 
   const estado = consulta.data;
   const tarefasBrutas = estado?.tasks ?? SEM_TAREFAS;
@@ -112,7 +115,11 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     const mapa = new Map(projetos.map((p) => [p.id, p.area_id] as const));
     return (id: string) => mapa.get(id) ?? null;
   }, [projetos]);
-  const vistas = useMemo(() => tarefas.map((t) => paraVista(t, dia, areaDoProjeto)), [tarefas, dia, areaDoProjeto]);
+  const temAba = useMemo(() => {
+    const ativos = new Set(projetos.filter((p) => !p.archived).map((p) => p.id));
+    return (id: string) => ativos.has(id);
+  }, [projetos]);
+  const vistas = useMemo(() => tarefas.map((t) => paraVista(t, dia, areaDoProjeto, temAba)), [tarefas, dia, areaDoProjeto, temAba]);
   const duracoes = useMemo(() => {
     const detalhes = new Map((estado?.task_details ?? []).map((d) => [d.id, d]));
     return new Map(tarefasBrutas.map((t) => [t.id, minutosDe(detalheVivo(detalhes.get(idDoDetalhe(t)), t), null)]));
@@ -120,7 +127,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const duracao = useCallback((id: string) => duracoes.get(id) ?? 25, [duracoes]);
   const vivas = useMemo(() => vistas.filter((v) => concluidaHoje(v, dia)), [vistas, dia]);
   const daVista = useMemo(() => (vista === "compras" ? [] : conjunto(vista, vivas)), [vista, vivas]);
-  const visiveis = useMemo(() => daVista.filter((t) => (areaF === null || (areaF === "inbox" ? t.inbox : t.area === areaF)) && (cabe === null || duracao(t.tarefa.id) <= cabe)), [daVista, areaF, cabe, duracao]);
+  const visiveis = useMemo(() => daVista.filter((t) => naArea(t, areaF)), [daVista, areaF]);
   const doDia = useMemo(() => conjunto("hoje", vivas), [vivas]);
   const mapaChecks = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -208,11 +215,11 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   const destinoDe = (l: Leitura): { nome: string; area_id: string | null; project_id: string | null; inbox: boolean } => {
     if (l.tipo === "gasto") return { nome: estado?.categories.find((c) => c.id === l.gasto.category_id)?.name.toLowerCase() ?? "dinheiro", area_id: null, project_id: null, inbox: false };
-    if (rota === "tarefas" && areaF !== null && areaF !== "inbox") return { nome: nomeDaArea(areaF).toLowerCase(), area_id: areaF, project_id: null, inbox: false };
+    if (rota === "tarefas" && areaF !== null && areaF !== SEM_AREA) return { nome: nomeDaArea(areaF).toLowerCase(), area_id: areaF, project_id: null, inbox: false };
     const d = destinoDaCaptura(rota === "tarefas" && vista !== "compras" ? vista : "hoje", l.captura);
     if (d.project_id !== null) return { ...d, nome: nomeDoProjeto(d.project_id).toLowerCase() };
     const due = l.captura.due_at === null ? null : (doIso(l.captura.due_at) ?? null);
-    return { ...d, nome: d.inbox ? "inbox" : due !== null && due >= dia.fim ? "próximos" : "hoje" };
+    return { ...d, nome: due === null ? "sem data" : due >= dia.fim ? "próximas" : "hoje" };
   };
 
   const capturar = async (l: Leitura): Promise<boolean> => {
@@ -412,18 +419,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   const mover = async (id: string, area: string): Promise<void> => {
     if (estagios[id] !== undefined || saindo.includes(id)) return;
-    const anterior = vivas.find((x) => x.tarefa.id === id)?.tarefa;
-    if (anterior === undefined) return;
-    await sairDaLista(
-      id,
-      () => api.editar(token, id, { area_id: area, inbox: false }),
-      () =>
-        avisar("→", `foi para ${nomeDaArea(area)}`, () => {
-          void executar(async () => {
-            aplicar(await api.editar(token, id, { area_id: anterior.area_id, inbox: anterior.inbox }));
-          });
-        }),
-    );
+    await alterar(id, { area_id: area, inbox: false }, `movida para ${nomeDaArea(area)}`);
   };
 
   const alterar = async (id: string, patch: TarefaPatch, rotulo: string): Promise<void> => {
@@ -433,17 +429,21 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     antesFlip.current = fotografar();
     aplicarTarefa(client, token, otimista);
     const comFicha = ficha;
-    const filtrada = (t: TarefaVista): boolean => areaF === null || (areaF === "inbox" ? t.inbox : t.area === areaF);
-    const ficou = rota === "tarefas" && vista !== "compras" ? conjunto(vista, [paraVista(otimista, dia, areaDoProjeto)]).filter(filtrada).length === 1 : true;
-    const deuCerto = await executar(async () => {
+    const ver = (t: Tarefa): TarefaVista => paraVista(t, dia, areaDoProjeto, temAba);
+    const ficou = rota !== "tarefas" || vista === "compras" || conjunto(vista, [ver(otimista)]).some((t) => naArea(t, areaF));
+    const mudouDeGrupo = grupos([ver(anterior)])[0]?.[0] !== grupos([ver(otimista)])[0]?.[0];
+    const edicao = executar(async () => {
       aplicar(await api.editar(token, id, patch));
       if (!ficou) passarAVez(id);
     }, true);
+    edicoes.current.set(id, edicao);
+    const deuCerto = await edicao;
+    if (edicoes.current.get(id) === edicao) edicoes.current.delete(id);
     if (!deuCerto) {
       aplicar(anterior);
       return;
     }
-    avisar("✓", ficou && !rotulo.startsWith("movida") ? "✓ salvo" : rotulo, () => {
+    avisar("✓", ficou && !mudouDeGrupo && !rotulo.startsWith("movida") ? "✓ salvo" : rotulo, () => {
       void executar(async () => {
         aplicar(await api.editar(token, id, reverso(patch, anterior)));
         setSel(id);
@@ -477,6 +477,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     const anterior = vivas.find((x) => x.tarefa.id === id)?.tarefa;
     if (anterior === undefined || estagios[id] !== undefined || saindo.includes(id)) return;
     const comFicha = ficha;
+    await edicoes.current.get(id);
     const deuCerto = await executar(async () => {
       antesFlip.current = fotografar();
       await api.excluir(token, id);
@@ -595,10 +596,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     animar(() => irRota(nova, novaSecao), nova === rota ? "troca-dv" : undefined);
   };
 
-  const irPara = (nova: Vista | "compras") => {
+  const irPara = (nova: Vista | "compras", area: string | null = null) => {
     setVista(nova);
-    setAreaF(null);
-    setCabe(null);
+    setAreaF(area);
     setSel(null);
     setFicha(false);
   };
@@ -606,7 +606,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const abrirTarefa = (id: string) => {
     const t = vivas.find((x) => x.tarefa.id === id);
     if (t === undefined) return;
-    irPara(conjunto("hoje", [t]).length === 1 ? "hoje" : t.inbox ? "inbox" : "todas");
+    irPara(t.projeto === null || conjunto("abertas", [t]).length === 1 ? "abertas" : { tipo: "project", id: t.projeto });
     if (rota !== "tarefas") trocarRota("tarefas");
     window.setTimeout(
       () => {
@@ -621,7 +621,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     (t: Tarefa): string => {
       if (t.status === "done") return "feita";
       const v = paraVista(t, dia, areaDoProjeto);
-      return [v.inbox ? "inbox" : v.area === null ? "tarefa" : nomeDaArea(v.area).toLowerCase(), v.atraso ?? v.quando ?? v.hora].filter((x) => x !== null && x !== "").join(" · ");
+      return [v.area === null ? "tarefa" : nomeDaArea(v.area).toLowerCase(), v.atraso ?? v.quando ?? v.hora].filter((x) => x !== null && x !== "").join(" · ");
     },
     [dia, areaDoProjeto, nomeDaArea],
   );
@@ -687,6 +687,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     lista: rota === "tarefas" && vista !== "compras",
     buscar: () => setJanela("busca"),
     anotar: () => setJanela("captura"),
+    focar: () => setJanela("pomodoro"),
     beber: () => beber(250),
   };
 
@@ -716,6 +717,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       } else if (e.key === "/") {
         e.preventDefault();
         atual.buscar();
+      } else if (chave === "f") {
+        e.preventDefault();
+        atual.focar();
       } else if (atual.rota === "corpo") {
         if (chave === "a" || e.key === "+") atual.beber();
       } else if (!atual.lista) {
@@ -764,7 +768,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   const agoraMin = partes.hora * 60 + partes.minuto;
   const contagens = useMemo(() => {
     const abertas = (v: Vista) => conjunto(v, vivas).filter((t) => !t.feita).length;
-    return { hoje: abertas("hoje"), proximos: abertas("proximos"), inbox: abertas("inbox"), todas: abertas("todas"), compras: naLista, projeto: (id: string) => abertas({ tipo: "project", id }) };
+    return { abertas: abertas("abertas"), semArea: conjunto("abertas", vivas).filter((t) => !t.feita && semArea(t)).length, compras: naLista, projeto: (id: string) => abertas({ tipo: "project", id }) };
   }, [vivas, naLista]);
 
   const [textos, setTextos] = useState<TextosDaAbertura | null>(null);
@@ -785,6 +789,12 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     });
   }, [estado, textos, doDia, habitosDoDia, agora, offset, total, meta, livre, hojeISO]);
 
+  const pomo = usePomodoro(agora, hojeISO, (_, texto) => avisar("✓", texto));
+  const mudarPomodoro = (novo: EstadoDoPomodoro) => {
+    if (novo.fim !== null) setCronometro(null);
+    pomo.mudar(novo);
+  };
+
   const abrirPlano = (m: ModoDoPlano) => {
     setAviso(null);
     setPlano(m);
@@ -793,6 +803,14 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
   useEffect(() => {
     if (acabou) setPlano("agora");
   }, [acabou]);
+
+  const comecar = (c: Cronometro | null) => {
+    setCronometro(c);
+    if (c !== null) pomo.mudar(pausar(pomo.p, Date.now()));
+    if (c === null || cronometro !== null) return;
+    setPlano(null);
+    trocarRota("inicio");
+  };
 
   let tela: ReactNode = null;
   if (estado !== undefined && rota === "inicio") {
@@ -808,18 +826,18 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         vivas={vivas}
         estado={estado}
         habitos={habitosDoDia}
-        inbox={contagens.inbox}
+        semArea={contagens.semArea}
+        lugar={(t) => (t.area !== null ? nomeDaArea(t.area) : t.projeto !== null ? nomeDoProjeto(t.projeto) : "sem área").toLowerCase()}
         agua={{ total, meta }}
         dinheiro={{ saldo, serie: serieDinheiro, livre }}
         cronometro={cronometro}
         leitor={leitor}
         duracao={duracao}
         estagios={estagios}
-        nomeDaArea={nomeDaArea}
         temSugestao={sugestaoDe(estado, agora, offset, hojeISO) !== null}
         aoConcluir={(id, origem) => void alternar(id, origem)}
         aoAbrir={abrirTarefa}
-        aoComecar={(t) => setCronometro(cronometro !== null ? null : { id: t.tarefa.id, titulo: t.titulo, passo: montarTodas(estado, agora, offset).find((x) => x.tarefa.id === t.tarefa.id)?.chamada ?? "", total: 300, fim: agora + 300_000 })}
+        aoComecar={(t) => comecar(cronometro !== null ? null : { id: t.tarefa.id, titulo: t.titulo, passo: montarTodas(estado, agora, offset).find((x) => x.tarefa.id === t.tarefa.id)?.chamada ?? "", total: 300, fim: agora + 300_000 })}
         aoAgendar={(id, diaISO) => {
           const [ano = 0, mes = 1, d = 1] = diaISO.split("-").map(Number);
           void agendar(id, localParaMs({ ano, mes, dia: d }, offset), `${vivas.find((x) => x.tarefa.id === id)?.titulo ?? "tarefa"} · ${rotuloDoDia(diaISO, hojeISO)}`);
@@ -836,8 +854,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         aoHabito={(id, origem) => alternarHabito(id, hojeISO, origem)}
         aoBeber={beber}
         aoIr={(r, s2) => trocarRota(r, s2)}
-        aoInbox={() => {
-          irPara("inbox");
+        aoSemArea={() => {
+          irPara("abertas", SEM_AREA);
           trocarRota("tarefas");
         }}
         aoLancamento={(id) => {
@@ -860,10 +878,15 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         offset={offset}
         vista={vista}
         areaF={areaF}
-        cabe={cabe}
+        pomodoro={{
+          tempo: relogio(pomo.p, agora),
+          nome: pomo.p.fase === "pausa" ? "pausa" : inteiro(pomo.p) ? "começar um foco" : (vivas.find((t) => t.tarefa.id === pomo.p.tarefa)?.titulo ?? "foco"),
+          nota: `${pomo.p.fim === null && !inteiro(pomo.p) ? "parado · " : ""}${pomo.p.feitos} ${pomo.p.feitos === 1 ? "feito" : "feitos"} hoje`,
+          correndo: pomo.p.fim !== null,
+          focos: focosDoCiclo(pomo.p),
+        }}
         daVista={daVista}
         visiveis={visiveis}
-        soltas={vivas}
         contagens={contagens}
         duracao={duracao}
         sel={sel}
@@ -883,7 +906,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
           setSel(null);
           setFicha(false);
         }}
-        aoCabe={(m) => setCabe(cabe === m ? null : m)}
+        aoPomodoro={() => setJanela("pomodoro")}
         aoAnotar={() => setJanela("captura")}
         aoSelecionar={(id) => {
           setSel(id);
@@ -943,13 +966,6 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     );
   }
 
-  const comecar = (c: Cronometro | null) => {
-    setCronometro(c);
-    if (c === null || cronometro !== null) return;
-    setPlano(null);
-    trocarRota("inicio");
-  };
-
   return (
     <>
       <Camadas />
@@ -957,6 +973,16 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       <main id="palco" aria-busy={pendentes > 0}>
         {tela}
       </main>
+      {janela === "pomodoro" && (
+        <JanelaPomodoro
+          p={pomo.p}
+          agora={agora}
+          tarefas={conjunto("abertas", vivas).filter((t) => !t.feita).map((t) => ({ id: t.tarefa.id, titulo: t.titulo }))}
+          sugerida={sel}
+          aoMudar={mudarPomodoro}
+          aoFechar={() => setJanela(null)}
+        />
+      )}
       {janela === "captura" && <JanelaCaptura leitor={leitor} aoFechar={() => setJanela(null)} />}
       {janela === "busca" && estado !== undefined && <Busca estado={estado} hoje={hojeISO} rotuloDaTarefa={rotuloDaTarefa} aoFechar={() => setJanela(null)} aoAbrir={abrirAchado} />}
       {janela === "semana" && estado !== undefined && <ResumoSemana estado={estado} hoje={hojeISO} offset={offset} aoFechar={() => setJanela(null)} />}

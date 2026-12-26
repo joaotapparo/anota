@@ -37,7 +37,7 @@ struct Vitrine: View {
         r.abertas = loja.painel.hoje.abertas
         r.feitas = loja.painel.hoje.feitas.count
         r.total = loja.painel.hoje.total
-        r.inbox = loja.painel.inbox.count
+        r.semArea = loja.quadro.todas.filter(\.semArea).count
         r.habitos = loja.painel.habitos
         r.saldoCents = loja.mesFinanceiro.saldoTotalCents
         r.gastoCents = loja.mesFinanceiro.saidasCents

@@ -42,7 +42,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## iOS r12 e cor cereja (22/12/2026)
 - Mockup aprovado em `design/r12/ios/` (oito telas). A cor oficial passou a ser o cereja `#f5103f`, no web (`--sinal` em `sprawl.css`) e no iOS (`Tema.swift`, paleta única). O seletor de cores do mockup só aparece com `?cores`.
-- iOS: quatro abas (Hoje, Tarefas, Corpo, Dinheiro); Inbox e Áreas são vistas de Tarefas; Ajustes abrem pelo sino do Hoje. Fontes Geist, Geist Mono, Doto e Instrument Serif (OFL) em `App/Fontes`.
+- iOS: quatro abas (Hoje, Tarefas, Corpo, Dinheiro); Ajustes abrem pelo sino do Hoje. Fontes Geist, Geist Mono, Doto e Instrument Serif (OFL) em `App/Fontes`.
 - Água: botão "+250" na faixa e toque na faixa abre o detalhe (o mockup dizia segurar).
 - As telas das abas recebem o `Painel` do `Console` por parâmetro: lendo `loja.painel` dentro delas, a aba Tarefas às vezes deixava de redesenhar depois de uma captura.
 - Testes de interface: o iOS mostra "Salvar senha?" depois do login; o teste offline o dispensa pelo springboard.
@@ -110,6 +110,18 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Web: `tema.ts` põe `data-tema` no `html`, e as cores do escuro ficam em `estilos/escuro.css`. As peças leem as cores por `lerCores` (`instrumentos/base.ts`), chamado a cada troca. Botão em `BotaoTema.tsx`.
 - iPhone: as cores de `Cor` mudam sozinhas (`Color.par`). `Cor.peca` é o cheio dos desenhos e `Cor.flutua` o fundo do que flutua. As folhas forçam `colorScheme` escuro; dentro delas use `tom`, não `Cor.tinta` nem `Cor.papel`.
 - Widgets e tela bloqueada seguem sempre o sistema, mesmo com a aparência fixada no app.
+
+## Abas de Tarefas (26/12/2026)
+- Web e iPhone têm só `abertas`, uma aba por projeto ativo (hoje, Metas 2026) e `compras`. Hoje, próximos, inbox e todas saíram: misturavam "quando" com "de qual área", e "todas" excluía a inbox no web. Sem migração.
+- `abertas` é uma lista só, em grupos: atrasadas, hoje, próximas e sem data. Tarefa de projeto só entra nela se estiver atrasada, for de hoje ou fixada; a de projeto arquivado, que não tem aba, entra sempre.
+- "Sem data" mostra as 10 mais novas e um "mostrar mais". Tarefa sem área nem projeto mostra os botões de área na linha, e o Início filtra só essas em "sem área".
+- Regras em `conjunto` e `grupos` (`vista.ts`) e em `Quadro.grupo`, `abertas` e `grupos` (`Quadro.swift`). A coluna `inbox` continua no banco e no sync, mas nenhuma tela se baseia nela. O link `anota://inbox` abre abertas com o filtro "sem área".
+
+## Pomodoro (26/12/2026)
+- Só no web, no lugar do "se eu tiver", que saiu do web e do iPhone. Janela em `Pomodoro.tsx` (tecla `f` ou a coluna direita de Tarefas), regras em `pomodoroVista.ts` e peças em `instrumentos/`: `ampulheta.ts` (o foco de agora), `tomate.ts` (o ciclo, um quarto por foco) e `pomodoro.ts`, que troca uma pela outra.
+- Fica só no navegador (`localStorage`, `anota.pomodoro`), sem servidor nem sync. A pausa começa sozinha; o foco seguinte espera o usuário. `despertador.ts` é um worker, porque o navegador atrasa os timers de aba escondida.
+- Começar um pomodoro para o cronômetro do "e agora?", e vice-versa.
+- Apagar uma tarefa espera a edição dela que ainda está a caminho (`edicoes` em `Sprawl.tsx`).
 
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.

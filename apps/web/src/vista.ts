@@ -1,6 +1,6 @@
 import { doIso, MS_DIA, partesLocais, type Tarefa } from "@anota/shared";
 
-export type Vista = "hoje" | "proximos" | "inbox" | "todas" | { tipo: "area" | "project"; id: string };
+export type Vista = "hoje" | "abertas" | { tipo: "project"; id: string };
 
 export interface Dia {
   inicio: number;
@@ -14,7 +14,7 @@ export interface TarefaVista {
   tarefa: Tarefa;
   titulo: string;
   feita: boolean;
-  inbox: boolean;
+  temAba: boolean;
   area: string | null;
   areaPropria: boolean;
   projeto: string | null;
@@ -25,7 +25,7 @@ export interface TarefaVista {
   classe: Classe;
 }
 
-export type Grupo = [nome: string, ts: TarefaVista[], tipo: "" | "atrasadas" | "feitas"];
+export type Grupo = [nome: string, ts: TarefaVista[], tipo: "atrasadas" | "hoje" | "proximas" | "semdata" | "feitas"];
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -100,7 +100,7 @@ export function vencimento(t: TarefaVista): string {
   return t.quando ?? "sem data";
 }
 
-export function paraVista(tarefa: Tarefa, dia: Dia, areaDoProjeto: (idProjeto: string) => string | null): TarefaVista {
+export function paraVista(tarefa: Tarefa, dia: Dia, areaDoProjeto: (idProjeto: string) => string | null, temAba: (idProjeto: string) => boolean = () => true): TarefaVista {
   const due = tarefa.due_at === null ? null : doIso(tarefa.due_at);
   let classe: Classe = tarefa.pinned ? "hoje" : "semdata";
   let hora: string | null = null;
@@ -126,7 +126,7 @@ export function paraVista(tarefa: Tarefa, dia: Dia, areaDoProjeto: (idProjeto: s
     tarefa,
     titulo: tarefa.title,
     feita: tarefa.status === "done",
-    inbox: tarefa.inbox,
+    temAba: tarefa.project_id !== null && temAba(tarefa.project_id),
     area,
     areaPropria,
     projeto: tarefa.project_id,
@@ -143,49 +143,37 @@ export function concluidaHoje(t: TarefaVista, dia: Dia): boolean {
   return t.tarefa.completed_at !== null && (doIso(t.tarefa.completed_at) ?? 0) >= dia.inicio;
 }
 
+const ORDEM: Record<Classe, number> = { atrasada: 0, hoje: 1, agendada: 2, semdata: 3 };
+
+const posicao = (t: TarefaVista): number => (t.classe === "agendada" && t.tarefa.pinned ? ORDEM.hoje : ORDEM[t.classe]);
+
+export const semArea = (t: TarefaVista): boolean => t.area === null && t.projeto === null;
+
+export const SEM_AREA = "sem";
+
+export const naArea = (t: TarefaVista, area: string | null): boolean => area === null || (area === SEM_AREA ? semArea(t) : t.area === area);
+
 export function conjunto(vista: Vista, ts: TarefaVista[]): TarefaVista[] {
-  if (vista === "inbox") return ts.filter((t) => t.inbox);
-  if (vista === "hoje") return ts.filter((t) => t.classe === "atrasada" || t.classe === "hoje" || t.tarefa.pinned);
-  if (vista === "proximos") return ts.filter((t) => !t.feita && t.classe === "agendada").toSorted((a, b) => (a.tarefa.due_at ?? "").localeCompare(b.tarefa.due_at ?? ""));
-  if (vista === "todas") return ts.filter((t) => !t.inbox);
-  if (vista.tipo === "area") return ts.filter((t) => t.area === vista.id);
-  return ts.filter((t) => t.projeto === vista.id);
+  if (vista === "hoje") return ts.filter((t) => posicao(t) <= ORDEM.hoje);
+  if (vista === "abertas") return porData(ts.filter((t) => !t.temAba || posicao(t) <= ORDEM.hoje));
+  return porData(ts.filter((t) => t.projeto === vista.id));
 }
 
-function porChave(ts: TarefaVista[], chave: (t: TarefaVista) => string): Grupo[] {
-  const mapa = new Map<string, TarefaVista[]>();
-  for (const t of ts) mapa.set(chave(t), [...(mapa.get(chave(t)) ?? []), t]);
-  return [...mapa].map(([nome, lista]) => [nome, lista, ""]);
+function porData(ts: TarefaVista[]): TarefaVista[] {
+  return ts.toSorted((a, b) => posicao(a) - posicao(b) || (a.tarefa.due_at ?? "").localeCompare(b.tarefa.due_at ?? ""));
 }
 
-export function grupos(vista: Vista, ts: TarefaVista[], nomeDaArea: (id: string) => string = (id) => id): Grupo[] {
-  if (vista === "proximos") return porChave(ts, (t) => (t.quando ?? "sem data").split(" · ")[0] ?? "");
-  if (vista === "todas") {
-    const saida = porChave(ts.filter((t) => !t.feita), (t) => (t.area === null ? "sem área" : nomeDaArea(t.area).toLowerCase())).toSorted((a, b) => a[0].localeCompare(b[0]));
-    const prontas = ts.filter((t) => t.feita);
-    return prontas.length > 0 ? [...saida, ["concluídas", prontas, "feitas"]] : saida;
-  }
+export function grupos(ts: TarefaVista[]): Grupo[] {
   const abertas = ts.filter((t) => !t.feita);
-  const feitas = ts.filter((t) => t.feita);
-  if (vista === "inbox") {
-    const saida: Grupo[] = [];
-    if (abertas.length > 0) saida.push(["inbox", abertas, ""]);
-    if (feitas.length > 0) saida.push(["concluídas", feitas, "feitas"]);
-    return saida;
-  }
-  const saida: Grupo[] = [];
-  const atrasadas = abertas.filter((t) => t.classe === "atrasada");
-  if (atrasadas.length > 0) saida.push(["atrasadas", atrasadas, "atrasadas"]);
-  const hoje = abertas.filter((t) => t.classe === "hoje" || t.tarefa.pinned);
-  if (hoje.length > 0) saida.push([vista === "hoje" ? "hoje" : "com data hoje", hoje, ""]);
-  if (vista !== "hoje") {
-    const agendadas = abertas.filter((t) => t.classe === "agendada" && !t.tarefa.pinned);
-    if (agendadas.length > 0) saida.push(["agendadas", agendadas, ""]);
-    const semData = abertas.filter((t) => t.classe === "semdata");
-    if (semData.length > 0) saida.push(["sem data", semData, ""]);
-  }
-  if (feitas.length > 0) saida.push(["concluídas", feitas, "feitas"]);
-  return saida;
+  const de = (n: number): TarefaVista[] => abertas.filter((t) => posicao(t) === n);
+  const todos: Grupo[] = [
+    ["atrasadas", de(ORDEM.atrasada), "atrasadas"],
+    ["hoje", de(ORDEM.hoje), "hoje"],
+    ["próximas", de(ORDEM.agendada), "proximas"],
+    ["sem data", de(ORDEM.semdata), "semdata"],
+    ["concluídas", ts.filter((t) => t.feita), "feitas"],
+  ];
+  return todos.filter(([, lista]) => lista.length > 0);
 }
 
 export interface DestinoCaptura {
@@ -195,8 +183,6 @@ export interface DestinoCaptura {
 }
 
 export function destinoDaCaptura(vista: Vista, captura: { inbox: boolean }): DestinoCaptura {
-  if (typeof vista === "object") {
-    return vista.tipo === "area" ? { area_id: vista.id, project_id: null, inbox: false } : { area_id: null, project_id: vista.id, inbox: false };
-  }
+  if (typeof vista === "object") return { area_id: null, project_id: vista.id, inbox: false };
   return { area_id: null, project_id: null, inbox: captura.inbox };
 }

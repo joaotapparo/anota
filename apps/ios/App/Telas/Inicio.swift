@@ -170,7 +170,7 @@ struct InicioTela: View {
 
     private func nota(_ t: Tarefa) -> String {
         if t.atrasada { return "atrasada · \(nomeDoDia(diasAte(t)))" }
-        return [minutoDe(t).map(horaCheia), t.inbox ? "inbox" : loja.nomeDaArea(t.areaId)?.lowercased()].compactMap { $0 }.joined(separator: " · ")
+        return [minutoDe(t).map(horaCheia), loja.lugar(t)].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder private var hoje: some View {
@@ -183,13 +183,14 @@ struct InicioTela: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Cor.linha).frame(height: 1) }
         }
         Cab(titulo: "até agora") { Mono("\(h.feitas.count + feitosH) de \(h.total + hs.count)", 13, cor: Cor.tinta, peso: .medium).accessibilityIdentifier("andamento") }
-        elo("tarefas", h.total == 0 ? 0 : Double(h.feitas.count) / Double(h.total), "\(h.feitas.count) de \(h.total)") { loja.vista = .hoje; loja.aba = .tarefas }
+        elo("tarefas", h.total == 0 ? 0 : Double(h.feitas.count) / Double(h.total), "\(h.feitas.count) de \(h.total)") { loja.vista = .abertas; loja.aba = .tarefas }
         elo("água", agua.fracao, "\(litros(agua.totalMl)) l", Cor.azul) { loja.aba = .corpo }
         elo("hábitos", hs.isEmpty ? 0 : Double(feitosH) / Double(hs.count), "\(feitosH) de \(hs.count)") { loja.aba = .corpo }
         if !d.contas.isEmpty {
             elo("livre", Double(livre.cents) / Double(max(1, m.saldoTotalCents)), comReais(livre.cents), livre.cents < 0 ? Cor.sinal : Cor.azul) { loja.secao = .previsao; loja.aba = .dinheiro }
         }
-        elo("inbox", Double(painel.inbox.count) / 10, plural(painel.inbox.count, "nota", "notas"), id: "inicio-inbox") { loja.vista = .inbox; loja.aba = .tarefas }
+        let soltas = loja.quadro.todas.filter(\.semArea).count
+        elo("sem área", Double(soltas) / 10, plural(soltas, "tarefa", "tarefas"), id: "inicio-sem-area") { loja.vista = .abertas; loja.area = semAreaId; loja.aba = .tarefas }
         let perto = m.metas.filter { ($0.limiteCents ?? 0) > 0 && Double($0.gastoCents) / Double($0.limiteCents!) >= 0.9 }
         if !perto.isEmpty {
             Cab("de olho")

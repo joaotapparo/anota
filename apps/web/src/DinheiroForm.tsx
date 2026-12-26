@@ -29,7 +29,7 @@ export function Dialogo({ titulo, aoFechar, aoEnviar, children }: { titulo: stri
     const d = caixa.current;
     if (d === null) return;
     d.showModal();
-    d.querySelector<HTMLInputElement>(".lancar-valor input")?.focus();
+    d.querySelector<HTMLElement>(".lancar-valor input, [data-foco]")?.focus();
     return () => d.close();
   }, []);
   const enviar = (e: FormEvent) => {

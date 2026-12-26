@@ -365,7 +365,7 @@ export function Ficha({ v, areas, projetos, dia, hoje, offset, ocupado, nomeDaAr
       {nome.toLowerCase()}
     </button>
   );
-  const lugar = [v.inbox ? "inbox" : v.area === null ? "sem área" : nomeDaArea(v.area).toLowerCase(), v.projeto === null ? "" : nomeDoProjeto(v.projeto).toLowerCase(), vencimento(v)].filter(Boolean).join(" · ");
+  const lugar = [v.area === null ? "sem área" : nomeDaArea(v.area).toLowerCase(), v.projeto === null ? "" : nomeDoProjeto(v.projeto).toLowerCase(), vencimento(v)].filter(Boolean).join(" · ");
   return (
     <aside className={`ficha console aberta${entrou ? " entrou" : ""}`} aria-label="tarefa">
       <div className="faixa">
@@ -397,7 +397,7 @@ export function Ficha({ v, areas, projetos, dia, hoje, offset, ocupado, nomeDaAr
             .filter((p) => !p.archived)
             .toSorted(porNome)
             .map((p) => destino(p.id, p.name, v.projeto === p.id, { area_id: null, project_id: p.id, inbox: false }))}
-          {destino("inbox", "inbox", v.inbox, { area_id: null, project_id: null, inbox: true })}
+          {destino("inbox", "sem área", v.projeto === null && t.area_id === null, { area_id: null, project_id: null, inbox: true })}
         </div>
         <span className="mono">repete</span>
         <div className="ficha13-chips">
@@ -415,7 +415,7 @@ export function Ficha({ v, areas, projetos, dia, hoje, offset, ocupado, nomeDaAr
           <button type="button" className={t.pinned ? "on" : ""} aria-pressed={t.pinned} data-fixar={t.id} onClick={() => mudar({ patch: { pinned: !t.pinned }, rotulo: t.pinned ? "saiu do hoje" : "fixada no hoje" })}>
             fixar no hoje
           </button>
-          {!v.feita && !v.inbox && (
+          {!v.feita && (
             <button type="button" disabled={ocupado} onClick={aoAdiar}>
               adiar → amanhã
             </button>

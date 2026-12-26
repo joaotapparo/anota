@@ -147,7 +147,7 @@ final class FluxoUITests: XCTestCase {
         conta.tap()
         XCTAssertTrue(app.buttons["Reabrir pagar conta"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["andamento"].label.lowercased(), "1 de 1")
-        XCTAssertEqual(app.buttons["inicio-inbox"].label, "inbox, 1 nota")
+        XCTAssertEqual(app.buttons["inicio-sem-area"].label, "sem área, 1 tarefa")
         esperar(app.descendants(matching: .any)["sync"].firstMatch, "label CONTAINS[c] 'sem rede'")
 
         app.buttons["abrir-ajustes"].tap()
@@ -273,16 +273,78 @@ final class FluxoUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cal-'")).count, 28)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cal-' AND identifier ENDSWITH '-01'")).firstMatch.exists)
         app.buttons["quando-calendario"].tap()
-        app.buttons["onde-inbox"].tap()
-        esperar(app.buttons["onde-inbox"], "isSelected == true", 5)
+        esperar(app.buttons["onde-sem-area"], "isSelected == true", 5)
         app.buttons["quando-amanhã"].tap()
         esperar(app.buttons["quando-amanhã"], "isSelected == true", 5)
         esperar(fixar, "isSelected == false", 5)
         fecharFolha(app)
 
-        esperar(app.buttons["Concluir pagar conta"], "exists == false", 5)
-        app.buttons["vista-inbox"].tap()
-        XCTAssertTrue(app.buttons["abrir-pagar conta"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["vista-inbox"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'próximas'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["abrir-pagar conta"].exists)
+    }
+
+    private func semear(_ titulo: String, _ campos: [String: Any] = [:]) throws {
+        let ms = String(Int(Date().timeIntervalSince1970 * 1000), radix: 16), zeros = String(repeating: "0", count: 12 - ms.count) + ms
+        let id = "\(zeros.prefix(8))-\(zeros.suffix(4))-7\(UUID().uuidString.lowercased().suffix(3))-8\(UUID().uuidString.lowercased().suffix(3))-\(UUID().uuidString.lowercased().suffix(12))"
+        var pedido = URLRequest(url: URL(string: "\(servidor)/v1/tasks")!).comToken(token)
+        pedido.httpMethod = "POST"
+        pedido.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let base: [String: Any] = ["id": id, "title": titulo, "notes": "", "area_id": NSNull(), "project_id": NSNull(), "inbox": false, "pinned": false, "due_at": NSNull(), "recurrence": NSNull()]
+        pedido.httpBody = try JSONSerialization.data(withJSONObject: base.merging(campos) { $1 })
+        let (_, resposta) = try XCTUnwrap(sincrono(pedido))
+        XCTAssertEqual((resposta as? HTTPURLResponse)?.statusCode, 201)
+    }
+
+    func testAbertasReuneTudoEMetasFicaAParte() throws {
+        let (dados, _) = try XCTUnwrap(sincrono(URLRequest(url: URL(string: "\(servidor)/v1/sync")!).comToken(token)))
+        let corpo = try XCTUnwrap(JSONSerialization.jsonObject(with: dados) as? [String: Any])
+        let projeto = try XCTUnwrap((corpo["projects"] as? [[String: Any]])?.first)
+        let areas = try XCTUnwrap(corpo["areas"] as? [[String: Any]])
+        let trabalho = try XCTUnwrap(areas.first { $0["name"] as? String == "Trabalho" }?["id"])
+        let agora = ISO8601DateFormatter.string(from: Date(), timeZone: .gmt, formatOptions: [.withInternetDateTime, .withFractionalSeconds])
+        let id = try XCTUnwrap(projeto["id"]), nome = try XCTUnwrap(projeto["name"] as? String).lowercased()
+        try semear("meta de hoje", ["project_id": id, "due_at": agora])
+        try semear("meta solta", ["project_id": id])
+        try semear("enviar proposta", ["area_id": trabalho, "due_at": agora])
+        for i in 1...11 { try semear("ideia \(i)", ["area_id": trabalho]) }
+
+        let app = abrir(["-anota-url", servidor, "-anota-token", token, "-anota-aba", "tarefas"])
+        XCTAssertTrue(app.buttons["abrir-meta de hoje"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["vista-\(nome)"].exists)
+        for antiga in ["hoje", "próximos", "inbox", "todas"] { XCTAssertFalse(app.buttons["vista-\(antiga)"].exists) }
+        XCTAssertFalse(app.buttons["abrir-meta solta"].exists)
+        foto("20-abertas")
+
+        capturar(app, "comprar pilhas amanhã 9h")
+        let triar = app.buttons.matching(NSPredicate(format: "label == 'Mover comprar pilhas para Pessoal'")).firstMatch
+        XCTAssertTrue(triar.waitForExistence(timeout: 5))
+        trazer(app, triar)
+        foto("21-triagem")
+        triar.tap()
+        esperar(triar, "exists == false", 5)
+        XCTAssertTrue(app.buttons["abrir-comprar pilhas"].exists)
+
+        let mais = app.buttons["mostrar-mais"]
+        trazer(app, mais)
+        foto("22-sem-data")
+        mais.tap()
+        XCTAssertTrue(app.buttons["abrir-ideia 1"].waitForExistence(timeout: 5))
+
+        for _ in 0..<4 { app.swipeDown(velocity: .fast) }
+        selecionar(app.buttons["vista-\(nome)"])
+        XCTAssertTrue(app.buttons["abrir-meta solta"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["abrir-enviar proposta"].exists)
+        foto("23-metas")
+
+        selecionar(app.buttons["aba-hoje"])
+        let soltas = app.buttons["inicio-sem-area"]
+        XCTAssertTrue(soltas.waitForExistence(timeout: 5))
+        trazer(app, soltas)
+        soltas.tap()
+        XCTAssertTrue(app.buttons["tirar-filtro"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["abrir-enviar proposta"].exists)
+        foto("24-sem-area")
     }
 
     private func digitar(_ app: XCUIApplication, _ teclas: String) {
@@ -716,8 +778,8 @@ final class FluxoUITests: XCTestCase {
         app.buttons["quando-calendario"].tap()
         foto("05-calendario")
         fecharFolha(app)
-        selecionar(app.buttons["vista-inbox"])
-        foto("06-inbox")
+        selecionar(app.buttons["vista-abertas"])
+        foto("06-abertas")
         selecionar(app.buttons["aba-corpo"])
         for texto in ["meditar 10 min", "lavar louça"] {
             abrirCom(app.buttons["novo-habito"], campo(app, "habito-titulo"))

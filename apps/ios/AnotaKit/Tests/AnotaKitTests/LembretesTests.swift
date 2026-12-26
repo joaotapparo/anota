@@ -57,7 +57,7 @@ struct LembretesTests {
         #expect(l.first?.quando == agora + 3_600_000)
     }
 
-    @Test("o resumo do widget traz abertas de hoje, progresso e inbox")
+    @Test("o resumo do widget traz abertas de hoje, progresso e sem área")
     func resumoWidget() async throws {
         let a = try Ambiente()
         a.tempo.ms = agora
@@ -67,7 +67,7 @@ struct LembretesTests {
         _ = try await a.repo.capturar("ideia solta")
         let r = try await a.banco.escritor.read { try Vistas.resumo($0, agora: agora, offset: -180) }
         #expect(r.abertas.map(\.title) == ["pagar conta"])
-        #expect(r.feitas == 1 && r.total == 2 && r.inbox == 1)
+        #expect(r.feitas == 1 && r.total == 2 && r.semArea == 2)
     }
 
     @Test("o banco antigo é movido para o App Group uma vez, com o WAL, sem apagar um banco que já esteja lá")

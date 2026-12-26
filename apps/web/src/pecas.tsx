@@ -27,8 +27,8 @@ export function Rola({ children }: { children: string }) {
   );
 }
 
-export function usePeca<T>(criar: (el: HTMLElement, sinal: AbortSignal) => T): { caixa: RefObject<HTMLDivElement | null>; peca: RefObject<T | null> } {
-  const caixa = useRef<HTMLDivElement>(null);
+export function usePeca<T, E extends HTMLElement = HTMLDivElement>(criar: (el: HTMLElement, sinal: AbortSignal) => T): { caixa: RefObject<E | null>; peca: RefObject<T | null> } {
+  const caixa = useRef<E>(null);
   const peca = useRef<T | null>(null);
   const fabrica = useRef(criar);
   useLayoutEffect(() => {

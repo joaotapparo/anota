@@ -17,7 +17,6 @@ public struct AguaDia: Equatable, Sendable {
 
 public struct Painel: Equatable, Sendable {
     public var hoje = Hoje()
-    public var inbox: [Tarefa] = []
     public var habitos: [HabitoDoDia] = []
     public var agua = AguaDoDia()
     public var aguaSemana: [AguaDia] = []
@@ -48,10 +47,6 @@ public enum Vistas {
             ORDER BY completed_at DESC
             """, arguments: [inicio, fim])
         return h
-    }
-
-    public static func inbox(_ db: Database) throws -> [Tarefa] {
-        try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE \(vivas) AND status = 'open' AND inbox = 1 ORDER BY created_at DESC, id DESC")
     }
 
     public static func habitosDoDia(_ db: Database, dia: String) throws -> [HabitoDoDia] {
@@ -100,7 +95,6 @@ public enum Vistas {
     public static func painel(_ db: Database, agora: Int64, offset: Int) throws -> Painel {
         var p = Painel()
         p.hoje = try hoje(db, agora: agora, offset: offset)
-        p.inbox = try inbox(db)
         p.habitos = try habitosDoDia(db, dia: DiaLocal.de(agora, offsetMin: offset))
         p.agua = AguaVista.doDia(
             try Registro.fetchAll(db, sql: "SELECT * FROM registros WHERE kind = 'agua' AND \(vivas)"),

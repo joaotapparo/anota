@@ -200,14 +200,14 @@ struct RepositorioTests {
         #expect(try await a.hoje().abertas.isEmpty)
     }
 
-    @Test("triagem tira da inbox e conta na área")
+    @Test("triagem tira de sem área e conta na área")
     func triagem() async throws {
         let a = try Ambiente()
         let t = try await a.repo.capturar("ler artigo")
         try await a.repo.mover(t.id, area: "01a283df-9e00-7000-8000-000000000002")
         let ms = a.tempo.ms
         let painel = try await a.banco.escritor.read { try Vistas.painel($0, agora: ms, offset: -180) }
-        #expect(painel.inbox.isEmpty)
+        #expect(try await a.tarefa(t.id)?.semArea == false)
         #expect(painel.abertasPorArea["01a283df-9e00-7000-8000-000000000002"] == 1)
     }
 

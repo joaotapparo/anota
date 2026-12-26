@@ -263,7 +263,7 @@ struct FolhaTarefa: View {
             if hora { escolheHora }
             FCampo(nome: "onde") {
                 ForEach(loja.painel.areas) { a in chip(a.name, t.areaId == a.id, "onde-\(a.name)", "Mover para \(a.name)") { if t.areaId != a.id { loja.mover(t, para: a) } } }
-                chip("inbox", t.areaId == nil && t.inbox, "onde-inbox") { if !(t.areaId == nil && t.inbox) { loja.paraInbox(t) } }
+                chip("sem área", t.semArea, "onde-sem-area") { if !t.semArea { loja.tirarArea(t) } }
             }
             FCampo(nome: "repete") {
                 ForEach(["não", "diária", "semanal", "mensal"], id: \.self) { r in chip(r, repete == r, "repete-\(r)") { repetir(r) } }
@@ -405,7 +405,7 @@ struct FolhaCaptura: View {
             var e: [String] = []
             if let iso = c.dueAt { e += quando(dueAt: iso, pinned: false).components(separatedBy: " · ") }
             if let area, let nome = loja.nomeDaArea(area) { e.append(nome) }
-            if c.dueAt == nil, area == nil { e.append("vai para a inbox") }
+            if c.dueAt == nil, area == nil { e.append("sem data") }
             return e
         case nil:
             return [plural(lerItens(texto).count, "item", "itens")]

@@ -295,7 +295,7 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 - Nomes ficam à direita da peça, ligados por um fio de 1px, em Geist 13px, e são clicáveis.
 - A garrafa e a torre estão aprovadas. As peças da `design/r22` foram bem recebidas (25/12/2026). A régua do topo da `design/r24` e as teclas e a fita da `design/r23` foram recusadas. Das cinco barras da `design/r25`, ficaram as miniaturas, em coluna. A abertura da `design/r27` foi aprovada (25/12/2026). A `design/r29` é a versão atual: traz janelas e fichas em tinta chapada, plano do dia, compras, hábito, calendário, entrada e sem rede, ainda sem a opinião do João. O eixo com discos das Contas fixas (`design/r28`) foi recusado.
 
-**Abas (regra; a Corpo não tem).** Mono 12px sobre uma linha de `--tinta`, com ponto cereja na aba ativa. Em Tarefas, a aba é o estado (hoje, próximos, inbox, todas, metas); a área é filtro da peça, não aba. Substituem o painel lateral preto.
+**Abas (regra; a Corpo não tem).** Mono 12px sobre uma linha de `--tinta`, com ponto cereja na aba ativa. Em Tarefas, a aba é o tipo de coisa (abertas, metas, compras); a data vira grupo dentro da lista, e a área é filtro da peça, não aba. Substituem o painel lateral preto.
 
 **Campo de texto (regra; a Corpo não tem).** Dentro de uma pílula de contorno, ou apenas uma linha embaixo.
 
@@ -312,6 +312,8 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 **Plano do dia.** Uma janela com três opções no topo: `e agora?`, `seu dia` e `fechar o dia`. Mostra uma tarefa ou no máximo três, sempre com o motivo da escolha. Adiar demais troca a janela por quatro saídas em lista. O cronômetro não é janela: ocupa o número gigante do Início, em cereja, porque é o agora.
 
 **Calendário do mês.** Só dentro da ficha, aberto por `outro dia`. Dias em Geist 13px, alvo de 30px; o escolhido é um círculo de papel, hoje é cereja clara e o que passou é `--apoio-escuro`. A hora é opcional e fica ao lado.
+
+**Pomodoro.** Janela com a peça à esquerda e o tempo em Geist 200 de 84px à direita. São duas peças: a ampulheta mostra o foco de agora (a areia de cima é o que falta, e o fio cereja só cai com o tempo correndo); o tomate mostra o ciclo, um quarto cheio por foco feito, e aparece antes de começar, na pausa e na coluna direita de Tarefas, onde a entrada é a mesma composição sem moldura: tomate à esquerda, tempo fino ao lado. No hover o tomate gira mais rápido, sem crescer. Ao começar, a ampulheta entra virando. O tempo só fica em cereja enquanto o foco corre.
 
 **Criar e editar hábito.** Janela com o nome em 28px e as opções em linhas. O campo da frequência aparece só quando a escolha pede. Excluir fica à esquerda, em contorno cereja, com desfazer.
 

@@ -1,9 +1,21 @@
 import Foundation
 import GRDB
 
+public enum GrupoAbertas: Int, CaseIterable, Comparable, Sendable {
+    case atrasadas, hoje, proximas, semData
+
+    public var nome: String { ["atrasadas", "hoje", "próximas", "sem data"][rawValue] }
+    public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+}
+
+public extension Tarefa {
+    var semArea: Bool { areaId == nil && projectId == nil }
+}
+
 public struct Quadro: Equatable, Sendable {
     public var dia = ""
     public var todas: [Tarefa] = []
+    public var feitasHoje: [Tarefa] = []
     public var semana: [String: [Tarefa]] = [:]
     public var minutos: [String: Int] = [:]
     public var feitasPorDia: [Int] = Array(repeating: 0, count: 14)
@@ -13,10 +25,22 @@ public struct Quadro: Equatable, Sendable {
     public func leva(_ t: Tarefa) -> Int { minutos[t.idDoDetalhe] ?? 25 }
     public func levam(_ ts: [Tarefa]) -> Int { ts.reduce(0) { $0 + leva($1) } }
 
-    public func cabem(_ ts: [Tarefa], em limite: Int) -> [Tarefa] { ts.filter { leva($0) <= limite } }
+    public func grupo(_ t: Tarefa, offset: Int) -> GrupoAbertas {
+        let vence = t.dueAt.flatMap(doIso).map { DiaLocal.de($0, offsetMin: offset) }
+        if let vence, vence < dia { return .atrasadas }
+        if t.pinned || vence == dia { return .hoje }
+        return vence == nil ? .semData : .proximas
+    }
 
-    public func proximas(offset: Int) -> [Tarefa] {
-        todas.filter { t in t.dueAt.flatMap(doIso).map { DiaLocal.de($0, offsetMin: offset) > dia } ?? false }
+    public func abertas(projetos: Set<String>, offset: Int) -> [Tarefa] {
+        todas.filter { t in t.projectId.map { !projetos.contains($0) } ?? true || grupo(t, offset: offset) <= .hoje }
+    }
+
+    public func doProjeto(_ id: String) -> [Tarefa] { todas.filter { $0.projectId == id } }
+
+    public func grupos(_ ts: [Tarefa], offset: Int) -> [(GrupoAbertas, [Tarefa])] {
+        let por = Dictionary(grouping: ts) { grupo($0, offset: offset) }
+        return GrupoAbertas.allCases.compactMap { g in por[g].map { (g, g == .semData ? $0.reversed() : $0) } }
     }
 }
 
@@ -25,6 +49,7 @@ public extension Vistas {
         var q = Quadro()
         q.dia = DiaLocal.de(agora, offsetMin: offset)
         q.todas = try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE deleted_at IS NULL AND status = 'open' ORDER BY due_at IS NULL, due_at, created_at, id")
+        q.feitasHoje = try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE deleted_at IS NULL AND status = 'done' AND completed_at >= ? ORDER BY completed_at DESC", arguments: [paraIso(inicioDoDiaLocal(agora, offset))])
         let diaSemana = ((DiaLocal.numero(q.dia) ?? 0) + 4) % 7
         let segunda = somaDias(inicioDoDiaLocal(agora, offset), -((diaSemana + 6) % 7), offset)
         for t in try Tarefa.fetchAll(db, sql: "SELECT * FROM tasks WHERE deleted_at IS NULL AND due_at >= ? AND due_at < ? ORDER BY status = 'done', due_at, created_at, id", arguments: [paraIso(segunda), paraIso(somaDias(segunda, 7, offset))]) {

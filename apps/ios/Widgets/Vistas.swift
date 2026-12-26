@@ -42,7 +42,7 @@ struct Provedor: TimelineProvider {
         }
         r.feitas = 2
         r.total = 5
-        r.inbox = 4
+        r.semArea = 4
         return r
     }
 }
@@ -104,7 +104,7 @@ struct HojeVista: View {
                     numero(r).frame(height: 118)
                     lista(r, 7)
                     Spacer(minLength: 0)
-                    Mono("inbox · \(r.inbox == 1 ? "1 nota" : "\(r.inbox) notas")", 11)
+                    Mono("sem área · \(r.semArea == 1 ? "1 tarefa" : "\(r.semArea) tarefas")", 11)
                 }
             default: numero(r)
             }
@@ -197,7 +197,7 @@ struct InboxVista: View {
     let e: Entrada
 
     var body: some View {
-        Bloquinho(valor: "\(e.resumo.inbox)", nome: "inbox")
+        Bloquinho(valor: "\(e.resumo.semArea)", nome: "s/ área")
             .containerBackground(.clear, for: .widget)
             .widgetURL(URL(string: "anota://inbox"))
     }
@@ -206,8 +206,8 @@ struct InboxVista: View {
 struct InboxWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "inbox", provider: Provedor()) { InboxVista(e: $0) }
-            .configurationDisplayName("Inbox")
-            .description("Quantas notas esperam um lugar.")
+            .configurationDisplayName("Sem área")
+            .description("Quantas tarefas ainda não têm área.")
             .supportedFamilies([.accessoryCircular])
     }
 }
