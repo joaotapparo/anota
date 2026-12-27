@@ -669,7 +669,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     if (estava.current && !semRede) avisar("✓", "a rede voltou");
     estava.current = semRede;
   }, [semRede, avisar]);
-  useEffect(() => setCaiu(false), [consulta.dataUpdatedAt]);
+  useEffect(() => setCaiu(false), [estado?.cursor]);
 
   const atalhos = useRef<Atalhos | null>(null);
   atalhos.current = {
