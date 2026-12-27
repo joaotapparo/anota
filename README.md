@@ -123,6 +123,14 @@ As mesmas telas, com o papel e a tinta invertidos. O app segue o modo do sistema
 |---|---|
 | ![r31 Início no iPhone](design/fotos/r31-ios-inicio.jpg) | ![r31 Corpo no iPhone](design/fotos/r31-ios-corpo.jpg) |
 
+### 7. Carreira (r32, 27/12)
+
+O plano do ano vira um mapa de fases: cada fase tem uma lista de tarefas, e só com todas marcadas o botão de concluir se abre. Os dados das fotos são inventados.
+
+| r32 · Plano | r32 · Vagas |
+|---|---|
+| ![r32 Plano](design/fotos/r32-plano.jpg) | ![r32 Vagas](design/fotos/r32-vagas.jpg) |
+
 Os GIFs da r11, o visual anterior, continuam em [`design/gifs/r11`](design/gifs/r11).
 
 ## Como foi construído

@@ -48,6 +48,9 @@ describe("API montada", () => {
       "GET /v1/sync",
       "GET /v1/tasks",
       "PATCH /v1/areas/:id",
+      "PATCH /v1/carreira/fases/:id",
+      "PATCH /v1/carreira/requisitos/:id",
+      "PATCH /v1/carreira/vagas/:id",
       "PATCH /v1/compras/:id",
       "PATCH /v1/financas/ajustes/:id",
       "PATCH /v1/financas/categorias/:id",
@@ -126,6 +129,6 @@ describe("API montada", () => {
 
     const eco = await SELF.fetch("http://anota.local/v1/sync", { method: "POST", headers: AUTORIZADO, body: JSON.stringify({ areas: estado.areas, projects: [], tasks: estado.tasks }) });
     expect(eco.status).toBe(200);
-    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, task_details: 0, day_plans: 0, criadas: 0 });
+    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, task_details: 0, day_plans: 0, career_worlds: 0, career_phases: 0, career_jobs: 0, career_requirements: 0, career_goals: 0, criadas: 0 });
   });
 });

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="cereja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 32 · Carreira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/web/app.css">
+<link rel="stylesheet" href="../../r13/web/app.css">
+<link rel="stylesheet" href="../../r18/web/app.css">
+<link rel="stylesheet" href="../../r31/web/app.css">
+<link rel="stylesheet" href="../../r31/tema.css">
+<link rel="stylesheet" href="../../r31/web/escuro.css">
+<link rel="stylesheet" href="carreira.css">
+<script src="../../r31/tema.js"></script>
+</head>
+<body data-rota="carreira">
+<header class="barra25" id="comando">
+  <canvas aria-hidden="true"></canvas>
+  <button class="marca25" data-fora="inicio" aria-label="Anota, ir para o início"></button>
+  <nav class="nav25" aria-label="telas">
+    <button data-fora="inicio"><span data-rola>Início</span></button>
+    <button data-fora="tarefas"><span data-rola>Tarefas</span></button>
+    <button data-fora="corpo"><span data-rola>Corpo</span></button>
+    <button data-fora="dinheiro"><span data-rola>Dinheiro</span></button>
+    <button class="ativa" aria-current="page"><span data-rola>Carreira</span></button>
+  </nav>
+  <button class="tema31" data-tema-troca><canvas aria-hidden="true"></canvas><span></span></button>
+</header>
+
+<main id="palco">
+  <section class="tela t20" id="t-carreira">
+    <ul class="abas20" id="abas"></ul>
+    <div class="palco20">
+      <div class="dv g20" data-secao="plano">
+        <div class="col">
+          <div class="gigante-linha"><b class="gigante" id="plNum">0</b><span class="mono gigante-lado" data-entra id="plLado"></span></div>
+          <p class="mono sub20" id="plSub" data-entra></p>
+          <div class="listas20 rolo" id="plLista" data-entra></div>
+          <div class="agua-acoes" data-entra><button class="pilula" id="plFeito"><span class="pilula-ic">✓</span><span data-rola>Marcar passo</span><span class="mono pilula-hora" id="plProx"></span></button></div>
+        </div>
+        <div class="peca20" data-entra><div class="peca20-cv" id="pecaEscada"><canvas role="img" aria-label="os passos do trimestre em uma escada"></canvas><div class="rots20"></div></div><div class="peca20-cv" id="pecaChave" hidden><canvas role="img" aria-label="os passos do trimestre em uma chave"></canvas><div class="rots20"></div></div></div>
+        <div class="col">
+          <p class="mono kicker" data-entra>o ano em quatro partes</p>
+          <div class="tiles" id="plTri" data-entra></div>
+          <div class="listas20 metas32" data-entra><section><header><span class="mono">metas do ano</span><b id="metN"></b></header><div id="metas"></div></section></div>
+          <div class="recorde" data-entra><b id="ritmo">0</b><div><em id="ritmoTxt"></em><span class="mono" id="pronto"></span></div></div>
+        </div>
+      </div>
+      <div class="dv mapa32" data-secao="mapa" hidden>
+        <div class="topo32"><div class="gigante-linha"><b class="gigante" id="maNum">0</b><span class="mono gigante-lado" data-entra id="maLado"></span></div><div class="prog32" data-entra><p class="mono"><span id="maMundo"></span><b id="maPct"></b></p><div id="maSegs"></div></div></div>
+        <div class="peca-mapa" id="pecaMapa" data-entra><canvas role="img" aria-label="mapa das fases do ano"></canvas><div class="nos32"></div></div>
+        <div class="fase32" data-entra><div id="maFase"></div><div id="maInfo"></div><button class="pilula" id="maFeito"><span class="pilula-ic">✓</span><span id="maAcao"></span></button></div>
+      </div>
+      <div class="dv g20" data-secao="vagas" hidden>
+        <div class="col">
+          <div class="gigante-linha"><b class="gigante" id="vaNum">0</b><span class="mono gigante-lado" data-entra id="vaLado"></span></div>
+          <p class="mono sub20" id="vaSub" data-entra></p>
+          <div class="listas20 rolo" id="vaLista" data-entra></div>
+          <div class="agua-acoes" data-entra><button class="pilula" id="vaMandar"><span class="pilula-ic">↗</span><span id="vaAcao"></span><span class="mono pilula-hora" id="vaQual"></span></button></div>
+        </div>
+        <div class="peca20" data-entra><div class="peca20-cv" id="pecaGaveta"><canvas role="img" aria-label="vagas em uma gaveta de arquivo"></canvas><div class="rots20"></div></div></div>
+        <div class="col">
+          <p class="mono kicker" data-entra>vaga escolhida</p>
+          <div id="vaFicha" data-entra></div>
+          <p class="mono kicker solto" data-entra>mandadas por semana</p>
+          <div class="hist20" id="vaBarras" data-entra></div>
+          <div class="recorde" data-entra><b id="entNum">0</b><div><em id="entTxt"></em><span class="mono" id="entSub"></span></div></div>
+        </div>
+      </div>
+      <div class="dv g20" data-secao="falta" hidden>
+        <div class="col">
+          <div class="gigante-linha"><b class="gigante" id="faNum">0</b><span class="mono gigante-lado" data-entra id="faLado"></span></div>
+          <p class="mono sub20" id="faSub" data-entra></p>
+          <div class="listas20 rolo" id="faLista" data-entra></div>
+          <div class="agua-acoes" data-entra><button class="pilula" id="faAvanca"><span class="pilula-ic">+</span><span data-rola>Avancei nisso</span><span class="mono pilula-hora" id="faQual"></span></button></div>
+        </div>
+        <div class="peca20" data-entra><div class="peca20-cv" id="pecaFecha"><canvas role="img" aria-label="requisitos como pinos de uma fechadura"></canvas><div class="rots20"></div></div></div>
+        <div class="col">
+          <p class="mono kicker" data-entra>onde você já entra</p>
+          <div class="tiles" id="faTiles" data-entra></div>
+          <div class="listas20 metas32" data-entra><section><header><span class="mono">certificados mais pedidos</span><b>vagas</b></header><div id="certs"></div></section></div>
+          <div class="recorde" data-entra><b id="temNum">0</b><div><em>por cento do que pedem</em><span class="mono" id="temSub"></span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="aviso console" id="aviso" role="status"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+<div class="lab"><span>Rodada 32 · Carreira</span><button data-peca="escada">peça A · escada</button><button data-peca="chave">peça B · chave</button><button data-peca="mapa">C · mapa de fases</button><button id="simData">virar trimestre</button><button id="simSeca">300 sem entrevista</button></div>
+<script src="../../comum/nucleo.js"></script>
+<script src="../../r11/dados.js"></script>
+<script src="../../r11/marca.js"></script>
+<script src="../../r11/base.js"></script>
+<script src="instrumentos.js"></script>
+<script src="pecas.js"></script>
+<script src="mapa.js"></script>
+<script src="dados.js"></script>
+<script>if (location.protocol === 'file:') document.write('<script src="dados.local.js"><\/script>')</script>
+<script src="app.js"></script>
+</body>
+</html>

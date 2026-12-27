@@ -231,9 +231,9 @@ Medidos: 2, 3, 4, 6, 8, 10, 12, 14, 15, 16, 18, 24, 26 e 30px. **Regra** para te
 
 ## 9. Componentes
 
-**Navegação: miniaturas.** Cada tela é representada pela miniatura da sua peça: DNA, engrenagem, garrafa e moedas. Fica em coluna na lateral esquerda (escolha de 25/12/2026, `design/r27`). Não há barra no topo.
+**Navegação: miniaturas.** Cada tela é representada pela miniatura da sua peça: DNA, engrenagem, garrafa, moedas e, na Carreira, três degraus com uma bolinha que sobe. Fica em coluna na lateral esquerda (escolha de 25/12/2026, `design/r27`). Não há barra no topo.
 
-- As quatro ficam juntas, em células separadas por fio de 1px, com o nome colado no desenho. Nunca espalhadas pela tela.
+- As cinco ficam juntas, em células separadas por fio de 1px, com o nome colado no desenho. Nunca espalhadas pela tela.
 - A tela atual enche de tinta de baixo para cima e se mexe. As outras são vazadas e paradas. Com o mouse em cima, a miniatura cresce um pouco e se mexe.
 - Coluna de 84px (`--coluna`), com a estrela em cima. Células de 68 × 92px, nome de 13px embaixo do desenho.
 - A miniatura da garrafa é tinta, não azul: ali ela indica a tela, não a água.
@@ -287,6 +287,9 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 | Dinheiro, cartão | vista explodida: o cartão em cima e uma placa por fatura que vem, com a espessura do valor | gira com o mouse; compra nova engrossa a placa |
 | Tarefas, compras | cesta de arame; cada item pende em cima, vazado, e cai dentro, cheio, quando é pego | clicar no item joga na cesta; fechar a compra esvazia |
 | Dinheiro, contas fixas | cano em pé: o que entra chega em cima, cada conta é uma saída com registro, na ordem do dia, e o que sobra sai embaixo; a grossura é o valor. Cheia é conta paga, vazada é a que vem, tracejada é a desligada | os anéis descem pelo cano; clicar na saída ou desligar a conta fecha o registro e engrossa o cano dali para baixo |
+| Carreira, plano | mapa de fases na largura toda: uma placa por trimestre, cada uma mais alta que a anterior, com um disco por fase e uma porta no fim. Cheio é feita, vazado é aberta, aro cereja é a de agora, aro duplo depende dos outros, claro com cadeado é fechada | a estrela pula de disco em disco; terminar o trimestre abre a porta |
+| Carreira, vagas | gaveta de arquivo, uma pasta por vaga, no máximo oito; cheia foi mandada, cereja fecha em até 5 dias | clicar puxa a pasta; mandar a vaga enche a pasta |
+| Carreira, o que falta | fechadura em corte, um pino por requisito; cereja trava a abertura | avançar no requisito empurra o pino; com todos no lugar, a fechadura abre |
 | Entrada | estrela na prancheta, toda vazada | balança; ao entrar, a abertura a preenche |
 
 - **Água é só da Corpo.** Nenhuma tela usa vidro, degradê, bolhas ou sol desfocado.
@@ -296,6 +299,8 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 - A garrafa e a torre estão aprovadas. As peças da `design/r22` foram bem recebidas (25/12/2026). A régua do topo da `design/r24` e as teclas e a fita da `design/r23` foram recusadas. Das cinco barras da `design/r25`, ficaram as miniaturas, em coluna. A abertura da `design/r27` foi aprovada (25/12/2026). A `design/r29` é a versão atual: traz janelas e fichas em tinta chapada, plano do dia, compras, hábito, calendário, entrada e sem rede, ainda sem a opinião do João. O eixo com discos das Contas fixas (`design/r28`) foi recusado.
 
 **Abas (regra; a Corpo não tem).** Mono 12px sobre uma linha de `--tinta`, com ponto cereja na aba ativa. Em Tarefas, a aba é o tipo de coisa (abertas, metas, compras); a data vira grupo dentro da lista, e a área é filtro da peça, não aba. Substituem o painel lateral preto.
+
+**Lista de liberação.** Uma ação que só vale com tudo pronto fica ao lado das tarefas que a liberam. Enquanto falta algo, a pílula é vazada e diz quanto falta (`Faltam 2 tarefas`); com tudo marcado, enche de tinta e diz a ação. Desmarcar uma tarefa fecha de novo.
 
 **Campo de texto (regra; a Corpo não tem).** Dentro de uma pílula de contorno, ou apenas uma linha embaixo.
 

@@ -1,0 +1,88 @@
+#t-carreira { display: flex; flex-direction: column; padding: var(--topo) var(--lado) 40px calc(var(--coluna) + var(--lado) * .5); background: var(--papel); color: var(--tinta); }
+#t-carreira .rots20 { left: 210px; right: -44px; }
+#t-carreira .peca20 { cursor: pointer; }
+#t-carreira .tile { height: 104px; }
+#t-carreira .tile > svg { display: none; }
+#t-carreira .tile { justify-content: flex-end; }
+#t-carreira .tile b { font-size: 28px; }
+#t-carreira .tile .ok { width: 14px; height: 14px; font-size: 0; }
+#t-carreira .tile.t0 .ok { background: currentColor; }
+#t-carreira .tile .tinta { display: none; }
+#t-carreira .rolo { margin-top: var(--e4); }
+.l32 { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--e3); width: 100%; min-height: 33px; border-bottom: 1px solid var(--linha); font-size: 13px; text-align: left; }
+.l32 > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l32 .mono { font-size: 11px; color: var(--tinta-2); }
+.l32 .mono.atencao, .v32 .mono.atencao { color: var(--sinal-texto); }
+.l32 .marca { width: 18px; height: 18px; display: grid; place-items: center; border: 1.5px solid var(--tinta); border-radius: 50%; font-size: 11px; color: transparent; transition: background .3s, transform .5s var(--mola); }
+.l32:hover .marca { transform: scale(1.15); }
+.l32.feito .marca { background: var(--tinta); color: var(--papel); }
+.l32.feito > span:nth-child(2) { color: var(--tinta-2); text-decoration: line-through; }
+.l32.agora .marca { border-color: var(--sinal); }
+.v32 { display: grid; grid-template-columns: 104px minmax(0, 1fr) 32px 84px 26px; align-items: center; gap: var(--e3); min-height: 33px; border-bottom: 1px solid var(--linha); font-size: 13px; }
+.v32.larga { grid-template-columns: minmax(0, 176px) minmax(0, 1fr) 60px 26px; }
+.v32.conta32 { grid-template-columns: 104px minmax(0, 1fr) 88px 26px; }
+.v32 .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.v32 .nome:hover { text-decoration: underline; text-underline-offset: 4px; }
+.v32.sel .nome { font-weight: 500; }
+.v32 > b { font: 500 13px var(--mono); text-align: right; white-space: nowrap; }
+.v32 .mono { font-size: 11px; color: var(--tinta-2); text-align: right; white-space: nowrap; }
+.v32 .bt { width: 26px; height: 26px; border-radius: 50%; color: var(--tinta-2); font-size: 13px; transition: background .3s, color .3s; }
+.v32 .bt:hover { background: var(--tinta); color: var(--papel); }
+.metas32 { margin-top: var(--e5); }
+.f32 h2 { margin: 0; font: 500 28px/1.1 var(--sans); letter-spacing: -.035em; }
+.f32 p { margin: var(--e1) 0 var(--e4); color: var(--tinta-2); }
+.f32 dl { margin: 0; }
+.f32 dl > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--e3); align-items: center; min-height: 36px; border-top: 1px solid var(--linha); font-size: 13px; }
+.f32 dt { font: 400 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); }
+.f32 dd { margin: 0; }
+.op32 { display: flex; flex-wrap: wrap; gap: var(--e1); padding: 6px 0; }
+.op32 button { height: 26px; padding: 0 10px; border: 1.5px solid var(--contorno); border-radius: 999px; font: 500 11px var(--mono); text-transform: uppercase; transition: background .3s, color .3s; }
+.op32 button:hover { border-color: var(--tinta); }
+.op32 .on { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+#t-carreira .pilula-ic { background: var(--papel-claro); color: var(--tinta); }
+#t-carreira .pilula > span:nth-child(2) { white-space: nowrap; }
+#t-carreira .recorde { padding-top: var(--e4); }
+
+@media (max-height: 780px) {
+  #t-carreira .tile { height: 88px; padding: 10px 14px; }
+  #t-carreira .tile b { font-size: 22px; }
+  #t-carreira .metas32 { margin-top: var(--e4); }
+  #t-carreira .recorde { display: flex; }
+}
+@media (max-width: 1320px) {
+  .v32 { grid-template-columns: 78px minmax(0, 1fr) 28px 72px 26px; gap: var(--e2); }
+  .v32.conta32 { grid-template-columns: 84px minmax(0, 1fr) 84px 26px; }
+  .v32.larga { grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 60px 26px; }
+  #t-carreira .v32 .segs { gap: 1px; }
+}
+.mapa32 { display: flex; flex-direction: column; }
+.topo32 { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--vao); align-items: end; container-type: inline-size; }
+#t-carreira .mapa32 .gigante { font-size: min(clamp(110px, 11vw, 190px), 18vh); }
+.prog32 { padding-bottom: 8px; }
+.prog32 p { display: flex; justify-content: space-between; margin: 0 0 var(--e3); color: var(--tinta-2); }
+.prog32 b { font-weight: 500; color: var(--tinta); }
+.peca-mapa { position: relative; flex: 1; min-height: 0; }
+.peca-mapa canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nos32 button { position: absolute; left: 0; top: 0; width: 38px; height: 34px; border-radius: 50%; }
+.nos32 .porta { width: 46px; height: 62px; border-radius: 22px; }
+.fase32 { flex: none; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) 250px; gap: var(--vao); align-items: start; min-height: 146px; padding-top: var(--e4); border-top: 1px solid var(--tinta); }
+.fase32 p { margin: 0; font-size: 13px; }
+.fase32 .mono { font-size: 11px; color: var(--tinta-2); }
+.fase32 b { font-weight: 500; }
+.fase32 h2 { margin: var(--e1) 0 0; font: 500 28px/1.1 var(--sans); letter-spacing: -.035em; }
+.fase32 h2 { margin-bottom: var(--e2); font-size: 24px; }
+.fase32 .pilula { width: 100%; align-self: end; }
+.cab32 { display: flex; justify-content: space-between; padding-bottom: var(--e2); border-bottom: 1px solid var(--tinta); }
+.cab32 b { color: var(--tinta); }
+.cab32 + p { margin-top: var(--e3); }
+.tarefas32 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e5); }
+.tarefas32 .l32:disabled { color: var(--tinta-2); cursor: default; }
+.tarefas32 .l32:disabled .marca { border-color: var(--contorno); }
+.tarefas32 .l32:not(.feito) .marca:not(:empty) { font-size: 12px; }
+.tarefas32 .l32:not(.feito) .marca { color: transparent; }
+.tarefas32 .l32:not(.feito):hover .marca, .tarefas32 .troca32 .marca { color: inherit; }
+.tarefas32 .troca32 { grid-column: 1 / -1; }
+.mais32 { margin: var(--e3) 0; color: var(--tinta-2); }
+.f32 a { color: inherit; text-underline-offset: 4px; }
+.sinal-t { color: var(--sinal-texto); }
+.v32.conta32 { grid-template-columns: 104px minmax(0, 1fr) 44px; }

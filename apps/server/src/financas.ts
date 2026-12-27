@@ -41,7 +41,7 @@ type Valor = string | number | null;
 type Objeto = Record<string, unknown>;
 
 export interface TabelaFinanceira {
-  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans";
+  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans" | "career_worlds" | "career_phases" | "career_jobs" | "career_requirements" | "career_goals";
   tabela: string;
   colunas: string[];
   booleanos: string[];
@@ -78,7 +78,18 @@ export const DETALHES = definir(
 );
 export const PLANOS_DO_DIA = definir("day_plans", `id, day, task_ids, accepted_at, closed_at, ${TS}`, [], ["task_ids"]);
 
-export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA, DETALHES, PLANOS_DO_DIA];
+export const MUNDOS = definir("career_worlds", `id, sort, name, title, start_day, end_day, ready_when, ${TS}`);
+export const FASES = definir(
+  "career_phases",
+  `id, world_id, sort, title, due_day, tasks, exchange, exchange_max, progress, compensated, review, reviewed_on, done_on, ${TS}`,
+  [],
+  ["tasks", "progress", "review"]
+);
+export const VAGAS = definir("career_jobs", `id, company, role, score, deadline, mode, reason, url, requirement_ids, stage, sent_on, interviewed_on, ${TS}`, [], ["requirement_ids"]);
+export const REQUISITOS = definir("career_requirements", `id, title, jobs, level, ${TS}`);
+export const ALVOS = definir("career_goals", `id, kind, title, value, sort, ${TS}`);
+
+export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA, DETALHES, PLANOS_DO_DIA, MUNDOS, FASES, VAGAS, REQUISITOS, ALVOS];
 
 export function linhaFinanceira(t: TabelaFinanceira, objeto: Objeto): LinhaGenerica {
   const linha: LinhaGenerica = {};

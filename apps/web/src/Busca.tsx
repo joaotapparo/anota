@@ -2,12 +2,13 @@ import { combina, type Tarefa } from "@anota/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Estado } from "./api";
 import { abertasDeCompra } from "./Compras";
+import { NOMES_DO_ESTAGIO } from "./carreiraVista";
 import { comSinal, rotuloDoDia, valorAssinado } from "./dinheiroVista";
 
-export type Achado = { tipo: "tarefa" | "habito" | "lancamento" | "compra"; id: string; titulo: string; nota: string; valor?: string };
+export type Achado = { tipo: "tarefa" | "habito" | "lancamento" | "compra" | "vaga"; id: string; titulo: string; nota: string; valor?: string };
 
 const LIMITE = 8;
-const NOMES: Record<Achado["tipo"], string> = { tarefa: "tarefa", habito: "hábito", lancamento: "dinheiro", compra: "compra" };
+const NOMES: Record<Achado["tipo"], string> = { tarefa: "tarefa", habito: "hábito", lancamento: "dinheiro", compra: "compra", vaga: "vaga" };
 
 export function buscar(estado: Estado, busca: string, hoje: string, rotuloDaTarefa: (t: Tarefa) => string): Achado[] {
   if (busca.trim() === "") return [];
@@ -22,6 +23,7 @@ export function buscar(estado: Estado, busca: string, hoje: string, rotuloDaTare
     ...tarefas.slice(0, LIMITE).map((t): Achado => ({ tipo: "tarefa", id: t.id, titulo: t.title, nota: rotuloDaTarefa(t) })),
     ...estado.habits.filter((h) => !h.archived && combina(`${h.title} ${h.notes}`, busca)).slice(0, LIMITE).map((h): Achado => ({ tipo: "habito", id: h.id, titulo: h.title, nota: h.notes === "" ? "abrir" : h.notes.slice(0, 40) })),
     ...abertasDeCompra(estado.shopping_items).filter((i) => combina(i.title, busca)).slice(0, LIMITE).map((i): Achado => ({ tipo: "compra", id: i.id, titulo: i.title, nota: i.quantity || "na lista" })),
+    ...estado.career_jobs.filter((v) => combina(`${v.company} ${v.role}`, busca)).slice(0, LIMITE).map((v): Achado => ({ tipo: "vaga", id: v.id, titulo: `${v.company} · ${v.role}`, nota: NOMES_DO_ESTAGIO[v.stage] })),
     ...lancamentos.slice(0, LIMITE).map((l): Achado => ({ tipo: "lancamento", id: l.id, titulo: l.description, nota: `${(nomes.get(l.category_id ?? "") ?? "sem categoria").toLowerCase()} · ${rotuloDoDia(l.day, hoje)}${l.day.slice(0, 4) === hoje.slice(0, 4) ? "" : ` ${l.day.slice(0, 4)}`}`, valor: comSinal(valorAssinado(l)) })),
   ];
 }

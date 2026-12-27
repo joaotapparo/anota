@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-public let versaoSchema = 7
+public let versaoSchema = 8
 
 public final class Banco: Sendable {
     public let escritor: any DatabaseWriter

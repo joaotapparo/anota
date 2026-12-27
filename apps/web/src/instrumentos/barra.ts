@@ -1,4 +1,4 @@
-import { FRACO, REDUZ, css, tela, mola, nova, TINTA, linha, mouseEm, area, tecido, type Ponto } from "./base";
+import { FRACO, REDUZ, css, tela, mola, nova, TINTA, linha, mouseEm, area, tecido, traca, type Ponto } from "./base";
 import { estrela } from "./estrela";
 export interface Barra {
   girar: () => void;
@@ -186,6 +186,50 @@ export function barra(raiz: HTMLElement, sinal: AbortSignal): Barra {
         ctx.strokeStyle = L;
         ctx.stroke();
       });
+    },
+    (ctx, F, L, t) => {
+      [0, 1, 2].forEach((i) => {
+        const x = -21 + i * 6,
+          y = 17 - i * 15,
+          topo: Ponto[] = [
+            [x, y],
+            [x + 23, y],
+            [x + 30, y - 10],
+            [x + 7, y - 10],
+          ],
+          frente: Ponto[] = [
+            [x, y],
+            [x + 23, y],
+            [x + 23, y + 5],
+            [x, y + 5],
+          ],
+          lado: Ponto[] = [
+            [x + 23, y],
+            [x + 30, y - 10],
+            [x + 30, y - 5],
+            [x + 23, y + 5],
+          ];
+        [frente, lado, topo].forEach((q) => {
+          area(ctx, q, F);
+          traca(ctx, q, F === TINTA ? L : TINTA, 1.1);
+        });
+        ctx.strokeStyle = L;
+        ctx.lineWidth = 0.9;
+        for (let k = 1; k < 6; k++) linha(ctx, x + k * 4, y + 1, x + k * 4, y + 4);
+      });
+      const v = (t * 0.7) % 3,
+        i = Math.floor(v),
+        r = Math.min(1, (v - i) * 1.6),
+        de = [i * 6 - 6, 12 - i * 15],
+        ate = i === 2 ? [-6, 12] : [(i + 1) * 6 - 6, 12 - (i + 1) * 15],
+        x = (de[0] ?? 0) + ((ate[0] ?? 0) - (de[0] ?? 0)) * r,
+        y = (de[1] ?? 0) + ((ate[1] ?? 0) - (de[1] ?? 0)) * r - Math.sin(r * Math.PI) * 7 - 4;
+      elipse(ctx, x, y, 3.4, 3.4);
+      ctx.fillStyle = F === TINTA ? L : TINTA;
+      ctx.fill();
+      ctx.strokeStyle = F;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     },
   ];
   tela(tecido(raiz), sinal, (ctx, W, H, dt, s) => {

@@ -297,3 +297,11 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 - O valor pago viaja em `task_details`, e não num pedido próprio, porque o iPhone conclui tarefas sem rede e o sync já leva detalhes e tarefas no mesmo lote.
 - A estimativa é o próprio `amount_cents` da conta, recalculado só no servidor. Os aplicativos não fazem essa conta.
 - Um valor estimado nunca entra na média: sem isso, concluir pelo widget puxaria a estimativa para ela mesma.
+
+## Decisões da carreira (r32, 27/12/2026)
+- O conteúdo (fases, vagas, requisitos) vem de fora, por `scripts/importar-carreira.mjs`. O progresso (o que foi marcado) só o Anota escreve. São colunas diferentes da mesma linha, e a importação só atualiza as de conteúdo.
+- Os ids nascem da chave de cada item, então importar de novo acha a mesma linha. O que sai do plano é apagado de forma suave; vaga nunca é apagada.
+- O plano com os nomes reais é um JSON fora do repositório, e o script recusa gravar a saída dentro de um repositório git.
+- Entrevistas e semanas com a meta batida são contadas a partir das vagas e repartidas entre as fases em ordem. Não existe um segundo contador para discordar.
+- Resultado que depende de terceiros pode ser trocado por esforço, com limite. Se nem o limite resolve, ou depois de 300 candidaturas sem entrevista, a troca dá lugar à revisão: repetir o que não funciona não libera a fase.
+- O iPhone aceita o schema 8 e ignora as tabelas novas. A tela dele fica para outra rodada.

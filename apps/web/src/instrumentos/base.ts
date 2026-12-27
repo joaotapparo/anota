@@ -119,6 +119,15 @@ export function area(ctx: CanvasRenderingContext2D, ps: readonly Ponto[], cor: s
   ctx.fill();
 }
 
+export function traca(ctx: CanvasRenderingContext2D, ps: readonly Ponto[], cor: string, largura = 1.4, fecha = true): void {
+  ctx.beginPath();
+  for (const [x, y] of ps) ctx.lineTo(x, y);
+  if (fecha) ctx.closePath();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = largura;
+  ctx.stroke();
+}
+
 export function chamada(ctx: CanvasRenderingContext2D, x: number, y: number, xm: number, xf: number, yf: number): void {
   ctx.strokeStyle = TINTA;
   ctx.lineWidth = 1;

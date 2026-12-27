@@ -36,3 +36,6 @@ apps/ios/AnotaKit/.swiftpm/
 DerivedData/
 
 apps/ios/Config/Local.xcconfig
+
+# dados reais usados só no mockup local
+design/**/dados.local.js

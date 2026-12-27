@@ -2,7 +2,7 @@ import { paraIso } from "@anota/shared";
 import { Hono } from "hono";
 import { agoraMs, type Env } from "./http";
 
-export const SCHEMA_VERSAO = 7;
+export const SCHEMA_VERSAO = 8;
 
 export const rotasMeta: Hono<Env> = new Hono<Env>();
 

@@ -1,6 +1,7 @@
 import { rotasAlexa } from "./alexa";
 import { rotasAreas } from "./areas";
 import { autenticar } from "./auth";
+import { rotasCarreira } from "./carreira";
 import { rotasCompras } from "./compras";
 import { gerarContas } from "./contas";
 import { gerarRecorrentes, rotasFinancas } from "./financas";
@@ -30,6 +31,7 @@ app.route("/v1/registro-metas", rotasRegistroMetas);
 app.route("/v1/financas", rotasFinancas);
 app.route("/v1/compras", rotasCompras);
 app.route("/v1/plano", rotasPlano);
+app.route("/v1/carreira", rotasCarreira);
 app.notFound((c) => falha(c, 404, "nao_encontrado"));
 app.onError((erro, c) => {
   console.error(erro.message);

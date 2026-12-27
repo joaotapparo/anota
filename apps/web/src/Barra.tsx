@@ -3,13 +3,14 @@ import { BotaoTema } from "./BotaoTema";
 import { barra, type Barra as Marca } from "./instrumentos/barra";
 import { Rola } from "./pecas";
 
-export type Rota = "inicio" | "tarefas" | "corpo" | "dinheiro";
+export type Rota = "inicio" | "tarefas" | "corpo" | "dinheiro" | "carreira";
 
 export const ROTAS: { rota: Rota; rotulo: string }[] = [
   { rota: "inicio", rotulo: "Início" },
   { rota: "tarefas", rotulo: "Tarefas" },
   { rota: "corpo", rotulo: "Corpo" },
   { rota: "dinheiro", rotulo: "Dinheiro" },
+  { rota: "carreira", rotulo: "Carreira" },
 ];
 
 interface BarraProps {

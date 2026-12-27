@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AlvoSchema, FaseSchema, MundoSchema, RequisitoSchema, VagaSchema } from "./carreira";
 import { ItemCompraSchema } from "./compras";
 import { AjusteSchema, CategoriaSchema, ContaSchema, LancamentoSchema, OrcamentoSchema, RecorrenteSchema } from "./financas";
 import { DetalheSchema, PlanoDoDiaSchema } from "./plano";
@@ -21,5 +22,10 @@ export const SyncPushSchema = z.strictObject({
   shopping_items: z.array(ItemCompraSchema).max(5_000).default([]),
   task_details: z.array(DetalheSchema).max(2_000).default([]),
   day_plans: z.array(PlanoDoDiaSchema).max(2_000).default([]),
+  career_worlds: z.array(MundoSchema).max(100).default([]),
+  career_phases: z.array(FaseSchema).max(500).default([]),
+  career_jobs: z.array(VagaSchema).max(20_000).default([]),
+  career_requirements: z.array(RequisitoSchema).max(500).default([]),
+  career_goals: z.array(AlvoSchema).max(100).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

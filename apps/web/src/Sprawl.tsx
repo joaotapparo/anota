@@ -11,6 +11,7 @@ import { Camadas, faiscas, pixels } from "./camadas";
 import { AvisoGeral, JanelaCaptura, type LeitorDeCaptura } from "./Captura";
 import { lerCaptura, type Leitura } from "./capturaVista";
 import { abertasDeCompra } from "./Compras";
+import { Carreira, SECOES_DA_CARREIRA, type SecaoDaCarreira } from "./Carreira";
 import type { Aviso, Estagio } from "./comum";
 import { Corpo } from "./Corpo";
 import { Dinheiro, SECOES, type Secao } from "./Dinheiro";
@@ -57,9 +58,9 @@ interface Atalhos {
   beber: () => void;
 }
 
-function lerHash(): { rota: Rota; secao: Secao } {
+function lerHash(): { rota: Rota; secao: Secao; aba: SecaoDaCarreira } {
   const [r, s] = window.location.hash.replace("#", "").split("/");
-  return { rota: ROTAS.find((x) => x.rota === r)?.rota ?? "inicio", secao: SECOES.find(([x]) => x === s)?.[0] ?? "extrato" };
+  return { rota: ROTAS.find((x) => x.rota === r)?.rota ?? "inicio", secao: SECOES.find(([x]) => x === s)?.[0] ?? "extrato", aba: SECOES_DA_CARREIRA.find(([x]) => x === s)?.[0] ?? "plano" };
 }
 
 function reverso(patch: TarefaPatch, anterior: Tarefa): TarefaPatch {
@@ -81,11 +82,13 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   const [rota, setRota] = useState<Rota>(() => lerHash().rota);
   const [secao, setSecao] = useState<Secao>(() => lerHash().secao);
+  const [aba, setAba] = useState<SecaoDaCarreira>(() => lerHash().aba);
   const [vista, setVista] = useState<Vista | "compras">("abertas");
   const [areaF, setAreaF] = useState<AreaFiltrada>(null);
   const [pergunta, setPergunta] = useState<{ conta: ContaVariavel; responder: (centavos: number | null | undefined) => void } | null>(null);
   const [janela, setJanela] = useState<"busca" | "semana" | "captura" | "pomodoro" | null>(null);
   const [alvo, setAlvo] = useState<string | null>(null);
+  const [vagaAlvo, setVagaAlvo] = useState<string | null>(null);
   const [plano, setPlano] = useState<ModoDoPlano | null>(null);
   const [cronometro, setCronometro] = useState<Cronometro | null>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -568,12 +571,13 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     window.requestAnimationFrame(() => document.querySelector(`.tarefa[data-id="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: REDUZ ? "auto" : "smooth" }));
   }, []);
 
-  const irRota = useCallback((nova: Rota, novaSecao: Secao) => {
+  const irRota = useCallback((nova: Rota, novaSecao: Secao, novaAba: SecaoDaCarreira) => {
     setRota(nova);
     setSecao(novaSecao);
+    setAba(novaAba);
     setSel(null);
     setFicha(false);
-    const hash = `#${nova}${nova === "dinheiro" ? `/${novaSecao}` : ""}`;
+    const hash = `#${nova}${nova === "dinheiro" ? `/${novaSecao}` : nova === "carreira" ? `/${novaAba}` : ""}`;
     if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
   }, []);
 
@@ -590,10 +594,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
       .finally(() => classe !== undefined && document.body.classList.remove(classe));
   };
 
-  const trocarRota = (nova: Rota, novaSecao: Secao = secao) => {
-    if (nova === rota && novaSecao === secao) return;
-    if (nova === rota && nova !== "dinheiro") return;
-    animar(() => irRota(nova, novaSecao), nova === rota ? "troca-dv" : undefined);
+  const trocarRota = (nova: Rota, novaSecao: Secao = secao, novaAba: SecaoDaCarreira = aba) => {
+    if (nova === rota && !(nova === "dinheiro" && novaSecao !== secao) && !(nova === "carreira" && novaAba !== aba)) return;
+    animar(() => irRota(nova, novaSecao, novaAba), nova === rota ? "troca-dv" : undefined);
   };
 
   const irPara = (nova: Vista | "compras", area: string | null = null) => {
@@ -634,6 +637,9 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
     } else if (a.tipo === "compra") {
       irPara("compras");
       trocarRota("tarefas");
+    } else if (a.tipo === "vaga") {
+      setVagaAlvo(a.id);
+      trocarRota("carreira", secao, "vagas");
     } else if (a.tipo === "habito") {
       trocarRota("corpo");
     } else if (vivas.some((v) => v.tarefa.id === a.id)) {
@@ -708,7 +714,7 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent(EVENTO_ATALHO, { detail: campo }));
       };
-      if (/^[1-4]$/.test(e.key)) {
+      if (/^[1-5]$/.test(e.key)) {
         const r = ROTAS[Number(e.key) - 1];
         if (r !== undefined) atual.irRota(r.rota);
       } else if (chave === "n") {
@@ -757,8 +763,8 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
 
   useEffect(() => {
     const aoHash = () => {
-      const { rota: r, secao: x } = lerHash();
-      irRota(r, x);
+      const { rota: r, secao: x, aba: a } = lerHash();
+      irRota(r, x, a);
     };
     window.addEventListener("hashchange", aoHash);
     return () => window.removeEventListener("hashchange", aoHash);
@@ -945,6 +951,22 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         aoApagar={apagarGole}
         aoMeta={definirMeta}
         aoAlternar={alternarHabito}
+      />
+    );
+  } else if (estado !== undefined && rota === "carreira") {
+    tela = (
+      <Carreira
+        pronta={aberto}
+        token={token}
+        client={client}
+        estado={estado}
+        hoje={hojeISO}
+        secao={aba}
+        aoSecao={(x) => trocarRota("carreira", secao, x)}
+        executar={executar}
+        avisar={avisar}
+        alvo={vagaAlvo}
+        aoAbrirAlvo={() => setVagaAlvo(null)}
       />
     );
   } else if (estado !== undefined) {
