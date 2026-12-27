@@ -27,7 +27,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Rodadas 8 e 9 publicadas no repositório (mockups, sem deploy): `design/r8/` (água e dinheiro) e `design/r9/` (tela Início com painéis por módulo, segunda barra de vistas e atalho `g` + `i t h a d`). A regressão dos mockups está em 606/606. **Falta o OK do usuário no r9** antes de implementar o Início, água e dinheiro no web e no iOS. No r9 a semana do Início mostra hábitos, não o resumo em três partes pedido.
 - Finanças: veja "Dinheiro (r13)". O escopo aprovado é a base: lançar e editar, saldo por conta, metas por categoria, recorrentes e ajuste de saldo.
 - Para delegar ao subagente `implementador` (glm-5.3-flash): unidades pequenas, de uma etapa cada, com verificação explícita. Tarefa grande volta vazia.
-- O código está no schema 8; em produção, veja a última rodada publicada. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
+- Servidor, web e app estão no schema 8. Migração nova pede deploy e instalação no iPhone no mesmo momento, porque o sync recusa schemas diferentes.
 - Subagente `implementador` não responde (volta vazio); use o `general` com a especificação fechada.
 - Decisão do usuário em 19/12/2026: quando uma edição tira o hábito do dia, a seleção passa para a próxima linha, como está no mockup.
 - A bateria de hábitos roda com o relógio fixado numa sexta (`data` em `navegador.mjs`), porque a amostra tem hábitos semanais com dia da semana fixo. As outras baterias usam a data real.
@@ -138,7 +138,7 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - Fotos: `-anota-vitrine -anota-exemplo` (com `-anota-meio` ou `-anota-fim`). `testZWidgetsNaTelaDeInicio` põe widgets na tela de início; rode num simulador novo e descartável, com `ANOTA_FOTOS`.
 
 ## Carreira (r32, 27/12/2026)
-- Mockup aprovado em `design/r32/web`. Pede a migração `0008_carreira.sql` e o **schema 8** no servidor, no web e no iPhone. Ainda não publicada.
+- Mockup aprovado em `design/r32/web`. Pede a migração `0008_carreira.sql` e o **schema 8** no servidor, no web e no iPhone. Publicada e instalada em 27/12/2026 (perfil até 31/12). A cópia do banco de antes é a `semanal-20261227.sql.gz`, em `~/Backups/anota`. Versão anterior no Cloudflare: `ce276baa`.
 - Web: `Carreira.tsx` (plano, vagas, o que falta, em `#carreira/<secao>`, tecla `5`), contas de tela em `carreiraVista.ts`, peças `mapa`, `gaveta` e `fechadura`. O iPhone só aceita o schema; ainda não tem a tela.
 - Regras em `packages/shared/src/carreira.ts`: `percurso` monta mundos e fases. A fase só fica feita com `done_on` e todas as tarefas prontas. Tarefa `job` é a própria vaga; `interviews` e `weeks` são contadas das vagas.
 - Dados: `node scripts/importar-carreira.mjs <pasta da carreira> <plano.json> <saida.sql>` em `apps/server`, e depois `wrangler d1 execute anota --file`. O plano real fica em `~/Backups/anota/carreira-plano.json`, fora do git. Pode repetir: a importação não apaga o que foi marcado.
