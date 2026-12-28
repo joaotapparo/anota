@@ -288,8 +288,8 @@ Ao passar o mouse, sobe 5px e gira −.8°. Ao marcar, a tinta se espalha a part
 | Tarefas, compras | cesta de arame; cada item pende em cima, vazado, e cai dentro, cheio, quando é pego | clicar no item joga na cesta; fechar a compra esvazia |
 | Dinheiro, contas fixas | cano em pé: o que entra chega em cima, cada conta é uma saída com registro, na ordem do dia, e o que sobra sai embaixo; a grossura é o valor. Cheia é conta paga, vazada é a que vem, tracejada é a desligada | os anéis descem pelo cano; clicar na saída ou desligar a conta fecha o registro e engrossa o cano dali para baixo |
 | Carreira, plano | mapa de fases na largura toda: uma placa por trimestre, cada uma mais alta que a anterior, com um disco por fase e uma porta no fim. Cheio é feita, vazado é aberta, aro cereja é a de agora, aro duplo depende dos outros, claro com cadeado é fechada | a estrela pula de disco em disco; terminar o trimestre abre a porta |
-| Carreira, vagas | gaveta de arquivo, uma pasta por vaga, no máximo oito; cheia foi mandada, cereja fecha em até 5 dias | clicar puxa a pasta; mandar a vaga enche a pasta |
-| Carreira, o que falta | fechadura em corte, um pino por requisito; cereja trava a abertura | avançar no requisito empurra o pino; com todos no lugar, a fechadura abre |
+| Carreira, vagas | fichário giratório com a vaga da vez na ficha da frente e quatro bandejas ao lado: mandei, entrevista, proposta e não deu; a altura da pilha é a conta | folhear gira o fichário; mandar faz a ficha voar para a bandeja; dá para arrastar |
+| Carreira, o que falta | mesa de som: um controle por habilidade e um medidor por meta fixa ou vaga pronta; cereja é o que falta por completo, tracejado é anúncio não lido | subir o controle enche os medidores; a lâmpada acende quando nada falta por completo |
 | Entrada | estrela na prancheta, toda vazada | balança; ao entrar, a abertura a preenche |
 
 - **Água é só da Corpo.** Nenhuma tela usa vidro, degradê, bolhas ou sol desfocado.

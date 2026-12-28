@@ -1,5 +1,6 @@
 import { rotasAlexa } from "./alexa";
 import { rotasAreas } from "./areas";
+import { CRON_DA_BUSCA, passoDaBusca } from "./busca";
 import { autenticar } from "./auth";
 import { rotasCarreira } from "./carreira";
 import { rotasCompras } from "./compras";
@@ -40,7 +41,11 @@ app.onError((erro, c) => {
 
 export default {
   fetch: app.fetch,
-  async scheduled(_evento: ScheduledController, env: Cloudflare.Env): Promise<void> {
+  async scheduled(evento: ScheduledController, env: Cloudflare.Env): Promise<void> {
+    if (evento.cron === CRON_DA_BUSCA) {
+      await passoDaBusca(env.DB, fetch, Date.now());
+      return;
+    }
     const hoje = diaLocal(Date.now(), -180);
     await gerarRecorrentes(env.DB, hoje);
     await gerarContas(env.DB, hoje, -180);

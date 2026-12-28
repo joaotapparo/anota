@@ -22,7 +22,8 @@ if (dentroDoGit(saida)) {
   process.exit(1);
 }
 
-const sql = montarSql(JSON.parse(readFileSync(plano, "utf8")), lerCsv(readFileSync(join(pasta, "dados/candidaturas.csv"), "utf8")));
+const csv = (nome) => lerCsv(readFileSync(join(pasta, "dados", nome), "utf8"));
+const sql = montarSql(JSON.parse(readFileSync(plano, "utf8")), csv("candidaturas.csv").filter((c) => !c.slug.startsWith("anota-")), csv("vagas.csv"));
 writeFileSync(saida, `${sql.join("\n")}\n`, { mode: 0o600 });
 chmodSync(saida, 0o600);
 console.log(`${sql.length} comandos em ${saida}`);

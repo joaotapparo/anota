@@ -41,7 +41,7 @@ type Valor = string | number | null;
 type Objeto = Record<string, unknown>;
 
 export interface TabelaFinanceira {
-  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans" | "career_worlds" | "career_phases" | "career_jobs" | "career_requirements" | "career_goals";
+  chave: "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans" | "career_worlds" | "career_phases" | "career_jobs" | "career_requirements" | "career_goals" | "career_targets" | "career_search";
   tabela: string;
   colunas: string[];
   booleanos: string[];
@@ -85,11 +85,13 @@ export const FASES = definir(
   [],
   ["tasks", "progress", "review"]
 );
-export const VAGAS = definir("career_jobs", `id, company, role, score, deadline, mode, reason, url, requirement_ids, stage, sent_on, interviewed_on, ${TS}`, [], ["requirement_ids"]);
-export const REQUISITOS = definir("career_requirements", `id, title, jobs, level, ${TS}`);
+export const VAGAS = definir("career_jobs", `id, company, role, score, deadline, mode, reason, url, requirement_ids, source, area, level, place, certs, posted_on, seen_on, closed_on, confirmed, target_id, resume_ready, skipped_on, later_on, stage, sent_on, interviewed_on, ${TS}`, ["confirmed", "resume_ready"], ["requirement_ids"]);
+export const REQUISITOS = definir("career_requirements", `id, title, jobs, level, terms, proof, ${TS}`, [], ["terms"]);
 export const ALVOS = definir("career_goals", `id, kind, title, value, sort, ${TS}`);
+export const METAS_FIXAS = definir("career_targets", `id, company, role, sort, names, requirement_ids, ${TS}`, [], ["names", "requirement_ids"]);
+export const BUSCA = definir("career_search", `id, cities, day, step, position, found, added, closed, infra, finished_at, last_day, error, ${TS}`, [], ["cities"]);
 
-export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA, DETALHES, PLANOS_DO_DIA, MUNDOS, FASES, VAGAS, REQUISITOS, ALVOS];
+export const TABELAS_FINANCEIRAS: TabelaFinanceira[] = [CONTAS, CATEGORIAS, LANCAMENTOS, ORCAMENTOS, RECORRENTES, AJUSTES, ITENS_COMPRA, DETALHES, PLANOS_DO_DIA, MUNDOS, FASES, VAGAS, REQUISITOS, ALVOS, METAS_FIXAS, BUSCA];
 
 export function linhaFinanceira(t: TabelaFinanceira, objeto: Objeto): LinhaGenerica {
   const linha: LinhaGenerica = {};

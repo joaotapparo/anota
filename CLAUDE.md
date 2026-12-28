@@ -139,10 +139,18 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 
 ## Carreira (r32, 27/12/2026)
 - Mockup aprovado em `design/r32/web`. Pede a migração `0008_carreira.sql` e o **schema 8** no servidor, no web e no iPhone. Publicada e instalada em 27/12/2026 (perfil até 31/12). A cópia do banco de antes é a `semanal-20261227.sql.gz`, em `~/Backups/anota`. Versão anterior no Cloudflare: `ce276baa`.
-- Web: `Carreira.tsx` (plano, vagas, o que falta, em `#carreira/<secao>`, tecla `5`), contas de tela em `carreiraVista.ts`, peças `mapa`, `gaveta` e `fechadura`. O iPhone só aceita o schema; ainda não tem a tela.
+- Web: `Carreira.tsx` (plano, vagas, o que falta, em `#carreira/<secao>`, tecla `5`), contas de tela em `carreiraVista.ts`, peça `mapa`. O iPhone só aceita o schema; ainda não tem a tela.
 - Regras em `packages/shared/src/carreira.ts`: `percurso` monta mundos e fases. A fase só fica feita com `done_on` e todas as tarefas prontas. Tarefa `job` é a própria vaga; `interviews` e `weeks` são contadas das vagas.
 - Dados: `node scripts/importar-carreira.mjs <pasta da carreira> <plano.json> <saida.sql>` em `apps/server`, e depois `wrangler d1 execute anota --file`. O plano real fica em `~/Backups/anota/carreira-plano.json`, fora do git. Pode repetir: a importação não apaga o que foi marcado.
 - `caiu` em `Sprawl.tsx` só volta a falso quando o servidor responde (`cursor`). Antes, a própria volta atrás de uma mudança escondia o "tentar de novo".
+
+## Vagas dinâmicas (r33, 27/12/2026)
+- Mockup aprovado em `design/r33/web`. Pede a migração `0009_vagas_dinamicas.sql`; o schema continua 8 e o iPhone não precisa ser reinstalado. **Ainda não publicada.**
+- Servidor: `busca.ts` anda um passo por vez, pelo cron a cada 20 min ou por `POST /v1/carreira/buscar`. Triagem em `packages/shared/src/triagem.ts`; fila, metas e meta da semana em `carreira.ts`. Decisões em "Decisões das vagas dinâmicas" no `PLAN.md`.
+- Web: peças `fichario` (vagas) e `mesa` (o que falta). Teclas em vagas: setas folheiam, Enter manda, `x` não serve, `s` depois, `c` currículo pronto, `o` abre o anúncio.
+- O alvo de 60 por semana está em teste até 10/01/2027: compare com "chegam N por semana" na tela de vagas.
+- Os testes de `carreira.spec.ts` rodam em série, e o segundo grava o plano: para dividir com `-g`, inclua sempre "sem plano|só conclui".
+- `design/r33/web/dados.local.js` tem dados reais e fica fora do git: fotos para o repositório usam `?exemplo`, que não o carrega.
 
 ## Publicação automática
 - `.github/workflows/deploy.yml` roda depois do CI verde na `main` e publica o Worker quando `apps/web`, `apps/server` ou `packages/shared` mudaram desde a tag `publicado`, que marca o último commit no ar. A decisão está em `.github/scripts/decidir.sh`, com teste no CI.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compensar, concluirFase, mandadasSemEntrevista, moverVaga, percurso, revisar, segundaDe, tocarTarefa, VagaPatchSchema, type Fase, type Mundo, type TarefaDeFase, type Vaga } from "./carreira";
+import { compensar, concluirFase, filaDeVagas, mandadasSemEntrevista, metaDaSemana, moverVaga, percurso, revisar, segundaDe, tocarTarefa, VagaPatchSchema, type Fase, type Mundo, type Requisito, type TarefaDeFase, type Vaga } from "./carreira";
 import { somarDias } from "./habitos";
 import { uuidv7 } from "./uuid";
 
@@ -8,7 +8,7 @@ const HOJE = "2027-01-18";
 const mundo = (sort: number, start_day: string): Mundo => ({ id: uuidv7(), sort, name: `m${sort}`, title: "título", start_day, end_day: "2027-12-31", ready_when: "pronto", ...TS });
 const tarefa = (key: string, mais: Partial<TarefaDeFase> = {}): TarefaDeFase => ({ key, title: key, target: 1, source: "manual", job_id: null, ...mais });
 const fase = (m: Mundo, sort: number, tasks: TarefaDeFase[], mais: Partial<Fase> = {}): Fase => ({ id: uuidv7(), world_id: m.id, sort, title: `f${sort}`, due_day: "2027-03-31", tasks, exchange: null, exchange_max: 0, progress: {}, compensated: 0, review: [], reviewed_on: null, done_on: null, ...TS, ...mais });
-const vaga = (mais: Partial<Vaga> = {}): Vaga => ({ id: uuidv7(), company: "Aurora", role: "segurança", score: 8, deadline: null, mode: "", reason: "", url: "", requirement_ids: [], stage: "want", sent_on: null, interviewed_on: null, ...TS, ...mais });
+const vaga = (mais: Partial<Vaga> = {}): Vaga => ({ id: uuidv7(), company: "Aurora", role: "segurança", score: 8, deadline: null, mode: "", reason: "", url: "", requirement_ids: [], source: "", area: "appsec", level: "mid", place: "remote", certs: "", posted_on: null, seen_on: "2026-12-27", closed_on: null, confirmed: true, target_id: null, resume_ready: false, skipped_on: null, later_on: null, stage: "want", sent_on: null, interviewed_on: null, ...TS, ...mais });
 const enviada = (sent_on: string): Vaga => vaga({ stage: "sent", sent_on });
 const entrevistada = (d: string): Vaga => vaga({ stage: "interview", sent_on: d, interviewed_on: d });
 
@@ -65,8 +65,11 @@ describe("fases", () => {
     expect(ver([porEsforco, e(1)], vagas).mundos[0]?.fases.map((f) => f.tarefas[0]?.tem)).toEqual([1, 2]);
     const semanas = fase(m1, 0, [tarefa("s", { source: "weeks", target: 10 })]);
     const cheia = Array.from({ length: 60 }, (_, i) => enviada(somarDias("2027-01-04", i % 7)));
-    expect(primeira([semanas], [...cheia, enviada("2027-01-11")]).tarefas[0]?.tem).toBe(1);
-    expect(primeira([semanas], cheia.slice(1)).tarefas[0]?.tem).toBe(0);
+    const fila = Array.from({ length: 5 }, () => vaga({ seen_on: "2027-01-04" }));
+    expect(primeira([semanas], [...cheia, enviada("2027-01-11"), ...fila]).tarefas[0]?.tem).toBe(1);
+    expect(primeira([semanas], [...cheia.slice(1), ...fila]).tarefas[0]?.tem).toBe(0);
+    const seis = fase(m1, 0, [tarefa("c", { source: "sent", target: 6 })]);
+    expect(primeira([seis], [enviada(HOJE), enviada(HOJE), vaga()]).tarefas[0]).toMatchObject({ tem: 2, feita: false });
   });
 });
 
@@ -108,6 +111,33 @@ describe("vagas", () => {
     for (const v of [quero, mandei, conversa]) expect(VagaPatchSchema.safeParse(v).success).toBe(true);
     expect(VagaPatchSchema.safeParse({ ...quero, stage: "sent" }).success).toBe(false);
     expect(VagaPatchSchema.safeParse({ ...mandei, stage: "offer" }).success).toBe(false);
+  });
+
+  it("a meta da semana cai quando falta vaga, e só por isso", () => {
+    const s = "2027-01-11";
+    const na = (mais: Partial<Vaga>) => metaDaSemana([vaga({ seen_on: "2027-01-12", ...mais })], s, 60);
+    expect([na({}), na({ level: "senior" }), na({ place: "far" }), na({ skipped_on: "2027-01-13" }), na({ closed_on: "2027-01-10" }), na({ closed_on: "2027-01-12" }), na({ seen_on: "2027-01-18" })]).toEqual([1, 0, 0, 0, 0, 0, 0]);
+    expect([na({ closed_on: "2027-01-18" }), na({ skipped_on: "2027-01-18" }), na({ stage: "sent", sent_on: "2027-01-18" }), na({ stage: "sent", sent_on: "2027-01-10" })]).toEqual([1, 1, 1, 0]);
+    expect(na({ level: "senior", resume_ready: true })).toBe(1);
+    expect(metaDaSemana(Array.from({ length: 80 }, () => vaga()), s, 60)).toBe(60);
+    const semanas = fase(m1, 0, [tarefa("s", { source: "weeks", target: 10 })]);
+    const tres = Array.from({ length: 3 }, () => enviada("2027-01-12"));
+    expect(primeira([semanas], tres).tarefas[0]?.tem).toBe(1);
+    expect(primeira([semanas], [...tres, vaga()]).tarefas[0]?.tem).toBe(0);
+  });
+
+  it("a fila põe currículo pronto e prazo antes, meta fixa depois, e tira o que não dá mais", () => {
+    const falta: Requisito = { id: uuidv7(), title: "contêineres", jobs: 0, level: 0, terms: [], proof: "", ...TS };
+    const de = (company: string, mais: Partial<Vaga> = {}) => vaga({ company, ...mais });
+    const fila = filaDeVagas(
+      [
+        de("longe", { place: "far" }), de("soc", { area: "soc" }), de("falta", { requirement_ids: [falta.id] }), de("boa"), de("depois", { resume_ready: true, later_on: HOJE }), de("meta", { target_id: uuidv7(), area: "infra" }),
+        de("prazo", { deadline: "2027-01-20", area: "grc" }), de("pronta", { resume_ready: true }), de("fechou", { closed_on: HOJE }), de("não serve", { skipped_on: HOJE }), de("venceu", { deadline: "2027-01-17" }), enviada(HOJE),
+      ],
+      [falta],
+      HOJE,
+    );
+    expect(fila.map((v) => v.company)).toEqual(["pronta", "prazo", "meta", "boa", "falta", "soc", "longe", "depois"]);
   });
 
   it("a semana começa na segunda", () => {

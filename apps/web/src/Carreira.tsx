@@ -1,21 +1,21 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { compensar, concluirFase, ESTAGIOS, moverVaga, percurso, revisar, tocarTarefa, type EstagioDaVaga, type Fase, type FasePatch, type FaseVista, type Percurso, type Requisito, type Vaga, type VagaPatch } from "@anota/shared";
+import { compensar, concluirFase, filaDeVagas, metaDaSemana, moverVaga, percurso, revisar, segundaDe, serve, tocarTarefa, type AreaDaVaga, type EstagioDaVaga, type Fase, type FasePatch, type FaseVista, type Percurso, type Requisito, type TriagemPatch, type Vaga, type VagaPatch } from "@anota/shared";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Estado } from "./api";
 import { faiscas, pixels } from "./camadas";
-import { certificados, doMaisPedido, metaDeEntrevistas, metaSemanal, NOMES_DO_ESTAGIO, ondeEntro, pastasDaGaveta, prazoPerto, quadroDeVagas, quantoTenho, REVISOES, situacao, TROCAS, type QuadroDeVagas } from "./carreiraVista";
+import { abreCom, AREAS, bandeja, CONTA_DA_BANDEJA, estudos, FILTROS, filtrar, medidores, metaSemanal, NOMES_DO_ESTAGIO, NOMES_DO_NIVEL, parecida, passa, porDia, quadroDeVagas, resumoDaBusca, REVISOES, ritmo, situacao, TROCAS, type FiltroDeNivel } from "./carreiraVista";
 import { diaCurto } from "./dinheiroVista";
 import { aplicarLinha, chaveEstado, refrescar, type ChaveDeLinha } from "./estado";
-import { fechadura } from "./instrumentos/fechadura";
-import { gaveta } from "./instrumentos/gaveta";
+import { fichario } from "./instrumentos/fichario";
 import { mapa } from "./instrumentos/mapa";
-import { Azulejo, Conta, Linhas, Peca, Rola, Segs, Tela, useAtual, usePeca, usePor } from "./pecas";
+import { mesa } from "./instrumentos/mesa";
+import { Conta, Rola, Tela, useAtual, usePeca, usePor } from "./pecas";
 
 export type SecaoDaCarreira = "plano" | "vagas" | "falta";
 export const SECOES_DA_CARREIRA: [SecaoDaCarreira, string][] = [["plano", "plano"], ["vagas", "vagas"], ["falta", "o que falta"]];
 
-const LIMITE = 30;
-const NIVEIS = ["falta", "em parte", "já tenho"] as const;
+const PASSOS_DA_BUSCA = 160;
+const NIVEIS = ["falta", "em parte", "tenho"] as const;
 
 interface CarreiraProps {
   pronta: boolean;
@@ -29,27 +29,32 @@ interface CarreiraProps {
   avisar: (sinal: string, texto: string, desfazer?: () => void) => void;
   alvo: string | null;
   aoAbrirAlvo: () => void;
+  aoEstudar: (titulo: string, nota: string) => Promise<() => void>;
 }
 
 type Editavel = Fase | Vaga | Requisito;
 
-export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, executar, avisar, alvo, aoAbrirAlvo }: CarreiraProps) {
+export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, executar, avisar, alvo, aoAbrirAlvo, aoEstudar }: CarreiraProps) {
   const [fase, setFase] = useState<string | null>(null);
   const [vaga, setVaga] = useState<string | null>(null);
-  const [requisito, setRequisito] = useState<string | null>(null);
+  const [andamento, setAndamento] = useState<EstagioDaVaga>("want");
+  const [buscando, setBuscando] = useState(false);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const aCaminho = useRef(new Map<string, number>());
 
   const meta = metaSemanal(estado.career_goals);
   const plano = useMemo(() => percurso(estado.career_worlds, estado.career_phases, estado.career_jobs, hoje, meta), [estado.career_worlds, estado.career_phases, estado.career_jobs, hoje, meta]);
-  const quadro = useMemo(() => quadroDeVagas(estado.career_jobs, hoje, meta), [estado.career_jobs, hoje, meta]);
+  const quadro = useMemo(() => quadroDeVagas(estado.career_jobs, hoje), [estado.career_jobs, hoje]);
 
+  const filaViva = useMemo(() => filaDeVagas(estado.career_jobs, estado.career_requirements, hoje), [estado.career_jobs, estado.career_requirements, hoje]);
+  const jobs = useAtual(estado.career_jobs);
   const abrirAlvo = useAtual(aoAbrirAlvo);
   useEffect(() => {
     if (alvo === null) return;
     setVaga(alvo);
+    setAndamento(jobs.current.find((v) => v.id === alvo)?.stage ?? "want");
     abrirAlvo.current();
-  }, [alvo, abrirAlvo]);
+  }, [alvo, abrirAlvo, jobs]);
 
   const editar = <L extends Editavel>(chave: ChaveDeLinha, id: string, patch: Partial<L>, enviar: (patch: Partial<L>) => Promise<L>, sinal: string, texto: string): void => {
     const ler = () => (client.getQueryData<Estado>(chaveEstado(token))?.[chave] as unknown as L[] | undefined)?.find((l) => l.id === id);
@@ -95,26 +100,50 @@ export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, 
 
   const mudarVaga = (v: Vaga, stage: EstagioDaVaga): void => {
     if (v.stage === stage) return;
-    setVaga(v.id);
     editar<Vaga>("career_jobs", v.id, moverVaga(v, stage, hoje), (p) => api.editarVaga(token, v.id, p as VagaPatch), stage === "want" ? "←" : "↗", `${v.company} · ${NOMES_DO_ESTAGIO[stage]}`);
   };
 
-  const avancarRequisito = (r: Requisito): void => {
-    if (r.level === 2) return;
-    setRequisito(r.id);
-    editar<Requisito>("career_requirements", r.id, { level: r.level + 1 }, (p) => api.editarRequisito(token, r.id, p.level ?? 0), "+", `${r.title} · ${NIVEIS[r.level + 1]}`);
+  const triarVaga = (v: Vaga, patch: TriagemPatch, texto: string): void => {
+    editar<Vaga>("career_jobs", v.id, patch, (p) => api.triarVaga(token, v.id, p as TriagemPatch), "→", `${v.company} · ${texto}`);
   };
 
-  const verVaga = (id: string | null): void => {
-    if (id !== null) setVaga(id);
+  const guardarNiveis = async (niveis: ReadonlyMap<string, number>): Promise<boolean> => {
+    const antes = new Map(estado.career_requirements.map((r) => [r.id, r.level]));
+    const mudar = (alvos: ReadonlyMap<string, number>) =>
+      executar(async () => {
+        for (const [id, level] of alvos) aplicarLinha(client, token, "career_requirements", await api.editarRequisito(token, id, level));
+        refrescar(client, token);
+      }, true);
+    const ok = await mudar(niveis);
+    if (ok) avisar("✓", "guardado", () => void mudar(new Map([...niveis.keys()].map((id) => [id, antes.get(id) ?? 0]))));
+    return ok;
+  };
+
+  const buscar = async (): Promise<void> => {
+    if (buscando) return;
+    setBuscando(true);
+    await executar(async () => {
+      for (let i = 0; i < PASSOS_DA_BUSCA; i += 1) {
+        const b = await api.buscarVagas(token);
+        aplicarLinha(client, token, "career_search", b);
+        if (b.finished_at !== null || b.error !== null) break;
+      }
+      refrescar(client, token);
+    });
+    setBuscando(false);
+  };
+
+  const verVaga = (id: string | null, stage: EstagioDaVaga = "want"): void => {
+    setVaga(id);
+    setAndamento(stage);
     aoSecao("vagas");
   };
 
   const tocar = (f: FaseVista, key: string): void => {
     const t = f.tarefas.find((x) => x.key === key);
     if (t === undefined || !f.aberta) return;
-    if (t.source === "interviews" || t.source === "weeks") {
-      verVaga(null);
+    if (t.source === "interviews" || t.source === "weeks" || t.source === "sent") {
+      verVaga(null, t.source === "interviews" ? "interview" : "want");
       return;
     }
     if (t.source === "job") {
@@ -123,7 +152,7 @@ export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, 
       setFase(f.fase.id);
       if (v.stage === "want") mudarVaga(v, "sent");
       else if (v.stage === "sent") mudarVaga(v, "want");
-      else verVaga(v.id);
+      else verVaga(v.id, v.stage);
       return;
     }
     const patch = tocarTarefa(f, key);
@@ -152,7 +181,7 @@ export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, 
     );
   }
 
-  const contagem: Record<SecaoDaCarreira, string | number> = { plano: `${plano.feitas}/${plano.total}`, vagas: quadro.prontas.length, falta: estado.career_requirements.filter((r) => r.level < 2).length };
+  const contagem: Record<SecaoDaCarreira, string | number> = { plano: `${plano.feitas}/${plano.total}`, vagas: filaViva.filter((v) => serve(v) || v.resume_ready).length, falta: estado.career_requirements.filter((r) => r.level < 2).length };
   return (
     <Tela rota="carreira" pronta={pronta}>
       <div className="abas29" data-entra>
@@ -182,8 +211,10 @@ export function Carreira({ pronta, secao, aoSecao, token, client, estado, hoje, 
             aoConcluir={concluir}
           />
         )}
-        {secao === "vagas" && <Vagas quadro={quadro} vagas={estado.career_jobs} hoje={hoje} meta={meta} metaEntrevistas={metaDeEntrevistas(estado.career_goals)} sel={vaga} aoSel={setVaga} aoMover={mudarVaga} />}
-        {secao === "falta" && <Falta estado={estado} sel={requisito} aoSel={setRequisito} aoAvancar={avancarRequisito} aoVaga={verVaga} />}
+        {secao === "vagas" && (
+          <Vagas estado={estado} fila={filaViva} hoje={hoje} meta={meta} naSemana={quadro.naSemana} sel={vaga} aoSel={setVaga} andamento={andamento} aoAndamento={setAndamento} aoMover={mudarVaga} aoTriar={triarVaga} buscando={buscando} aoBuscar={() => void buscar()} />
+        )}
+        {secao === "falta" && <Falta estado={estado} fila={filaViva} aoGuardar={guardarNiveis} aoVaga={verVaga} aoEstudar={(r) => void aoEstudar(`Estudar ${r.title}`, r.proof === "" ? "" : `Já tenho: ${r.proof}`).then((desfazer) => avisar("+", `tarefa criada · estudar ${r.title}`, desfazer), () => undefined)} />}
       </div>
     </Tela>
   );
@@ -293,7 +324,7 @@ function PainelDaFase({ f, plano, aoTocar, aoRevisar, aoCompensar, aoConcluir }:
   const troca = fase.exchange;
   const linhas = f.emRevisao && troca !== null
     ? REVISOES[troca].map((nome, i) => ({ chave: `r${i}`, nome, feita: fase.review.includes(i), conta: "", soma: false, aoClicar: () => aoRevisar(f, i) }))
-    : f.tarefas.map((t) => ({ chave: t.key, nome: t.title, feita: t.feita, conta: t.source === "interviews" || t.source === "weeks" ? `${t.tem}/${t.target} ↗` : t.target > 1 ? `${t.tem}/${t.target}` : "", soma: t.target > 1, aoClicar: () => aoTocar(f, t.key) }));
+    : f.tarefas.map((t) => ({ chave: t.key, nome: t.title, feita: t.feita, conta: t.source !== "manual" && t.source !== "job" ? `${t.tem}/${t.target} ↗` : t.target > 1 ? `${t.tem}/${t.target}` : "", soma: t.target > 1, aoClicar: () => aoTocar(f, t.key) }));
   const resta = linhas.filter((l) => !l.feita).length;
   const livre = f.aberta && f.pronta && !f.feita;
   return (
@@ -367,163 +398,294 @@ function PainelDaFase({ f, plano, aoTocar, aoRevisar, aoCompensar, aoConcluir }:
   );
 }
 
-function Grupo({ nome, total, children }: { nome: string; total: ReactNode; children: ReactNode }) {
-  return (
-    <section>
-      <header>
-        <span className="mono">{nome}</span>
-        <b>{total}</b>
-      </header>
-      {children}
-    </section>
-  );
-}
+const ACAO: Record<EstagioDaVaga, string> = { want: "Mandei", sent: "Chamaram", interview: "Veio proposta", offer: "Proposta na mão", closed: "Voltar para a fila" };
+const SEGUINTE: Partial<Record<EstagioDaVaga, EstagioDaVaga>> = { want: "sent", sent: "interview", interview: "offer" };
+const LETRAS = [..."stqqssd"];
+const NA_LISTA = 80;
 
 interface VagasProps {
-  quadro: QuadroDeVagas;
-  vagas: readonly Vaga[];
+  estado: Estado;
+  fila: readonly Vaga[];
   hoje: string;
   meta: number;
-  metaEntrevistas: number | null;
+  naSemana: number;
   sel: string | null;
-  aoSel: (id: string) => void;
+  aoSel: (id: string | null) => void;
+  andamento: EstagioDaVaga;
+  aoAndamento: (s: EstagioDaVaga) => void;
   aoMover: (v: Vaga, stage: EstagioDaVaga) => void;
+  aoTriar: (v: Vaga, patch: TriagemPatch, texto: string) => void;
+  buscando: boolean;
+  aoBuscar: () => void;
 }
 
-const SEGUINTE: Partial<Record<EstagioDaVaga, EstagioDaVaga>> = { want: "sent", sent: "interview", interview: "offer" };
-const ACAO: Record<EstagioDaVaga, string> = { want: "Já mandei", sent: "Chamaram", interview: "Veio proposta", offer: "Proposta na mão", closed: "Não deu" };
+function Vagas({ estado, fila, hoje, meta, naSemana, sel, aoSel, andamento, aoAndamento, aoMover, aoTriar, buscando, aoBuscar }: VagasProps) {
+  const [nivel, setNivel] = useState<FiltroDeNivel>("meu");
+  const [areas, setAreas] = useState<ReadonlySet<AreaDaVaga>>(new Set());
+  const [texto, setTexto] = useState("");
+  const lista = useRef<HTMLDivElement>(null);
+  const vagas = estado.career_jobs;
+  const pilhas = useMemo(() => CONTA_DA_BANDEJA.map((s) => bandeja(vagas, s)), [vagas]);
+  const naBandeja = CONTA_DA_BANDEJA.indexOf(andamento);
+  const filtrada = useMemo(() => filtrar(naBandeja < 0 ? fila : (pilhas[naBandeja] ?? []), naBandeja < 0 ? nivel : "todas", areas, texto), [fila, pilhas, naBandeja, nivel, areas, texto]);
+  const alvo = vagas.find((v) => v.id === sel);
+  const daBusca = alvo !== undefined && naBandeja < 0 && !filtrada.vagas.includes(alvo) && fila.includes(alvo) && texto === "" && areas.size === 0;
+  const visiveis = daBusca ? [alvo, ...filtrada.vagas] : filtrada.vagas;
+  const indice = Math.max(0, visiveis.findIndex((v) => v.id === sel));
+  const v = visiveis[indice] ?? null;
+  const pessoal = useMemo(() => metaDaSemana(vagas, segundaDe(hoje), meta), [vagas, hoje, meta]);
+  const faltam = Math.max(0, pessoal - naSemana);
+  const dias = porDia(vagas, hoje);
+  const busca = estado.career_search[0];
+  const igual = v === null ? null : parecida(v, vagas);
+  const situ = v === null ? null : situacao(v, hoje);
 
-function Vagas({ quadro: q, vagas, hoje, meta, metaEntrevistas, sel, aoSel, aoMover }: VagasProps) {
-  const escolher = useAtual(aoSel);
-  const { caixa, peca } = usePeca((el, sinal) => gaveta(el, sinal, { aoEscolher: (id) => escolher.current(id) }));
-  const v = vagas.find((x) => x.id === sel) ?? q.prontas[0] ?? q.conversa[0] ?? q.mandadas[0] ?? q.fechadas[0] ?? null;
-  const pastas = pastasDaGaveta(q, v).map((x) => ({
-    id: x.id,
-    on: x.stage !== "want",
-    alerta: prazoPerto(x, hoje),
-    sel: x.id === v?.id,
-    txt: x.company,
-    rot: situacao(x, hoje),
-    cls: prazoPerto(x, hoje) ? "agora" : "",
-    dados: { vaga: x.id },
-    aoClicar: () => escolher.current(x.id),
-  }));
-  usePor(JSON.stringify(pastas), (entrada) => peca.current?.por(pastas, entrada));
-  const grupos: [string, Vaga[]][] = [["prontas para mandar", q.prontas], ["em conversa", q.conversa], ["mandadas", q.mandadas], ["não deu", q.fechadas]];
-  const segue = v === null ? undefined : SEGUINTE[v.stage];
+  const passarAVez = () => aoSel((visiveis[indice + 1] ?? visiveis[indice - 1])?.id ?? null);
+  const aplicar = (x: Vaga, para: EstagioDaVaga) => {
+    passarAVez();
+    if (x.skipped_on !== null) aoTriar(x, { skipped_on: null }, "voltou para a fila");
+    else if (x.stage === "want" && para === "closed") aoTriar(x, { skipped_on: hoje }, "não serve");
+    else aoMover(x, para);
+  };
+  const levar = (para: EstagioDaVaga) => {
+    if (v === null || v.stage === para) return;
+    const i = CONTA_DA_BANDEJA.indexOf(para);
+    if (i < 0) aplicar(v, para);
+    else peca.current?.mandar(i + 1, () => aplicar(v, para));
+  };
+  const atual = useAtual({
+    folhear: (passos: number) => {
+      const proxima = visiveis[Math.max(0, Math.min(visiveis.length - 1, indice + passos))];
+      if (proxima !== undefined) aoSel(proxima.id);
+    },
+    soltar: (i: number) => {
+      const para = CONTA_DA_BANDEJA[i - 1];
+      if (para !== undefined) levar(para);
+    },
+    principal: () => {
+      if (v === null) return;
+      if (andamento === "closed") {
+        if (v.skipped_on !== null) aplicar(v, "want");
+        else aplicar(v, "sent");
+        return;
+      }
+      const para = SEGUINTE[v.stage];
+      if (para !== undefined) levar(para);
+    },
+    fora: () => {
+      if (andamento !== "closed") levar("closed");
+    },
+    tarde: () => {
+      if (v === null || naBandeja >= 0) return;
+      passarAVez();
+      aoTriar(v, { later_on: hoje }, "foi para o fim da fila");
+    },
+    pronto: () => {
+      if (v !== null && v.stage === "want") aoTriar(v, { resume_ready: !v.resume_ready }, v.resume_ready ? "currículo a adaptar" : "currículo pronto");
+    },
+    abrir: () => {
+      if (v !== null && v.url.startsWith("https://")) window.open(v.url, "_blank", "noopener,noreferrer");
+    },
+  });
+  const { caixa, peca } = usePeca((el, sinal) => fichario(el, sinal, { aoFolhear: (n) => atual.current.folhear(n), aoSoltar: (i) => atual.current.soltar(i) }));
+  const contas = pilhas.map((p) => p.length);
+  usePor(JSON.stringify([visiveis.length, indice, contas, naBandeja]), () => peca.current?.por(visiveis.length, indice, contas, naBandeja + 1));
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open], .boot") !== null) return;
+      const alvoDaTecla = e.target instanceof HTMLElement ? e.target : null;
+      if (alvoDaTecla !== null && ["INPUT", "TEXTAREA", "SELECT"].includes(alvoDaTecla.tagName)) {
+        if (alvoDaTecla.closest(".busca33") !== null && (e.key === "Enter" || e.key === "Escape")) alvoDaTecla.blur();
+        return;
+      }
+      const botao = alvoDaTecla?.closest("button, a") ?? null;
+      if (e.key === "Enter" && botao !== null && botao.closest(".fila33, .bandejas33, .redondo33") === null) return;
+      const a = atual.current;
+      const acoes: Record<string, () => void> = { ArrowRight: () => a.folhear(1), ArrowDown: () => a.folhear(1), ArrowLeft: () => a.folhear(-1), ArrowUp: () => a.folhear(-1), Enter: a.principal, x: a.fora, s: a.tarde, c: a.pronto, o: a.abrir };
+      const acao = acoes[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (acao === undefined) return;
+      e.preventDefault();
+      acao();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [atual]);
+  useEffect(() => {
+    lista.current?.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+  }, [v?.id]);
+
+  const grupo = (nome: string, itens: readonly Vaga[]) =>
+    itens.length > 0 && (
+      <section key={nome}>
+        <header>
+          <span>{nome}</span>
+          <span>{itens.length}</span>
+        </header>
+        {itens.slice(0, Math.max(NA_LISTA, itens.findIndex((x) => x.id === v?.id) + 20)).map((x) => {
+          const s = situacao(x, hoje);
+          return (
+            <button key={x.id} type="button" className={x.id === v?.id ? "sel" : ""} title={`${x.company} · ${x.role}`} aria-pressed={x.id === v?.id} onClick={() => aoSel(x.id)}>
+              <span>
+                {x.company}
+                <small>{AREAS[x.area]}</small>
+              </span>
+              <span className={`mono${s.atencao ? " atencao" : ""}`}>{s.atencao || naBandeja >= 0 ? s.texto : NOMES_DO_NIVEL[x.level]}</span>
+            </button>
+          );
+        })}
+      </section>
+    );
+  const texto33 = (nome: string, tecla: string, acao: () => void) => (
+    <button type="button" className="texto33" onClick={acao}>
+      {nome} <kbd aria-hidden="true">{tecla}</kbd>
+    </button>
+  );
 
   return (
-    <div className="dv g20" data-secao="vagas">
-      <div className="col">
-        <Gigante valor={q.faltam} dados="faltam">
+    <div className="dv mesa33" data-secao="vagas">
+      <aside className="lado33">
+        <Gigante valor={faltam} dados="faltam">
           <span>para mandar</span>
-          <span>até domingo</span>
+          <span>{hoje === dias[6]?.dia ? "até hoje, domingo" : "até domingo"}</span>
         </Gigante>
-        <p className="mono sub20" data-entra>
-          <b>{q.naSemana}</b> de {meta} nesta semana · <b>{q.prontas.length}</b> {q.prontas.length === 1 ? "pronta" : "prontas"} aqui
+        <p className="mono teste33" data-entra title="a meta de 60 por semana está em teste: ela cai quando faltam vagas">
+          <b>{naSemana}</b> de {pessoal} · chegam <b>{ritmo(vagas, hoje)}</b> por semana
         </p>
-        <div className="listas20 rolo" data-entra>
-          {grupos.map(
-            ([nome, lista]) =>
-              lista.length > 0 && (
-                <Grupo key={nome} nome={nome} total={`${lista.length} ${lista.length === 1 ? "vaga" : "vagas"}`}>
-                  {lista.slice(0, LIMITE).map((x) => {
-                    const perto = prazoPerto(x, hoje);
-                    const proximo = SEGUINTE[x.stage];
-                    return (
-                      <div key={x.id} className={`v32${x.id === v?.id ? " sel" : ""}`}>
-                        <button type="button" className="nome" title={`${x.company} · ${x.role}`} onClick={() => aoSel(x.id)}>
-                          {x.company}
-                        </button>
-                        <Segs f={(x.score ?? 0) / 10} cor={perto ? "alto" : ""} />
-                        <b>{x.score === null ? "—" : x.score.toFixed(1).replace(".", ",")}</b>
-                        <span className={`mono${perto ? " atencao" : ""}`}>{situacao(x, hoje)}</span>
-                        {proximo === undefined ? (
-                          <span />
-                        ) : (
-                          <button type="button" className="bt" aria-label={`${x.company}: marcar ${NOMES_DO_ESTAGIO[proximo]}`} onClick={() => aoMover(x, proximo)}>
-                            →
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {lista.length > LIMITE && <p className="mono mais32">mais {lista.length - LIMITE} · ache pela busca, tecla /</p>}
-                </Grupo>
-              ),
-          )}
-          {vagas.length === 0 && <p className="com29-vazio">nenhuma vaga importada</p>}
+        <div className="semana33" role="img" aria-label={`mandadas por dia: ${dias.map((d) => d.n).join(", ")}`} data-entra>
+          {dias.map((d, i) => (
+            <div key={d.dia} className={d.dia === hoje ? "hoje" : ""} title={`${d.n} em ${diaCurto(d.dia)}`}>
+              <i>
+                {Array.from({ length: 5 }, (_, z) => (
+                  <u key={z} className={d.n > (z * Math.ceil(meta / 7)) / 5 ? "on" : ""} />
+                ))}
+              </i>
+              {LETRAS[i]}
+            </div>
+          ))}
         </div>
-        {v !== null && (
-          <div className="agua-acoes" data-entra>
-            <button type="button" className="pilula" disabled={segue === undefined} onClick={() => segue !== undefined && aoMover(v, segue)}>
-              <span className="pilula-ic" aria-hidden="true">
-                ↗
-              </span>
-              <span>{ACAO[v.stage]}</span>
-              <span className="mono pilula-hora">{v.company}</span>
+        <div className="filtros33" data-entra>
+          <div className="busca33">
+            <input type="search" value={texto} placeholder="empresa, cargo ou certificado" aria-label="Filtrar vagas" autoComplete="off" onChange={(e) => setTexto(e.target.value)} />
+          </div>
+          <div className="op32" role="group" aria-label="Área">
+            {filtrada.areas.map(({ id, n }) => (
+              <button key={id} type="button" className={areas.has(id) ? "on" : ""} aria-pressed={areas.has(id)} onClick={() => setAreas((a) => (a.has(id) ? new Set([...a].filter((x) => x !== id)) : new Set([...a, id])))}>
+                {AREAS[id]} {n}
+              </button>
+            ))}
+          </div>
+          {naBandeja < 0 && (
+            <div className="op32" role="group" aria-label="Nível">
+              {FILTROS.map(([id, nome]) => (
+                <button key={id} type="button" className={nivel === id ? "on" : ""} aria-pressed={nivel === id} onClick={() => setNivel(id)}>
+                  {nome}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="fila33" ref={lista} data-entra>
+          {naBandeja >= 0 ? grupo(NOMES_DO_ESTAGIO[andamento], visiveis) : [grupo("currículo pronto", visiveis.filter((x) => x.resume_ready)), grupo("novas na fila", visiveis.filter((x) => !x.resume_ready))]}
+          {visiveis.length === 0 && <p className="com29-vazio">{texto !== "" || areas.size > 0 ? "nada com esse filtro" : naBandeja >= 0 ? "bandeja vazia" : "fila vazia"}</p>}
+        </div>
+        <p className={`mono rodape33${busca?.error != null ? " atencao" : ""}`} data-entra>
+          <span role="note">{resumoDaBusca(busca, hoje)}</span>
+          {busca !== undefined && (busca.finished_at === null || busca.last_day !== hoje) && (
+            <button type="button" disabled={buscando} onClick={aoBuscar}>
+              {buscando ? "buscando…" : "buscar agora"}
             </button>
-          </div>
-        )}
-      </div>
-      <Peca caixa={caixa} id="gavetaPeca" rotulo="vagas em uma gaveta de arquivo" />
-      <div className="col">
-        <p className="mono kicker" data-entra>
-          vaga escolhida
+          )}
         </p>
-        {v !== null && (
-          <div className="f32" data-entra>
-            <h2>{v.company}</h2>
-            <p>{v.role}</p>
-            <dl>
-              <div>
-                <dt>andamento</dt>
-                <dd className="op32" role="group" aria-label="Andamento">
-                  {ESTAGIOS.map((s) => (
-                    <button key={s} type="button" className={s === v.stage ? "on" : ""} aria-pressed={s === v.stage} onClick={() => aoMover(v, s)}>
-                      {NOMES_DO_ESTAGIO[s]}
-                    </button>
-                  ))}
-                </dd>
-              </div>
-              {v.mode !== "" && (
-                <div>
-                  <dt>trabalho</dt>
-                  <dd>{v.mode}</dd>
+      </aside>
+      <div className="centro33">
+        <div className="palco33" ref={caixa} data-entra>
+          <canvas role="img" aria-label="fichário giratório com as vagas e as bandejas de andamento" />
+          <article className="ficha33" hidden={v === null} aria-label="Vaga da vez">
+            {v !== null && situ !== null && (
+              <>
+                <div className="topo mono">
+                  <span>
+                    {indice + 1} de {visiveis.length}
+                    {v.target_id !== null && <b> · meta fixa</b>}
+                  </span>
+                  <span className={situ.atencao ? "atencao" : ""}>{situ.texto}</span>
                 </div>
-              )}
-              {v.reason !== "" && (
-                <div>
-                  <dt>por quê</dt>
-                  <dd>{v.reason}</dd>
-                </div>
-              )}
-              {v.url.startsWith("https://") && (
-                <div>
-                  <dt>página</dt>
-                  <dd>
-                    <a href={v.url} target="_blank" rel="noreferrer">
-                      abrir a vaga ↗
-                    </a>
-                  </dd>
-                </div>
-              )}
-            </dl>
+                <h2>{v.company}</h2>
+                <p className="cargo">{v.role}</p>
+                {igual !== null && <p className="mono atencao">parecida com uma que você mandou em {diaCurto(igual.sent_on ?? hoje)}</p>}
+                <dl>
+                  <div>
+                    <dt>área</dt>
+                    <dd>
+                      {AREAS[v.area]} · {NOMES_DO_NIVEL[v.level]}
+                      {v.place === "remote" ? " · remoto" : v.place === "near" ? " · perto" : v.place === "far" ? " · longe" : ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>falta</dt>
+                    <dd>{v.requirement_ids.length === 0 ? "anúncio sem requisitos lidos" : estado.career_requirements.filter((r) => r.level === 0 && v.requirement_ids.includes(r.id)).map((r) => r.title).join(" · ") || "nada por completo"}</dd>
+                  </div>
+                  <div>
+                    <dt>pede</dt>
+                    <dd title={v.certs}>{v.certs === "" ? "nenhum certificado" : v.certs}</dd>
+                  </div>
+                  <div>
+                    <dt>currículo</dt>
+                    <dd>
+                      {v.stage === "want" ? (
+                        <button type="button" aria-pressed={v.resume_ready} onClick={() => atual.current.pronto()}>
+                          {v.resume_ready ? "pronto para mandar" : "falta adaptar"} <kbd aria-hidden="true">c</kbd>
+                        </button>
+                      ) : (
+                        "enviado"
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            )}
+          </article>
+          <div className="bandejas33" role="group" aria-label="Andamento">
+            {CONTA_DA_BANDEJA.map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                className={s === andamento ? "on" : ""}
+                aria-pressed={s === andamento}
+                onClick={() => {
+                  aoAndamento(s === andamento ? "want" : s);
+                  aoSel(null);
+                }}
+              >
+                <span>{NOMES_DO_ESTAGIO[s]}</span>
+                <b>{contas[i]}</b>
+              </button>
+            ))}
           </div>
-        )}
-        <p className="mono kicker solto" data-entra>
-          mandadas por semana
-        </p>
-        <Linhas lista={q.semanas.map((s, i) => ({ rot: i === 3 ? "agora" : diaCurto(s.dia), v: s.n, txt: String(s.n), atual: i === 3 }))} />
-        <div className="recorde" data-entra>
-          <Conta valor={q.entrevistas} dados={{ entrevistas: q.entrevistas }} />
-          <div>
-            <em>{q.entrevistas === 1 ? "entrevista este ano" : "entrevistas este ano"}</em>
-            <span className="mono">
-              {metaEntrevistas === null ? "" : `de ${metaEntrevistas} · `}
-              {q.entrevistas === 0 ? "nenhuma ainda" : `uma a cada ${Math.round(q.total / q.entrevistas)} vagas`}
+        </div>
+        <div className="acoes33" data-entra>
+          <button type="button" className="redondo33" aria-label="Vaga anterior" disabled={indice === 0} onClick={() => atual.current.folhear(-1)}>
+            ←
+          </button>
+          <button type="button" className="redondo33" aria-label="Próxima vaga" disabled={indice >= visiveis.length - 1} onClick={() => atual.current.folhear(1)}>
+            →
+          </button>
+          <button type="button" className="pilula" disabled={v === null || andamento === "offer"} onClick={() => atual.current.principal()}>
+            <span className="pilula-ic" aria-hidden="true">
+              ↗
             </span>
-          </div>
+            <span>{andamento === "closed" && v !== null && v.skipped_on === null ? "Voltar para mandei" : ACAO[andamento]}</span>
+            <span className="mono pilula-hora">enter</span>
+          </button>
+          {v?.url.startsWith("https://") === true && texto33("abrir anúncio", "o", () => atual.current.abrir())}
+          {v !== null && andamento === "want" && texto33("deixar para depois", "s", () => atual.current.tarde())}
+          {v !== null && andamento !== "closed" && texto33(andamento === "want" ? "não serve" : "não deu", "x", () => atual.current.fora())}
+          {v !== null && andamento === "sent" && (
+            <button type="button" className="texto33" onClick={() => aplicar(v, "want")}>
+              não mandei ainda
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -532,130 +694,171 @@ function Vagas({ quadro: q, vagas, hoje, meta, metaEntrevistas, sel, aoSel, aoMo
 
 interface FaltaProps {
   estado: Estado;
-  sel: string | null;
-  aoSel: (id: string) => void;
-  aoAvancar: (r: Requisito) => void;
+  fila: readonly Vaga[];
+  aoGuardar: (niveis: ReadonlyMap<string, number>) => Promise<boolean>;
   aoVaga: (id: string) => void;
+  aoEstudar: (r: Requisito) => void;
 }
 
-function Falta({ estado, sel, aoSel, aoAvancar, aoVaga }: FaltaProps) {
-  const todos = useMemo(() => doMaisPedido(estado.career_requirements), [estado.career_requirements]);
-  const fora = todos.filter((r) => r.level < 2);
-  const r = todos.find((x) => x.id === sel) ?? fora[0] ?? todos[0] ?? null;
-  const maior = Math.max(1, ...todos.map((x) => x.jobs));
-  const entra = ondeEntro(estado.career_jobs, todos);
-  const certs = certificados(estado.career_goals);
-  const escolher = useAtual(aoSel);
-  const { caixa, peca } = usePeca((el, sinal) => fechadura(el, sinal));
-  const pinos = todos.slice(0, 10).map((x) => ({ id: x.id, nivel: x.level, txt: x.title, rot: x.level === 2 ? "" : (NIVEIS[x.level] ?? ""), cls: x.level === 0 ? "agora" : "", dados: { req: x.id }, aoClicar: () => escolher.current(x.id) }));
-  usePor(JSON.stringify(pinos), (entrada) => peca.current?.por(pinos, entrada));
+function Falta({ estado, fila, aoGuardar, aoVaga, aoEstudar }: FaltaProps) {
+  const [simulados, setSimulados] = useState<ReadonlyMap<string, number>>(new Map());
+  const [sel, setSel] = useState<{ tipo: "requisito" | "medidor"; id: string } | null>(null);
+  const requisitos = useMemo(() => estado.career_requirements.toSorted((a, b) => a.level - b.level || a.title.localeCompare(b.title)), [estado.career_requirements]);
+  const reais = useMemo(() => new Map(requisitos.map((r) => [r.id, r.level])), [requisitos]);
+  const mudancas = useMemo(() => new Map([...simulados].filter(([id, n]) => reais.has(id) && reais.get(id) !== n)), [simulados, reais]);
+  const niveis = useMemo(() => new Map([...reais, ...mudancas]), [reais, mudancas]);
+  const naMesa = useMemo(() => medidores(estado.career_targets, estado.career_jobs, fila, estado.cursor.slice(0, 10)), [estado.career_targets, estado.career_jobs, fila, estado.cursor]);
+  const { abre, de } = abreCom(fila, niveis);
+  const ganho = abre - abreCom(fila, reais).abre;
+  const dicas = useMemo(() => estudos(fila, requisitos), [fila, requisitos]);
+  const medidor = sel?.tipo === "medidor" ? naMesa.find((m) => m.id === sel.id) : undefined;
+  const r = medidor === undefined ? (requisitos.find((x) => x.id === sel?.id) ?? dicas[0]?.requisito ?? requisitos[0]) : undefined;
 
+  const mexer = (id: string, nivel: number) => {
+    setSel({ tipo: "requisito", id });
+    setSimulados((m) => new Map([...m, [id, nivel]]));
+  };
+  const atual = useAtual({ mexer, tocar: (id: string) => setSel({ tipo: "requisito", id }) });
+  const { caixa, peca } = usePeca((el, sinal) => mesa(el, sinal, { aoMexer: (id, n) => atual.current.mexer(id, n), aoTocar: (id) => atual.current.tocar(id) }));
+  const controles = requisitos.map((x) => ({ id: x.id, nivel: niveis.get(x.id) ?? 0, real: x.level }));
+  const colunas = naMesa.map((m) => ({ id: m.id, pede: m.pede, passa: passa(m.pede, niveis) }));
+  usePor(JSON.stringify([controles, colunas, r?.id]), () => peca.current?.por(controles, colunas, r?.id ?? null));
+
+  const estudar = r !== undefined ? (r.level < 2 ? r : undefined) : requisitos.find((x) => medidor?.pede.includes(x.id) === true && x.level === 0);
+  const faltaNela = medidor?.pede.filter((id) => (niveis.get(id) ?? 0) === 0) ?? [];
   return (
-    <div className="dv g20" data-secao="falta">
-      <div className="col">
-        <Gigante valor={fora.length} dados="requisitos">
-          <span>{fora.length === 1 ? "requisito" : "requisitos"}</span>
-          <span>ainda {fora.length === 1 ? "falta" : "faltam"}</span>
+    <div className="dv som33" data-secao="falta">
+      <div className="topo33">
+        <Gigante valor={abre} dados="abre">
+          <span>de {de} vagas lidas</span>
+          <span>{mudancas.size > 0 ? `simulando · ${ganho < 0 ? "−" : "+"}${Math.abs(ganho)}` : "em que nada falta de vez"}</span>
         </Gigante>
-        <p className="mono sub20" data-entra>
-          {fora[0] === undefined ? (
-            <>
-              <b>a porta abre</b> · nada falta
-            </>
-          ) : (
-            <>
-              mais pedido: <b>{fora[0].title}</b> · em {fora[0].jobs} vagas
-            </>
-          )}
-        </p>
-        <div className="listas20 rolo" data-entra>
-          {[0, 1, 2].map((nivel) => {
-            const lista = todos.filter((x) => x.level === nivel);
-            return (
-              lista.length > 0 && (
-                <Grupo key={nivel} nome={["falta", "tenho em parte", "já tenho"][nivel] ?? ""} total={lista.length}>
-                  {lista.map((x) => (
-                    <div key={x.id} className={`v32 larga${x.id === r?.id ? " sel" : ""}`}>
-                      <button type="button" className="nome" title={x.title} onClick={() => aoSel(x.id)}>
-                        {x.title}
-                      </button>
-                      <Segs f={x.jobs / maior} cor={x.level === 0 ? "alto" : ""} />
-                      <b>
-                        {x.jobs} <span className="mono">{x.jobs === 1 ? "vaga" : "vagas"}</span>
-                      </b>
-                      {x.level === 2 ? (
-                        <span />
-                      ) : (
-                        <button type="button" className="bt" aria-label={`avancei em ${x.title}`} onClick={() => aoAvancar(x)}>
-                          +
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </Grupo>
-              )
-            );
-          })}
-          {todos.length === 0 && <p className="com29-vazio">nenhum requisito importado</p>}
+        <div data-entra>
+          <p className="mono cab32">
+            <span>o estudo que mais abre vagas</span>
+            <span>clique para simular</span>
+          </p>
+          <div className="dicas33">
+            {dicas.map((d) => {
+              const ligado = mudancas.has(d.requisito.id);
+              return (
+                <button key={d.requisito.id} type="button" className={ligado ? "on" : ""} aria-pressed={ligado} onClick={() => mexer(d.requisito.id, ligado ? d.requisito.level : 1)}>
+                  <b>+{d.ganho}</b>
+                  <span>
+                    {d.requisito.title}
+                    <span className="mono">
+                      {d.pedem} {d.pedem === 1 ? "vaga pede" : "vagas pedem"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {dicas.length === 0 && <p>nada falta por completo</p>}
+          </div>
         </div>
-        {r !== null && (
-          <div className="agua-acoes" data-entra>
-            <button type="button" className="pilula" disabled={r.level === 2} onClick={() => aoAvancar(r)}>
+      </div>
+      <div className="palco33" ref={caixa} data-entra>
+        <canvas role="img" aria-label="mesa de som: um controle por habilidade e um medidor por vaga" />
+        <div className="medidores33" role="group" aria-label="Metas e vagas prontas">
+          {naMesa.map((m) => (
+            <button key={m.id} type="button" className={`${passa(m.pede, niveis) ? "passa" : ""}${m.id === medidor?.id ? " sel" : ""}`} title={`${m.nome} · ${m.cargo}`} aria-pressed={m.id === medidor?.id} aria-label={`${m.nome}, ${m.pede.length === 0 ? "sem requisitos lidos" : passa(m.pede, niveis) ? "nada falta de vez" : "ainda falta"}`} onClick={() => setSel({ tipo: "medidor", id: m.id })}>
+              <span>{m.nome}</span>
+            </button>
+          ))}
+        </div>
+        <div className="controles33" role="group" aria-label="Habilidades">
+          {requisitos.map((x) => (
+            <div key={x.id} data-h={x.id} className={x.id === r?.id ? "sel" : ""} role="slider" tabIndex={0} aria-orientation="vertical" aria-valuemin={0} aria-valuemax={2} aria-valuenow={niveis.get(x.id) ?? 0} aria-valuetext={NIVEIS[niveis.get(x.id) ?? 0]} aria-label={x.title}>
+              <span>{x.title}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="fase32" data-entra>
+        {medidor !== undefined ? (
+          <>
+            <div>
+              <p className="mono">{medidor.meta ? (medidor.aberta === null ? "meta fixa · sem vaga para você agora" : "meta fixa · tem vaga aberta") : "currículo pronto"}</p>
+              <h2>{medidor.nome}</h2>
+              <p>{medidor.cargo}</p>
+              {medidor.aberta !== null && (
+                <button type="button" className="texto33" onClick={() => aoVaga(medidor.aberta?.id ?? "")}>
+                  ver a vaga →
+                </button>
+              )}
+            </div>
+            <div>
+              <p className="mono cab32">
+                <span>o que ela pede</span>
+                <b>
+                  {medidor.pede.length - faltaNela.length} de {medidor.pede.length}
+                </b>
+              </p>
+              <p className="pede33">
+                {requisitos
+                  .filter((x) => medidor.pede.includes(x.id))
+                  .map((x) => (
+                    <button key={x.id} type="button" className={faltaNela.includes(x.id) ? "nao" : ""} onClick={() => setSel({ tipo: "requisito", id: x.id })}>
+                      {x.title} · {NIVEIS[niveis.get(x.id) ?? 0]}
+                    </button>
+                  ))}
+              </p>
+            </div>
+          </>
+        ) : (
+          r !== undefined && (
+            <>
+              <div>
+                <p className="mono">{mudancas.has(r.id) ? "e se" : "hoje"}</p>
+                <h2>{r.title}</h2>
+                <div className="op32" role="group" aria-label="Quanto sei">
+                  {NIVEIS.map((nome, n) => (
+                    <button key={nome} type="button" className={niveis.get(r.id) === n ? "on" : ""} aria-pressed={niveis.get(r.id) === n} onClick={() => mexer(r.id, n)}>
+                      {nome}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mono cab32">
+                  <span>quem pede</span>
+                  <b>{fila.filter((v) => serve(v) && v.requirement_ids.includes(r.id)).length} na fila</b>
+                </p>
+                <p className="pede33">
+                  {naMesa
+                    .filter((m) => m.pede.includes(r.id))
+                    .map((m) => (
+                      <button key={m.id} type="button" className={passa(m.pede, niveis) ? "" : "nao"} onClick={() => setSel({ tipo: "medidor", id: m.id })}>
+                        {m.nome}
+                      </button>
+                    ))}
+                </p>
+                <p className="mono prova33">{r.proof === "" ? "nada registrado ainda" : `você já tem: ${r.proof}`}</p>
+              </div>
+            </>
+          )
+        )}
+        <div className="fim33">
+          {mudancas.size > 0 && (
+            <button type="button" className="texto33" onClick={() => setSimulados(new Map())}>
+              desfazer a simulação
+            </button>
+          )}
+          {mudancas.size > 0 ? (
+            <button type="button" className="pilula" onClick={() => void aoGuardar(mudancas).then((ok) => ok && setSimulados(new Map()))}>
+              <span className="pilula-ic" aria-hidden="true">
+                ✓
+              </span>
+              <span>Já sei isso</span>
+            </button>
+          ) : (
+            <button type="button" className="pilula" disabled={estudar === undefined} onClick={() => estudar !== undefined && aoEstudar(estudar)}>
               <span className="pilula-ic" aria-hidden="true">
                 +
               </span>
-              <span>{r.level === 2 ? "Já tenho" : "Avancei nisso"}</span>
-              <span className="mono pilula-hora">{r.title}</span>
+              <span>{estudar === undefined ? "Nada a estudar" : "Criar tarefa"}</span>
             </button>
-          </div>
-        )}
-      </div>
-      <Peca caixa={caixa} id="fechaduraPeca" rotulo="requisitos como pinos de uma fechadura" />
-      <div className="col">
-        <p className="mono kicker" data-entra>
-          onde você já entra
-        </p>
-        <div className="tiles" data-entra>
-          {entra.map((e) => (
-            <Azulejo
-              key={e.vaga.id}
-              t={e.pct === 100 ? 0 : 2}
-              num={
-                <>
-                  {e.pct}
-                  <small>%</small>
-                </>
-              }
-              nome={e.vaga.company}
-              freq={e.falta === null ? "pode mandar" : `falta ${e.falta}`}
-              ok=""
-              rotulo={`${e.vaga.company}, ${e.pct}% do que pede`}
-              aoClicar={() => aoVaga(e.vaga.id)}
-            />
-          ))}
-        </div>
-        {entra.length === 0 && <p className="com29-vazio">nenhuma vaga aberta</p>}
-        {certs.length > 0 && (
-          <div className="listas20 metas32" data-entra>
-            <Grupo nome="certificados mais pedidos" total="vagas">
-              {certs.map((c) => (
-                <div key={c.id} className="v32 conta32">
-                  <span className="nome">{c.title}</span>
-                  <Segs f={c.value / Math.max(1, certs[0]?.value ?? 1)} />
-                  <b>{c.value}</b>
-                </div>
-              ))}
-            </Grupo>
-          </div>
-        )}
-        <div className="recorde" data-entra>
-          <Conta valor={quantoTenho(todos)} />
-          <div>
-            <em>por cento do que pedem</em>
-            <span className="mono">
-              você já tem · {todos.length - fora.length} de {todos.length} por inteiro
-            </span>
-          </div>
+          )}
         </div>
       </div>
     </div>

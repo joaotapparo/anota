@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="cereja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anota · Rodada 33 · Carreira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../r11/base.css">
+<link rel="stylesheet" href="../../r11/web/app.css">
+<link rel="stylesheet" href="../../r13/web/app.css">
+<link rel="stylesheet" href="../../r18/web/app.css">
+<link rel="stylesheet" href="../../r31/web/app.css">
+<link rel="stylesheet" href="../../r31/tema.css">
+<link rel="stylesheet" href="../../r31/web/escuro.css">
+<link rel="stylesheet" href="../../r32/web/carreira.css">
+<link rel="stylesheet" href="estudio.css">
+<script src="../../r31/tema.js"></script>
+</head>
+<body data-rota="carreira">
+<header class="barra25" id="comando">
+  <canvas aria-hidden="true"></canvas>
+  <button class="marca25" data-fora="inicio" aria-label="Anota, ir para o início"></button>
+  <nav class="nav25" aria-label="telas">
+    <button data-fora="inicio"><span data-rola>Início</span></button>
+    <button data-fora="tarefas"><span data-rola>Tarefas</span></button>
+    <button data-fora="corpo"><span data-rola>Corpo</span></button>
+    <button data-fora="dinheiro"><span data-rola>Dinheiro</span></button>
+    <button class="ativa" aria-current="page"><span data-rola>Carreira</span></button>
+  </nav>
+  <button class="tema31" data-tema-troca><canvas aria-hidden="true"></canvas><span></span></button>
+</header>
+
+<main id="palco">
+  <section class="tela t20" id="t-carreira">
+    <ul class="abas20" id="abas"></ul>
+    <div class="palco20">
+      <div class="dv mesa33" data-secao="vagas" hidden>
+        <aside class="lado33">
+          <div class="gigante-linha"><b class="gigante" id="vaNum">0</b><span class="mono gigante-lado" id="vaLado"></span></div>
+          <div class="semana33" id="semana" aria-label="mandadas por dia"></div>
+          <div class="filtros33">
+            <div class="busca33"><input id="busca" type="search" placeholder="empresa, cargo ou certificado" aria-label="filtrar vagas" autocomplete="off"></div>
+            <div class="op32" id="areas" role="group" aria-label="área"></div>
+            <div class="op32" id="niveis" role="group" aria-label="nível"></div>
+          </div>
+          <div class="fila33" id="fila"></div>
+        </aside>
+        <div class="centro33">
+          <div class="palco33" id="pecaFichario"><canvas role="img" aria-label="fichário giratório com as vagas e as bandejas de andamento"></canvas><article class="ficha33" id="ficha" tabindex="0"></article><div id="bandejas" role="group" aria-label="bandejas"></div></div>
+          <div class="acoes33"><button class="redondo33" id="btAntes" aria-label="vaga anterior">←</button><button class="redondo33" id="btDepois" aria-label="próxima vaga">→</button><button class="pilula" id="vaMandar"><span class="pilula-ic">↗</span><span id="vaAcao"></span><span class="mono pilula-hora">enter</span></button><button class="texto33" id="btAbre">abrir anúncio <kbd>o</kbd></button><button class="texto33" id="btTarde">deixar para depois <kbd>s</kbd></button><button class="texto33" id="btFora"></button></div>
+        </div>
+      </div>
+      <div class="dv som33" data-secao="falta" hidden>
+        <div class="topo33"><div class="gigante-linha"><b class="gigante" id="faNum">0</b><span class="mono gigante-lado" id="faLado"></span></div>
+          <div><p class="mono cab32"><span>o estudo que mais abre vagas</span><span>clique para simular</span></p><div class="dicas33" id="dicas"></div></div></div>
+        <div class="palco33" id="pecaSom"><canvas role="img" aria-label="mesa de som: um controle por habilidade e um medidor por vaga"></canvas><div id="medidores" role="group" aria-label="vagas"></div><div id="controles" role="group" aria-label="habilidades"></div></div>
+        <div class="fase32"><div id="faEsq"></div><div id="faMeio"></div><div class="fim33"><button class="texto33" id="faVolta">desfazer a simulação</button><button class="pilula" id="faAcao"></button></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="aviso console" id="aviso" role="status"><i class="aviso-ponto"></i><span></span><button>desfazer</button></div>
+<div class="lab"><span>Rodada 33 · Vagas e O que falta</span></div>
+<script src="../../comum/nucleo.js"></script>
+<script src="../../r11/dados.js"></script>
+<script src="../../r11/marca.js"></script>
+<script src="../../r11/base.js"></script>
+<script>window.R32 = { mini: 'escada' }</script>
+<script src="../../r32/web/instrumentos.js"></script>
+<script src="fichario.js"></script>
+<script src="som.js"></script>
+<script src="dados.js"></script>
+<script>if (location.protocol === 'file:' && !location.search.includes('exemplo')) document.write('<script src="dados.local.js"><\/script>')</script>
+<script src="app.js"></script>
+</body>
+</html>

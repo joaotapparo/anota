@@ -967,6 +967,18 @@ export function Sprawl({ token, sair }: { token: string; sair: () => void }) {
         avisar={avisar}
         alvo={vagaAlvo}
         aoAbrirAlvo={() => setVagaAlvo(null)}
+        aoEstudar={async (title, notes) => {
+          const id = uuidv7();
+          const ok = await executar(async () => {
+            aplicarTarefa(client, token, await api.criar(token, { id, title, notes, area_id: null, project_id: null, inbox: false, pinned: false, due_at: null, recurrence: null }));
+            refrescar(client, token);
+          }, true);
+          if (!ok) throw new Error("não salvou");
+          return () => void executar(async () => {
+            await api.excluir(token, id);
+            refrescar(client, token);
+          });
+        }}
       />
     );
   } else if (estado !== undefined) {

@@ -1,4 +1,4 @@
-import type { Ajuste, Alvo, Area, Categoria, Conta, Detalhe, DetalhePut, Fase, FasePatch, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, ItemCompra, Lancamento, Mundo, Orcamento, PlanoDoDia, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Requisito, Tarefa, TarefaCriacao, TarefaPatch, Vaga, VagaPatch } from "@anota/shared";
+import type { Ajuste, Alvo, Area, Busca, Categoria, Conta, Detalhe, DetalhePut, Fase, FasePatch, Habito, HabitoCheck, HabitoCriacao, HabitoPatch, ItemCompra, Lancamento, MetaFixa, Mundo, Orcamento, PlanoDoDia, Projeto, Recorrente, Registro, RegistroCriacao, RegistroMeta, Requisito, Tarefa, TarefaCriacao, TarefaPatch, TriagemPatch, Vaga, VagaPatch } from "@anota/shared";
 
 export interface EstadoServidor {
   cursor: string;
@@ -23,6 +23,8 @@ export interface EstadoServidor {
   career_jobs?: Vaga[];
   career_requirements?: Requisito[];
   career_goals?: Alvo[];
+  career_targets?: MetaFixa[];
+  career_search?: Busca[];
 }
 
 type Carimbos = "created_at" | "updated_at" | "deleted_at";
@@ -56,6 +58,8 @@ export interface Estado {
   career_jobs: Vaga[];
   career_requirements: Requisito[];
   career_goals: Alvo[];
+  career_targets: MetaFixa[];
+  career_search: Busca[];
 }
 
 export class ErroApi extends Error {
@@ -127,6 +131,8 @@ export const api = {
   gravarDia: (token: string, dia: string, corpo: Pick<PlanoDoDia, "task_ids" | "accepted_at" | "closed_at">) => chamada<PlanoDoDia>(token, `/v1/plano/dias/${dia}`, { method: "PUT", body: JSON.stringify(corpo) }),
   editarFase: (token: string, id: string, corpo: FasePatch) => chamada<Fase>(token, `/v1/carreira/fases/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
   editarVaga: (token: string, id: string, corpo: VagaPatch) => chamada<Vaga>(token, `/v1/carreira/vagas/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  triarVaga: (token: string, id: string, corpo: TriagemPatch) => chamada<Vaga>(token, `/v1/carreira/vagas/${id}`, { method: "PATCH", body: JSON.stringify(corpo) }),
+  buscarVagas: (token: string) => chamada<Busca>(token, "/v1/carreira/buscar", { method: "POST" }),
   editarRequisito: (token: string, id: string, level: number) => chamada<Requisito>(token, `/v1/carreira/requisitos/${id}`, { method: "PATCH", body: JSON.stringify({ level }) }),
   excluirAjuste: (token: string, id: string) => chamada<void>(token, `/v1/financas/ajustes/${id}`, { method: "DELETE" }),
 };

@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { Env } from "./http";
 import { SCHEMA_VERSAO, rotasMeta } from "./meta";
 
+const SO_DO_WEB = ["0009_vagas_dinamicas.sql"];
+
 const app = new Hono<Env>().route("/v1/meta", rotasMeta);
 
 interface CorpoMeta {
@@ -24,8 +26,8 @@ describe("GET /v1/meta", () => {
     expect(Math.abs(instante - Date.now())).toBeLessThan(5_000);
   });
 
-  it("SCHEMA_VERSAO é o número de migrações aplicadas", async () => {
-    const linha = await env.DB.prepare("SELECT COUNT(*) AS n FROM d1_migrations").first<{ n: number }>();
-    expect(SCHEMA_VERSAO).toBe(linha?.n ?? 0);
+  it("SCHEMA_VERSAO é o número de migrações que o iPhone precisa conhecer", async () => {
+    const { results } = await env.DB.prepare("SELECT name FROM d1_migrations").all<{ name: string }>();
+    expect(SCHEMA_VERSAO).toBe(results.filter((m) => !SO_DO_WEB.includes(m.name)).length);
   });
 });

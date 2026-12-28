@@ -131,6 +131,14 @@ O plano do ano vira um mapa de fases: cada fase tem uma lista de tarefas, e só 
 |---|---|
 | ![r32 Plano](design/fotos/r32-plano.jpg) | ![r32 Vagas](design/fotos/r32-vagas.jpg) |
 
+### 8. Vagas que entram e saem (r33, 27/12)
+
+As vagas passam a vir de uma busca diária. O fichário mostra uma por vez, e a mesa de som mostra qual estudo abre mais vagas. Os dados das fotos são inventados.
+
+| r33 · Vagas | r33 · O que falta |
+|---|---|
+| ![r33 Vagas](design/fotos/r33-vagas.jpg) | ![r33 O que falta](design/fotos/r33-falta.jpg) |
+
 Os GIFs da r11, o visual anterior, continuam em [`design/gifs/r11`](design/gifs/r11).
 
 ## Como foi construído

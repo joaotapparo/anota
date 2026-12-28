@@ -300,8 +300,19 @@ Ordem dos gates: o servidor e o web só começam após o OK do design web; o iOS
 
 ## Decisões da carreira (r32, 27/12/2026)
 - O conteúdo (fases, vagas, requisitos) vem de fora, por `scripts/importar-carreira.mjs`. O progresso (o que foi marcado) só o Anota escreve. São colunas diferentes da mesma linha, e a importação só atualiza as de conteúdo.
-- Os ids nascem da chave de cada item, então importar de novo acha a mesma linha. O que sai do plano é apagado de forma suave; vaga nunca é apagada.
+- Os ids nascem da chave de cada item, então importar de novo acha a mesma linha. O que sai do plano é apagado de forma suave; vaga do plano nunca é apagada.
 - O plano com os nomes reais é um JSON fora do repositório, e o script recusa gravar a saída dentro de um repositório git.
 - Entrevistas e semanas com a meta batida são contadas a partir das vagas e repartidas entre as fases em ordem. Não existe um segundo contador para discordar.
 - Resultado que depende de terceiros pode ser trocado por esforço, com limite. Se nem o limite resolve, ou depois de 300 candidaturas sem entrevista, a troca dá lugar à revisão: repetir o que não funciona não libera a fase.
 - O iPhone aceita o schema 8 e ignora as tabelas novas. A tela dele fica para outra rodada.
+
+## Decisões das vagas dinâmicas (r33, 27/12/2026)
+- Vaga entra e sai sozinha. Fixas são só as metas (`career_targets`), que ficam mesmo sem vaga aberta e criam uma tarefa quando abre uma do nível certo.
+- A fonte é a API pública do freehire.me, de uso pessoal e sem chave. O pedido não leva nome, e-mail nem o nome do projeto, e os dados não são republicados.
+- A busca anda em passos pequenos (25 anúncios ou 20 conferências), um a cada 20 min no cron ou em sequência pelo botão, por causa dos limites do plano grátis do Workers. `career_search` guarda onde parou.
+- Erro ou fonte que não dá para conferir vira "não confirmada", nunca "fechada". Fechada só com a data que a fonte informou.
+- Vaga mandada nunca some. Fechada sem envio sai depois de 30 dias, ou 120 se era do nível certo, porque a meta da semana depende dela.
+- A meta da semana é o menor número entre o alvo e as vagas boas que existiam naquela semana. O alvo de 60 está em teste até 10/01/2027.
+- As fases contam candidaturas em qualquer empresa (`source: "sent"`), não empresas com nome.
+- A migração 0009 só mexe em tabelas que o iPhone ignora, então o schema continua 8 e o app não precisa ser reinstalado. As migrações nesse caso ficam listadas em `SO_DO_WEB`, em `meta.test.ts`.
+- O Anota é o registro oficial dos envios. O `placar.py` da pasta de carreira copia as datas por `/v1/sync` e não escreve nada aqui.

@@ -1,7 +1,8 @@
 import { doIso, idOcorrencia, uuidv7, type Area, type Tarefa } from "@anota/shared";
 import { SELF } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { limiteFalhas } from "./auth";
+import { CRON_DA_BUSCA } from "./busca";
 import { app } from "./index";
 import { limparBanco } from "./testes/banco";
 
@@ -13,6 +14,11 @@ async function json<T>(resposta: Response): Promise<T> {
 
 describe("API montada", () => {
   beforeEach(limparBanco);
+
+  it("o horário da busca no wrangler é o que o código reconhece", async () => {
+    const { default: configuracao } = await vi.importActual<{ default: string }>("../wrangler.jsonc?raw");
+    expect(configuracao).toContain(`"${CRON_DA_BUSCA}"`);
+  });
 
   it("expõe exatamente as rotas previstas e todas, fora a da Alexa, exigem token", async () => {
     const rotas = app.routes.filter((rota) => rota.method !== "ALL");
@@ -63,6 +69,7 @@ describe("API montada", () => {
       "PATCH /v1/tasks/:id",
       "POST /v1/alexa",
       "POST /v1/areas",
+      "POST /v1/carreira/buscar",
       "POST /v1/compras",
       "POST /v1/compras/fechar",
       "POST /v1/financas/ajustes",
@@ -129,6 +136,6 @@ describe("API montada", () => {
 
     const eco = await SELF.fetch("http://anota.local/v1/sync", { method: "POST", headers: AUTORIZADO, body: JSON.stringify({ areas: estado.areas, projects: [], tasks: estado.tasks }) });
     expect(eco.status).toBe(200);
-    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, task_details: 0, day_plans: 0, career_worlds: 0, career_phases: 0, career_jobs: 0, career_requirements: 0, career_goals: 0, criadas: 0 });
+    expect(await json(eco)).toEqual({ areas: 1, projects: 0, tasks: 2, habits: 0, habit_checks: 0, registros: 0, registro_metas: 0, accounts: 0, categories: 0, transactions: 0, budgets: 0, recurring_transactions: 0, balance_adjustments: 0, shopping_items: 0, task_details: 0, day_plans: 0, career_worlds: 0, career_phases: 0, career_jobs: 0, career_requirements: 0, career_goals: 0, career_targets: 0, career_search: 0, criadas: 0 });
   });
 });

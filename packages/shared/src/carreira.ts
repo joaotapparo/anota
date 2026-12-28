@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { somarDias } from "./habitos";
+import { diasEntre, somarDias } from "./habitos";
 import { DiaSchema, IsoSchema, Uuidv7Schema } from "./schemas";
 
 const Carimbos = { created_at: IsoSchema, updated_at: IsoSchema, deleted_at: IsoSchema.nullable() } as const;
@@ -13,7 +13,7 @@ export const TarefaDeFaseSchema = z.strictObject({
   key: z.string().regex(/^[a-z0-9-]{1,60}$/),
   title: Texto,
   target: z.number().int().min(1).max(1_000),
-  source: z.enum(["manual", "job", "interviews", "weeks"]),
+  source: z.enum(["manual", "job", "interviews", "weeks", "sent"]),
   job_id: Uuidv7Schema.nullable(),
 });
 export type TarefaDeFase = z.infer<typeof TarefaDeFaseSchema>;
@@ -50,6 +50,15 @@ const andamentoCoerente = (v: { stage: EstagioDaVaga; sent_on: string | null; in
   v.stage === "want" ? v.sent_on === null && v.interviewed_on === null : v.sent_on !== null && ((v.stage !== "interview" && v.stage !== "offer") || v.interviewed_on !== null);
 const Incoerente = { message: "as datas não combinam com o andamento", path: ["stage"] };
 
+export const AREAS_DA_VAGA = ["offensive", "appsec", "soc", "iam", "infra", "grc"] as const;
+export type AreaDaVaga = (typeof AREAS_DA_VAGA)[number];
+export const NIVEIS_DA_VAGA = ["", "intern", "junior", "mid", "senior", "specialist", "lead"] as const;
+export type NivelDaVaga = (typeof NIVEIS_DA_VAGA)[number];
+export const LOCAIS_DA_VAGA = ["", "remote", "near", "far"] as const;
+export type LocalDaVaga = (typeof LOCAIS_DA_VAGA)[number];
+
+const TriagemDaVaga = { resume_ready: z.boolean(), skipped_on: DiaSchema.nullable(), later_on: DiaSchema.nullable() } as const;
+
 export const VagaSchema = z
   .strictObject({
     id: Uuidv7Schema,
@@ -61,6 +70,17 @@ export const VagaSchema = z
     reason: z.string().max(500),
     url: z.string().max(500),
     requirement_ids: z.array(Uuidv7Schema).max(50),
+    source: z.string().max(40),
+    area: z.enum(AREAS_DA_VAGA),
+    level: z.enum(NIVEIS_DA_VAGA),
+    place: z.enum(LOCAIS_DA_VAGA),
+    certs: z.string().max(200),
+    posted_on: DiaSchema.nullable(),
+    seen_on: DiaSchema,
+    closed_on: DiaSchema.nullable(),
+    confirmed: z.boolean(),
+    target_id: Uuidv7Schema.nullable(),
+    ...TriagemDaVaga,
     ...AndamentoDaVaga,
     ...Carimbos,
   })
@@ -68,14 +88,37 @@ export const VagaSchema = z
 export type Vaga = z.infer<typeof VagaSchema>;
 export const VagaPatchSchema = z.strictObject(AndamentoDaVaga).refine(andamentoCoerente, Incoerente);
 export type VagaPatch = z.infer<typeof VagaPatchSchema>;
+export const TriagemPatchSchema = z.strictObject(TriagemDaVaga).partial();
+export type TriagemPatch = z.infer<typeof TriagemPatchSchema>;
 
-export const RequisitoSchema = z.strictObject({ id: Uuidv7Schema, title: Texto, jobs: z.number().int().min(0).max(100_000), level: z.number().int().min(0).max(2), ...Carimbos });
+export const RequisitoSchema = z.strictObject({ id: Uuidv7Schema, title: Texto, jobs: z.number().int().min(0).max(100_000), level: z.number().int().min(0).max(2), terms: z.array(z.string().min(2).max(60)).max(40), proof: z.string().max(300), ...Carimbos });
 export type Requisito = z.infer<typeof RequisitoSchema>;
 export const RequisitoPatchSchema = z.strictObject({ level: z.number().int().min(0).max(2) });
 export type RequisitoPatch = z.infer<typeof RequisitoPatchSchema>;
 
 export const AlvoSchema = z.strictObject({ id: Uuidv7Schema, kind: z.enum(["weekly", "interviews", "certificate"]), title: Texto, value: z.number().int().min(0).max(1_000_000), sort: Ordem, ...Carimbos });
 export type Alvo = z.infer<typeof AlvoSchema>;
+
+export const MetaFixaSchema = z.strictObject({ id: Uuidv7Schema, company: Texto, role: z.string().max(300), sort: Ordem, names: z.array(z.string().min(2).max(100)).max(20), requirement_ids: z.array(Uuidv7Schema).max(50), ...Carimbos });
+export type MetaFixa = z.infer<typeof MetaFixaSchema>;
+
+const Contador = z.number().int().min(0).max(1_000_000);
+export const BuscaSchema = z.strictObject({
+  id: Uuidv7Schema,
+  cities: z.array(z.string().min(2).max(100)).max(100),
+  day: DiaSchema.nullable(),
+  step: Contador,
+  position: Contador,
+  found: Contador,
+  added: Contador,
+  closed: Contador,
+  infra: Contador,
+  finished_at: IsoSchema.nullable(),
+  last_day: DiaSchema.nullable(),
+  error: z.string().max(200).nullable(),
+  ...Carimbos,
+});
+export type Busca = z.infer<typeof BuscaSchema>;
 
 export const META_SEMANAL = 60;
 export const LIMITE_SEM_ENTREVISTA = 300;
@@ -90,6 +133,37 @@ export function mandadasPorSemana(vagas: readonly Vaga[]): Map<string, number> {
     semanas.set(s, (semanas.get(s) ?? 0) + 1);
   }
   return semanas;
+}
+
+export const doMeuNivel = (v: Pick<Vaga, "level">): boolean => v.level === "" || v.level === "intern" || v.level === "junior" || v.level === "mid";
+export const serve = (v: Pick<Vaga, "level" | "place">): boolean => doMeuNivel(v) && v.place !== "far";
+export const naFila = (v: Vaga, hoje: string): boolean => v.stage === "want" && v.closed_on === null && v.skipped_on === null && (v.deadline === null || v.deadline >= hoje);
+
+export function metaDaSemana(vagas: readonly Vaga[], segunda: string, metaSemanal: number): number {
+  const domingo = somarDias(segunda, 6);
+  const depois = (d: string | null): boolean => d === null || d > domingo;
+  const oferta = vagas.filter((v) => (v.sent_on !== null && v.sent_on <= domingo ? v.sent_on >= segunda : (serve(v) || v.resume_ready) && v.seen_on <= domingo && depois(v.closed_on) && depois(v.skipped_on) && (v.deadline === null || v.deadline >= segunda))).length;
+  return Math.min(metaSemanal, oferta);
+}
+
+const PESO_DA_AREA: Record<AreaDaVaga, number> = { offensive: 0, appsec: 0, soc: 1, iam: 2, infra: 3, grc: 4 };
+
+export function filaDeVagas(vagas: readonly Vaga[], requisitos: readonly Requisito[], hoje: string): Vaga[] {
+  const nivel = new Map(requisitos.map((r) => [r.id, r.level]));
+  const chaves = new Map(
+    vagas.map((v) => {
+      const falta = v.requirement_ids.length === 0 ? 0.5 : v.requirement_ids.filter((id) => (nivel.get(id) ?? 0) === 0).length / v.requirement_ids.length;
+      const prazo = v.deadline !== null && diasEntre(hoje, v.deadline) <= 7;
+      return [v.id, [v.later_on === hoje ? 1 : 0, v.resume_ready ? 0 : 1, prazo ? 0 : 1, v.target_id !== null && doMeuNivel(v) ? 0 : 1, serve(v) ? 0 : 1, PESO_DA_AREA[v.area], falta, v.place === "remote" || v.place === "near" ? 0 : 1]] as const;
+    }),
+  );
+  return vagas
+    .filter((v) => naFila(v, hoje))
+    .toSorted((a, b) => {
+      const [x, y] = [chaves.get(a.id) ?? [], chaves.get(b.id) ?? []];
+      const i = x.findIndex((n, k) => n !== y[k]);
+      return i >= 0 ? (x[i] ?? 0) - (y[i] ?? 0) : (a.deadline ?? "9").localeCompare(b.deadline ?? "9") || (b.posted_on ?? "").localeCompare(a.posted_on ?? "") || a.id.localeCompare(b.id);
+    });
 }
 
 export function moverVaga(v: VagaPatch, stage: EstagioDaVaga, hoje: string): VagaPatch {
@@ -140,9 +214,10 @@ export function percurso(mundos: readonly Mundo[], fases: readonly Fase[], vagas
   const porId = new Map(vagas.map((v) => [v.id, v]));
   const sobra = {
     interviews: vagas.filter((v) => v.interviewed_on !== null).length,
-    weeks: [...mandadasPorSemana(vagas).values()].filter((n) => n >= metaSemanal).length,
+    weeks: [...mandadasPorSemana(vagas)].filter(([segunda, n]) => n >= metaDaSemana(vagas, segunda, metaSemanal)).length,
+    sent: vagas.filter((v) => v.sent_on !== null).length,
   };
-  for (const f of fases) for (const t of f.tasks) if (f.done_on !== null && (t.source === "interviews" || t.source === "weeks")) sobra[t.source] -= f.progress[t.key] ?? 0;
+  for (const f of fases) for (const t of f.tasks) if (f.done_on !== null && t.source !== "manual" && t.source !== "job") sobra[t.source] -= f.progress[t.key] ?? 0;
 
   const quanto = (f: Fase, t: TarefaDeFase): number => {
     if (t.source === "job") return t.job_id !== null && (porId.get(t.job_id)?.stage ?? "want") !== "want" ? t.target : 0;

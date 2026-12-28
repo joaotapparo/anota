@@ -41,6 +41,8 @@ const FOTOS = [
   ["r30-tarefas", "r30/ios/app.html?sem-abertura#tarefas", FONE],
   ["r30-corpo", "r30/ios/app.html?sem-abertura#corpo", FONE],
   ["r30-dinheiro", "r30/ios/app.html?sem-abertura#dinheiro", FONE],
+  ["r33-vagas", "r33/web/index.html?exemplo#carreira/vagas", WEB],
+  ["r33-falta", "r33/web/index.html?exemplo#carreira/falta", WEB],
   ["r31-inicio", "r31/web/index.html?sem-abertura#inicio", WEB],
   ["r31-dinheiro", "r31/web/index.html?sem-abertura#dinheiro/gastos", WEB],
   ["r31-ios-inicio", "r31/ios/app.html?sem-abertura#inicio", FONE],

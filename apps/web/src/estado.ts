@@ -40,6 +40,8 @@ function juntar(anterior: Partial<Estado> | undefined, remoto: EstadoServidor): 
     career_jobs: mesclar(anterior?.career_jobs ?? [], remoto.career_jobs ?? []),
     career_requirements: mesclar(anterior?.career_requirements ?? [], remoto.career_requirements ?? []),
     career_goals: mesclar(anterior?.career_goals ?? [], remoto.career_goals ?? []),
+    career_targets: mesclar(anterior?.career_targets ?? [], remoto.career_targets ?? []),
+    career_search: mesclar(anterior?.career_search ?? [], remoto.career_search ?? []),
   };
 }
 
@@ -57,7 +59,7 @@ export function useEstado(token: string) {
 
 export const aplicarTarefa = (client: QueryClient, token: string, tarefa: Tarefa): void => aplicarLinha(client, token, "tasks", tarefa);
 
-export type ChaveDeLinha = "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas" | "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans" | "career_worlds" | "career_phases" | "career_jobs" | "career_requirements" | "career_goals";
+export type ChaveDeLinha = "tasks" | "habits" | "habit_checks" | "registros" | "registro_metas" | "accounts" | "categories" | "transactions" | "budgets" | "recurring_transactions" | "balance_adjustments" | "shopping_items" | "task_details" | "day_plans" | "career_worlds" | "career_phases" | "career_jobs" | "career_requirements" | "career_goals" | "career_targets" | "career_search";
 
 export function aplicarLinha<L extends Linha>(client: QueryClient, token: string, chave: ChaveDeLinha, linha: L): void {
   client.setQueryData<Estado>(chaveEstado(token), (estado) => {

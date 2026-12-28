@@ -1,8 +1,9 @@
-import { FasePatchSchema, RequisitoPatchSchema, VagaPatchSchema } from "@anota/shared";
+import { FasePatchSchema, RequisitoPatchSchema, TriagemPatchSchema, VagaPatchSchema } from "@anota/shared";
 import { Hono } from "hono";
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
+import { passoDaBusca } from "./busca";
 import { FASES, REQUISITOS, VAGAS, buscar, carimbo, gravar, objetoFinanceiro, type TabelaFinanceira } from "./financas";
-import { falha, lerCorpo, uuidDoParametro, type Env } from "./http";
+import { agoraMs, falha, lerCorpo, uuidDoParametro, type Env } from "./http";
 
 export const rotasCarreira: Hono<Env> = new Hono<Env>();
 
@@ -21,5 +22,10 @@ function editavel(caminho: string, t: TabelaFinanceira, schema: ZodType<Record<s
 }
 
 editavel("fases", FASES, FasePatchSchema);
-editavel("vagas", VAGAS, VagaPatchSchema);
+editavel("vagas", VAGAS, z.union([VagaPatchSchema, TriagemPatchSchema]));
 editavel("requisitos", REQUISITOS, RequisitoPatchSchema);
+
+rotasCarreira.post("/buscar", async (c) => {
+  const busca = await passoDaBusca(c.env.DB, fetch, agoraMs());
+  return busca === null ? falha(c, 404, "nao_encontrado") : c.json(busca);
+});

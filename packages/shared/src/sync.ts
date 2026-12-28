@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AlvoSchema, FaseSchema, MundoSchema, RequisitoSchema, VagaSchema } from "./carreira";
+import { AlvoSchema, BuscaSchema, FaseSchema, MetaFixaSchema, MundoSchema, RequisitoSchema, VagaSchema } from "./carreira";
 import { ItemCompraSchema } from "./compras";
 import { AjusteSchema, CategoriaSchema, ContaSchema, LancamentoSchema, OrcamentoSchema, RecorrenteSchema } from "./financas";
 import { DetalheSchema, PlanoDoDiaSchema } from "./plano";
@@ -27,5 +27,7 @@ export const SyncPushSchema = z.strictObject({
   career_jobs: z.array(VagaSchema).max(20_000).default([]),
   career_requirements: z.array(RequisitoSchema).max(500).default([]),
   career_goals: z.array(AlvoSchema).max(100).default([]),
+  career_targets: z.array(MetaFixaSchema).max(100).default([]),
+  career_search: z.array(BuscaSchema).max(1).default([]),
 });
 export type SyncPush = z.infer<typeof SyncPushSchema>;

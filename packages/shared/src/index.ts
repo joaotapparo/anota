@@ -9,4 +9,5 @@ export * from "./recorrencia";
 export * from "./schemas";
 export * from "./sync";
 export * from "./tempo";
+export * from "./triagem";
 export * from "./uuid";
