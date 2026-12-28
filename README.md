@@ -13,6 +13,7 @@ As imagens deste README são dos mockups aprovados, com dados fictícios. O web 
 - [Como foi construído](#como-foi-construído)
 - [Arquitetura](#arquitetura)
 - [Desenvolvimento](#desenvolvimento)
+- [Licença](#licença)
 
 ## O que ele faz
 
@@ -242,3 +243,7 @@ node design/gravar-gifs.mjs          # refaz os GIFs
 ```
 
 Precisam do Google Chrome. As fotos e os GIFs também precisam do ffmpeg.
+
+## Licença
+
+O código está sob a licença [MIT](LICENSE). As fontes incluídas no app de iPhone (Geist, Geist Mono e Instrument Serif) têm licença própria, a SIL Open Font License.
