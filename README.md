@@ -1,6 +1,6 @@
 # Anota
 
-Um sistema pessoal para o dia inteiro: tarefas, hábitos, água e dinheiro. Tem um web, um app de iPhone que funciona sem rede e uma API no Cloudflare Workers com D1 (SQLite).
+Um sistema pessoal para o dia inteiro: tarefas, hábitos, água, dinheiro e carreira. Tem um web, um app de iPhone que funciona sem rede e uma API no Cloudflare Workers com D1 (SQLite).
 
 ![Início no web: concluir a próxima tarefa](design/gifs/web-inicio.gif)
 
@@ -26,7 +26,7 @@ As imagens deste README são dos mockups aprovados, com dados fictícios. O web 
 |---|---|
 | ![Para onde vai](design/gifs/web-dinheiro.gif) | ![Previsão](design/fotos/r29-previsao.jpg) |
 
-As teclas `1` a `4` trocam de tela, `n` anota e `/` busca.
+As teclas `1` a `5` trocam de tela, `n` anota e `/` busca.
 
 ### iPhone
 
@@ -44,12 +44,15 @@ As teclas `1` a `4` trocam de tela, `n` anota e `/` busca.
 - **Plano do dia:** no máximo três tarefas, escolhidas por regras fixas, sem IA. Quem adia a mesma tarefa em três dias precisa escolher uma saída: quebrar, marcar horário, virar decisão ou desistir.
 - **Hábitos e água:** frequência, sequência e meta diária.
 - **Dinheiro:** saldo por conta, metas por categoria, previsão, reembolsos e contas fixas que viram tarefa. Quando o valor varia todo mês, o app pergunta quanto veio e estima o próximo pela média dos três últimos.
-- **iPhone:** widgets, Siri, lembretes, cronômetro na tela bloqueada e uso completo sem rede.
+- **Pomodoro:** foco e pausa com ampulheta e tomate, no web e no iPhone.
+- **Carreira:** mapa de fases, vagas de uma busca diária e os estudos que abrem mais vagas. Só no web por enquanto.
+- **Modo escuro:** segue o sistema ou fica fixo em claro ou escuro.
+- **iPhone:** widgets, Siri, lembretes, Dynamic Island, cronômetro na tela bloqueada e uso sem rede.
 - **Alexa:** o código e os testes estão prontos; falta criar a skill ([`apps/alexa`](apps/alexa/README.md)).
 
 ## Como o design chegou aqui
 
-Quase nada começou pelo código. Cada ideia virou um mockup em HTML que abre no navegador, foi usada, criticada e refeita até a aprovação. Foram 30 rodadas, e nenhuma foi apagada: todas estão em [`design/`](design).
+Quase nada começou pelo código. Cada ideia virou um mockup em HTML que abre no navegador, foi usada, criticada e refeita até a aprovação. Foram 52 mockups em 32 rodadas, da r1 à r33 (a r14 não teve mockup), e nenhum foi apagado: todos estão em [`design/`](design).
 
 ### 1. Procurar uma direção (r1 a r5, 17/12)
 
@@ -159,7 +162,10 @@ O projeto começou em 17/12/2026 e avança em ciclos curtos:
 | 22/12 | iPhone na direção nova |
 | 24/12 | Dinheiro, reembolsos, compras, Alexa, backup e plano do dia |
 | 25/12 | Retrô técnico no web e no iPhone, e publicação automática |
-| 26/12 | Contas fixas de valor que varia |
+| 26/12 | Contas fixas de valor que varia, modo escuro, pomodoro, widgets novos e Dynamic Island |
+| 27/12 | Carreira, com mapa de fases e vagas de uma busca diária, e a versão 1.0.0 |
+
+Do primeiro commit à [versão 1.0.0](https://github.com/joaotapparo/anota/releases/tag/v1.0.0) foram 10 dias.
 
 O código foi escrito com o [Claude Code](https://claude.com/claude-code), com direção, decisões e aprovação humanas em cada etapa. As instruções que o agente segue estão no [`CLAUDE.md`](CLAUDE.md).
 
