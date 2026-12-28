@@ -163,7 +163,8 @@ O projeto começou em 17/12/2026 e avança em ciclos curtos:
 | 24/12 | Dinheiro, reembolsos, compras, Alexa, backup e plano do dia |
 | 25/12 | Retrô técnico no web e no iPhone, e publicação automática |
 | 26/12 | Contas fixas de valor que varia, modo escuro, pomodoro, widgets novos e Dynamic Island |
-| 27/12 | Carreira, com mapa de fases e vagas de uma busca diária, e a versão 1.0.0 |
+| 27/12 | Carreira, com mapa de fases e vagas de uma busca diária |
+| 28/12 | Versão 1.0.0 |
 
 Do primeiro commit à [versão 1.0.0](https://github.com/joaotapparo/anota/releases/tag/v1.0.0) foram 10 dias.
 
