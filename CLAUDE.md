@@ -145,9 +145,10 @@ Sistema pessoal de tarefas: web fino + app iOS offline-first + API Hono no Cloud
 - `caiu` em `Sprawl.tsx` só volta a falso quando o servidor responde (`cursor`). Antes, a própria volta atrás de uma mudança escondia o "tentar de novo".
 
 ## Vagas dinâmicas (r33, 27/12/2026)
-- Mockup aprovado em `design/r33/web`. Pede a migração `0009_vagas_dinamicas.sql`; o schema continua 8 e o iPhone não precisa ser reinstalado. **Ainda não publicada.**
+- Mockup aprovado em `design/r33/web`. Pede a migração `0009_vagas_dinamicas.sql`; o schema continua 8 e o iPhone não precisa ser reinstalado. Publicada em 27/12/2026. A cópia do banco de antes é a `anota-antes-0009-20261227-2120.sql`, em `~/Backups/anota`. Versão anterior no Cloudflare: `9ce3cbba`.
 - Servidor: `busca.ts` anda um passo por vez, pelo cron a cada 20 min ou por `POST /v1/carreira/buscar`. Triagem em `packages/shared/src/triagem.ts`; fila, metas e meta da semana em `carreira.ts`. Decisões em "Decisões das vagas dinâmicas" no `PLAN.md`.
 - Web: peças `fichario` (vagas) e `mesa` (o que falta). Teclas em vagas: setas folheiam, Enter manda, `x` não serve, `s` depois, `c` currículo pronto, `o` abre o anúncio.
+- CPU medida em produção: cerca de 17 ms por página lida (máximo 46) e 9 ms por conferência, acima dos 10 ms do plano grátis, mas sem corte em 68 passos. Se aparecer `exceededCpu`, diminua `PAGINA` em `busca.ts`.
 - O alvo de 60 por semana está em teste até 10/01/2027: compare com "chegam N por semana" na tela de vagas.
 - Os testes de `carreira.spec.ts` rodam em série, e o segundo grava o plano: para dividir com `-g`, inclua sempre "sem plano|só conclui".
 - `design/r33/web/dados.local.js` tem dados reais e fica fora do git: fotos para o repositório usam `?exemplo`, que não o carrega.
